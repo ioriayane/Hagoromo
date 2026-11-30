@@ -142,6 +142,7 @@ public:
                                const QString &name, const QString &value,
                                const QStringList &value_list);
     Q_INVOKABLE void move(const QString &key, const ColumnListModel::MoveDirection direction);
+    Q_INVOKABLE void moveToPosition(const QString &key, int to_position);
     Q_INVOKABLE int moveSelectionToLeft();
     Q_INVOKABLE int moveSelectionToRight();
     Q_INVOKABLE void moveSelection(int position);

@@ -8,6 +8,8 @@ description: This is a multi-column Bluesky client.
 
 ## 2026
 
+- Add
+  - Add the ability to change the position of a column by dragging and dropping its header
 - Update
   - Add a tooltip to the icon button
 

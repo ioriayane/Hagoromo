@@ -263,6 +263,47 @@ void ColumnListModel::move(const QString &key, const MoveDirection direction)
     save();
 }
 
+void ColumnListModel::moveToPosition(const QString &key, int to_position)
+{
+    // モデルのリストの位置は変更しないで表示位置(position)を付け替える
+    // 移動元と移動先の間にあるカラムは1つずつずらす
+
+    if (to_position < 0 || to_position >= m_columnList.length())
+        return;
+    int from_index = indexOf(key);
+    if (from_index < 0)
+        return;
+    const int from_position = m_columnList.at(from_index).position;
+    if (from_position == to_position)
+        return;
+
+    for (int i = 0; i < m_columnList.length(); i++) {
+        int &pos = m_columnList[i].position;
+        if (i == from_index) {
+            pos = to_position;
+        } else if (from_position < to_position && pos > from_position && pos <= to_position) {
+            pos--;
+        } else if (from_position > to_position && pos >= to_position && pos < from_position) {
+            pos++;
+        }
+    }
+
+    // 選択位置もカラムに追従させる
+    if (m_selectedPosition == from_position) {
+        m_selectedPosition = to_position;
+    } else if (from_position < to_position && m_selectedPosition > from_position
+               && m_selectedPosition <= to_position) {
+        m_selectedPosition--;
+    } else if (from_position > to_position && m_selectedPosition >= to_position
+               && m_selectedPosition < from_position) {
+        m_selectedPosition++;
+    }
+
+    emit dataChanged(index(0), index(m_columnList.length() - 1));
+
+    save();
+}
+
 int ColumnListModel::moveSelectionToLeft()
 {
     if (m_selectedPosition > 0) {

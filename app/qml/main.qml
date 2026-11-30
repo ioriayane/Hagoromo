@@ -735,6 +735,15 @@ ApplicationWindow {
                 columnManageModel.move(key, ColumnListModel.MoveRight)
                 repeater.updateSettings(1)
             }
+            onRequestDragStarted: (key) => scrollView.beginColumnDrag(key)
+            onRequestDragMoved: (key, scene_pos) => scrollView.updateColumnDrag(key, scene_pos)
+            onRequestDragFinished: (key, scene_pos, canceled) => {
+                if(canceled){
+                    scrollView.cancelColumnDrag()
+                }else{
+                    scrollView.endColumnDrag(key, scene_pos)
+                }
+            }
             onRequestRemove: (key) => {
                 console.log("remove column:" + key)
                 columnManageModel.removeByKey(key)
@@ -847,6 +856,153 @@ ApplicationWindow {
                     columnManageModel.moveSelection(position)
                     repeater.updateSelection()
                 }
+            }
+
+            // ---- カラムのドラッグによる並べ替え ----
+            property string dragKey: ""         // ドラッグ中のカラムのキー（空ならドラッグしていない）
+            property int dragFromPosition: -1   // ドラッグ中のカラムの元の位置
+            property int dragInsertPosition: -1 // 挿入する位置（0〜カラム数）
+            property point dragScenePos: Qt.point(0, 0)
+            property bool dragPrevInteractive: true
+
+            function beginColumnDrag(key) {
+                var row = columnManageModel.indexOf(key)
+                var item = repeater.itemAt(row)   //ここのitemはloader自身
+                if(row < 0 || !item){
+                    return
+                }
+                dragKey = key
+                dragFromPosition = columnManageModel.getPosition(row)
+                dragInsertPosition = -1
+                dragPrevInteractive = scrollView.contentItem.interactive
+                scrollView.contentItem.interactive = false
+
+                columnDragSource.x = item.x
+                columnDragSource.y = item.y
+                columnDragSource.width = item.width
+                columnDragSource.height = item.height
+                columnDragGhost.title = item.item ? item.item.headerTitle : ""
+                columnDragGhost.subTitle = item.item ? ("@" + item.item.account.handle) : ""
+            }
+
+            function updateColumnDrag(key, scene_pos) {
+                if(dragKey === "" || dragKey !== key){
+                    return
+                }
+                dragScenePos = scene_pos
+                var p = columnDragGhost.parent.mapFromItem(null, scene_pos.x, scene_pos.y)
+                columnDragGhost.x = p.x + 12
+                columnDragGhost.y = p.y + 12
+                updateColumnDragInsertPosition()
+            }
+
+            function endColumnDrag(key, scene_pos) {
+                if(dragKey === "" || dragKey !== key){
+                    return
+                }
+                dragScenePos = scene_pos
+                updateColumnDragInsertPosition()
+                var insert_pos = dragInsertPosition
+                var from_pos = dragFromPosition
+                finishColumnDrag()
+
+                if(insert_pos < 0){
+                    return
+                }
+                var to_pos = (insert_pos > from_pos) ? (insert_pos - 1) : insert_pos
+                if(to_pos === from_pos){
+                    return
+                }
+                console.log("move column:" + key + ", " + from_pos + " -> " + to_pos)
+                columnManageModel.moveToPosition(key, to_pos)
+                repeater.updateSettings(1)
+                showColumn(to_pos)
+            }
+
+            function cancelColumnDrag() {
+                if(dragKey === ""){
+                    return
+                }
+                console.log("cancel column drag:" + dragKey)
+                finishColumnDrag()
+            }
+
+            function finishColumnDrag() {
+                dragKey = ""
+                dragFromPosition = -1
+                dragInsertPosition = -1
+                scrollView.contentItem.interactive = dragPrevInteractive
+            }
+
+            // ドラッグ中の位置から挿入位置を求めて、挿入マーカーを更新する
+            function updateColumnDragInsertPosition() {
+                var p = repeater.parent.mapFromItem(null, dragScenePos.x, dragScenePos.y)   // Flickableのコンテンツ座標
+                var row_list = columnManageModel.getRowListInOrderOfPosition()
+                var found = false
+                var insert_pos = -1
+                var marker_x = 0
+                var marker_y = 0
+                var marker_h = 0
+                for(var pos=0; pos<row_list.length; pos++){
+                    var item = repeater.itemAt(row_list[pos])   //ここのitemはloader自身
+                    if(!item || p.y < item.y || p.y >= (item.y + item.height)){
+                        continue
+                    }
+                    marker_y = item.y
+                    marker_h = item.height
+                    if(p.x < (item.x + item.width / 2)){
+                        // カラムの左半分なら、そのカラムの前に挿入
+                        insert_pos = pos
+                        marker_x = item.x - 3
+                        found = true
+                        break
+                    }
+                    // 行の最後のカラムより右側にいる場合に備えて覚えておく
+                    insert_pos = pos + 1
+                    marker_x = item.x + item.width
+                }
+                if(insert_pos < 0){
+                    // どの行にも当たらないときは直前の状態を維持する
+                    return
+                }
+                dragInsertPosition = insert_pos
+                columnDragMarker.x = Math.max(0, marker_x)
+                columnDragMarker.y = marker_y
+                columnDragMarker.height = marker_h
+            }
+
+            Timer {
+                // ドラッグ中に端に近づいたら自動でスクロールする
+                interval: 30
+                repeat: true
+                running: scrollView.dragKey !== ""
+                onTriggered: {
+                    var flickable = scrollView.contentItem
+                    var p = flickable.mapFromItem(null, scrollView.dragScenePos.x, scrollView.dragScenePos.y)
+                    var edge = 40 * AdjustedValues.ratio
+                    var step = 0
+                    if(p.x < edge){
+                        step = -Math.ceil((edge - p.x) / 2)
+                    }else if(p.x > (flickable.width - edge)){
+                        step = Math.ceil((p.x - (flickable.width - edge)) / 2)
+                    }
+                    if(step === 0){
+                        return
+                    }
+                    var max_x = Math.max(0, flickable.contentWidth - flickable.width)
+                    var x = Math.min(max_x, Math.max(0, flickable.contentX + step))
+                    if(x !== flickable.contentX){
+                        flickable.contentX = x
+                        scrollView.updateColumnDragInsertPosition()
+                    }
+                }
+            }
+
+            Shortcut {
+                enabled: scrollView.dragKey !== ""
+                context: Qt.ApplicationShortcut
+                sequence: "Esc"
+                onActivated: scrollView.cancelColumnDrag()
             }
 
             Repeater {
@@ -1063,6 +1219,24 @@ ApplicationWindow {
                 }
             }
             Rectangle {
+                // ドラッグ中のカラム
+                id: columnDragSource
+                visible: scrollView.dragKey !== ""
+                radius: 3
+                color: Material.accentColor
+                opacity: 0.15
+            }
+            Rectangle {
+                // ドラッグ中の挿入位置
+                id: columnDragMarker
+                visible: scrollView.dragKey !== "" && scrollView.dragInsertPosition >= 0 &&
+                         scrollView.dragInsertPosition !== scrollView.dragFromPosition &&
+                         scrollView.dragInsertPosition !== (scrollView.dragFromPosition + 1)
+                width: 3
+                radius: 1
+                color: Material.accentColor
+            }
+            Rectangle {
                 id: columnCursor
                 radius: 3
                 color: "transparent"
@@ -1176,6 +1350,36 @@ ApplicationWindow {
         id: imageFullView
         anchors.fill: parent
         visible: false
+    }
+
+    Rectangle {
+        // カラムをドラッグ中にカーソルに追従する表示
+        id: columnDragGhost
+        visible: scrollView.dragKey !== ""
+        z: 100
+        width: columnDragGhostLayout.implicitWidth + 20
+        height: columnDragGhostLayout.implicitHeight + 10
+        radius: 3
+        color: Material.backgroundColor
+        border.width: 1
+        border.color: Material.accentColor
+        opacity: 0.9
+        property string title: ""
+        property string subTitle: ""
+        ColumnLayout {
+            id: columnDragGhostLayout
+            anchors.centerIn: parent
+            spacing: 0
+            Label {
+                text: columnDragGhost.title
+                font.pointSize: AdjustedValues.f10
+            }
+            Label {
+                text: columnDragGhost.subTitle
+                font.pointSize: AdjustedValues.f8
+                color: Material.color(Material.Grey)
+            }
+        }
     }
 
     DragAndDropArea {
