@@ -44,6 +44,7 @@ private slots:
     void test_test_TimelineListModelError();
     void test_TimelineListModelFacet();
     void test_ColumnListModelMove();
+    void test_ColumnListModelMoveToPosition();
     void test_ColumnListModelRemove();
     void test_ColumnListModelInsertNext();
     void test_ColumnListModelSelected();
@@ -240,6 +241,58 @@ void hagoromo_test::test_ColumnListModelMove()
     QCOMPARE(model.getPreviousRow(2), 1);
     QCOMPARE(model.getPreviousRow(3), 2);
     QCOMPARE(model.getRowListInOrderOfPosition(), QList<int>() << 0 << 1 << 2 << 3);
+}
+
+void hagoromo_test::test_ColumnListModelMoveToPosition()
+{
+    ColumnListModel model;
+
+    model.append("uuid_1", 0, false, 10000, 400, 1, "column 1", "value 1", QStringList());
+    model.append("uuid_2", 1, false, 20000, 500, 1, "column 2", "value 2", QStringList());
+    model.append("uuid_3", 2, false, 30000, 600, 1, "column 3", "value 3", QStringList());
+    model.append("uuid_4", 3, false, 40000, 700, 1, "column 4", "value 4", QStringList());
+    QCOMPARE(model.getRowListInOrderOfPosition(), QList<int>() << 0 << 1 << 2 << 3);
+    QCOMPARE(model.item(0, ColumnListModel::SelectedRole).toBool(), true);
+
+    // 左から右へ
+    model.moveToPosition(model.item(0, ColumnListModel::KeyRole).toString(), 2);
+    QCOMPARE(model.getRowListInOrderOfPosition(), QList<int>() << 1 << 2 << 0 << 3);
+    QCOMPARE(model.getPreviousRow(1), -1);
+    QCOMPARE(model.getPreviousRow(2), 1);
+    QCOMPARE(model.getPreviousRow(0), 2);
+    QCOMPARE(model.getPreviousRow(3), 0);
+    QCOMPARE(model.item(0, ColumnListModel::SelectedRole).toBool(), true);
+
+    // 右から左へ（最左）
+    model.moveToPosition(model.item(3, ColumnListModel::KeyRole).toString(), 0);
+    QCOMPARE(model.getRowListInOrderOfPosition(), QList<int>() << 3 << 1 << 2 << 0);
+    QCOMPARE(model.item(0, ColumnListModel::SelectedRole).toBool(), true);
+
+    // 最右へ
+    model.moveToPosition(model.item(1, ColumnListModel::KeyRole).toString(), 3);
+    QCOMPARE(model.getRowListInOrderOfPosition(), QList<int>() << 3 << 2 << 0 << 1);
+    QCOMPARE(model.getPreviousRow(3), -1);
+    QCOMPARE(model.getPreviousRow(2), 3);
+    QCOMPARE(model.getPreviousRow(0), 2);
+    QCOMPARE(model.getPreviousRow(1), 0);
+    QCOMPARE(model.item(0, ColumnListModel::SelectedRole).toBool(), true);
+    QCOMPARE(model.item(1, ColumnListModel::SelectedRole).toBool(), false);
+    QCOMPARE(model.item(2, ColumnListModel::SelectedRole).toBool(), false);
+    QCOMPARE(model.item(3, ColumnListModel::SelectedRole).toBool(), false);
+
+    // 選択されていないカラムの移動で選択中のカラムがずれる
+    model.moveToPosition(model.item(1, ColumnListModel::KeyRole).toString(), 1);
+    QCOMPARE(model.getRowListInOrderOfPosition(), QList<int>() << 3 << 1 << 2 << 0);
+    QCOMPARE(model.item(0, ColumnListModel::SelectedRole).toBool(), true);
+    QCOMPARE(model.item(1, ColumnListModel::SelectedRole).toBool(), false);
+
+    // 無効な指定では変化しない
+    model.moveToPosition(model.item(1, ColumnListModel::KeyRole).toString(), 1);
+    model.moveToPosition(model.item(1, ColumnListModel::KeyRole).toString(), -1);
+    model.moveToPosition(model.item(1, ColumnListModel::KeyRole).toString(), 4);
+    model.moveToPosition("unknown_key", 0);
+    QCOMPARE(model.getRowListInOrderOfPosition(), QList<int>() << 3 << 1 << 2 << 0);
+    QCOMPARE(model.item(0, ColumnListModel::SelectedRole).toBool(), true);
 }
 
 void hagoromo_test::test_ColumnListModelRemove()

@@ -34,6 +34,7 @@ ColumnLayout {
     property string columnKey: ""
     property int componentType: 0
     property bool selected: false
+    readonly property string headerTitle: componentTypeLabel.text
 
     property alias settings: settings
     property alias account: account
@@ -65,6 +66,9 @@ ColumnLayout {
 
     signal requestMoveToLeft(string key)
     signal requestMoveToRight(string key)
+    signal requestDragStarted(string key)
+    signal requestDragMoved(string key, point scene_pos)
+    signal requestDragFinished(string key, point scene_pos, bool canceled)
     signal requestRemove(string key)
     signal requestDisplayOfColumnSetting(string key)
 
@@ -771,6 +775,41 @@ ColumnLayout {
                            columnStackView.currentItem.listView.positionViewAtBeginning()
                        }
                    }
+
+        DragHandler {
+            // ヘッダーのドラッグでカラムの並べ替え
+            // アイテム自体は動かさず、位置の通知だけ行う（表示や入れ替えはmain.qml側）
+            id: headerDragHandler
+            target: null
+            acceptedButtons: Qt.LeftButton
+            grabPermissions: PointerHandler.CanTakeOverFromAnything
+            cursorShape: Qt.ClosedHandCursor
+            property point lastScenePos: Qt.point(0, 0)
+            property bool dragCanceled: false
+            onActiveChanged: {
+                if(active){
+                    // ここで同期的にFlickableを止めないとドラッグを奪われる
+                    lastScenePos = centroid.scenePosition
+                    columnView.requestDragStarted(columnView.columnKey)
+                    columnView.requestDragMoved(columnView.columnKey, lastScenePos)
+                }else{
+                    // グラブを奪われたときはactiveがfalseになった後にcanceledが来るので
+                    // 判定できるように通知を遅らせる
+                    dragCanceled = false
+                    Qt.callLater(headerDragHandler.notifyDragFinished)
+                }
+            }
+            onCanceled: dragCanceled = true
+            onCentroidChanged: {
+                if(active){
+                    lastScenePos = centroid.scenePosition
+                    columnView.requestDragMoved(columnView.columnKey, lastScenePos)
+                }
+            }
+            function notifyDragFinished() {
+                columnView.requestDragFinished(columnView.columnKey, lastScenePos, dragCanceled)
+            }
+        }
 
         RowLayout {
             id: headerLayout
