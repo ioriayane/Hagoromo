@@ -26,6 +26,8 @@
         <file>response/xrpc/app.bsky.feed.getFeedGenerator</file>
         <file>response/limit/xrpc/com.atproto.server.createSession</file>
         <file>response/profile/xrpc/com.atproto.repo.getRecord</file>
+        <file>response/standardsite/documents/xrpc/com.atproto.repo.listRecords</file>
+        <file>response/standardsite/subscriptions/xrpc/com.atproto.repo.listRecords</file>
         <file>data/profile/1/com.atproto.repo.putRecord</file>
         <file>data/profile/2/com.atproto.repo.putRecord</file>
         <file>data/threadgate/1/xrpc/com.atproto.repo.createRecord</file>

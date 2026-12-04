@@ -38,6 +38,17 @@ void ComAtprotoRepoListRecordsEx::listProfileLinks(const QString &repo, const QS
     listRecords(repo, "app.bsky.actor.link", 100, cursor, false);
 }
 
+void ComAtprotoRepoListRecordsEx::listStandardDocuments(const QString &repo, const QString &cursor)
+{
+    listRecords(repo, "site.standard.document", 50, cursor, false);
+}
+
+void ComAtprotoRepoListRecordsEx::listStandardSubscriptions(const QString &repo,
+                                                            const QString &cursor)
+{
+    listRecords(repo, "site.standard.graph.subscription", 100, cursor, false);
+}
+
 bool ComAtprotoRepoListRecordsEx::parseJson(bool success, const QString reply_json)
 {
     success = ComAtprotoRepoListRecords::parseJson(success, reply_json);

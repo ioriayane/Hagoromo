@@ -1098,6 +1098,29 @@ void copyPushedAuthorizationResponse(const QJsonObject &src,
                                      OauthDefs::PushedAuthorizationResponse &dest);
 void copyTokenResponse(const QJsonObject &src, OauthDefs::TokenResponse &dest);
 }
+// site.standard.document
+namespace SiteStandardDocument {
+void copyContributor(const QJsonObject &src, SiteStandardDocument::Contributor &dest);
+void copyMain(const QJsonObject &src, SiteStandardDocument::Main &dest);
+}
+// site.standard.graph.subscription
+namespace SiteStandardGraphSubscription {
+void copyMain(const QJsonObject &src, SiteStandardGraphSubscription::Main &dest);
+}
+// site.standard.theme.color
+namespace SiteStandardThemeColor {
+void copyRgb(const QJsonObject &src, SiteStandardThemeColor::Rgb &dest);
+void copyRgba(const QJsonObject &src, SiteStandardThemeColor::Rgba &dest);
+}
+// site.standard.theme.basic
+namespace SiteStandardThemeBasic {
+void copyMain(const QJsonObject &src, SiteStandardThemeBasic::Main &dest);
+}
+// site.standard.publication
+namespace SiteStandardPublication {
+void copyPreferences(const QJsonObject &src, SiteStandardPublication::Preferences &dest);
+void copyMain(const QJsonObject &src, SiteStandardPublication::Main &dest);
+}
 // tech.tokimeki.poll.defs
 namespace TechTokimekiPollDefs {
 void copyPollRecordView(const QJsonObject &src, TechTokimekiPollDefs::PollRecordView &dest);
