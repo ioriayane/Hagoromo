@@ -53,6 +53,8 @@ void AuthorDocumentSource::listDocuments(const QString &service_endpoint, const 
     ComAtprotoRepoListRecordsEx *list = new ComAtprotoRepoListRecordsEx(this);
     connect(list, &ComAtprotoRepoListRecordsEx::finished, this, [=](bool success) {
         QList<StandardDocumentItem> items;
+        // 取得元のPDSはアカウントに依存しないように実際のURLで保持する
+        const QString record_service = list->service();
         if (success) {
             for (const auto &r : list->recordsList()) {
                 if (!r.value.canConvert<SiteStandardDocument::Main>()) {
@@ -62,7 +64,7 @@ void AuthorDocumentSource::listDocuments(const QString &service_endpoint, const 
                 item.uri = r.uri;
                 item.cid = r.cid;
                 item.did = targetDid();
-                item.serviceEndpoint = service_endpoint;
+                item.serviceEndpoint = record_service;
                 item.record =
                         LexiconsTypeUnknown::fromQVariant<SiteStandardDocument::Main>(r.value);
                 items.append(item);

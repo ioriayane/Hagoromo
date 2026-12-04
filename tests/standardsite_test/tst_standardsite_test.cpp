@@ -32,11 +32,14 @@ private slots:
     void test_StandardDocumentListModel_ownAccount();
     void test_StandardDocumentListModel_notFound();
     void test_PublicationResolver();
+    void test_PublicationResolver_serviceEndpoint();
 
 private:
     WebServer m_mockServer;
     quint16 m_listenPort;
     QString m_service;
+    // 認証情報付きで受けたGETリクエストのパス
+    QStringList m_authorizedGetPaths;
 
     void verifyDocuments(const QString &uuid, const QString &target_service);
     QString blobUrl(const QString &repo, const QString &did, const QString &cid) const;
@@ -49,6 +52,16 @@ standardsite_test::standardsite_test()
 
     m_listenPort = m_mockServer.listen(QHostAddress::LocalHost, 0);
     m_service = QString("http://127.0.0.1:%1/response").arg(m_listenPort);
+
+    connect(&m_mockServer, &WebServer::receivedGet, [=](const QHttpServerRequest &request) {
+        for (const auto &header : request.headers().toListOfPairs()) {
+            const QByteArray name = header.first.toLower();
+            if (name == "authorization" || name == "dpop") {
+                m_authorizedGetPaths.append(request.url().path());
+                break;
+            }
+        }
+    });
 }
 
 standardsite_test::~standardsite_test() { }
@@ -179,8 +192,73 @@ void standardsite_test::test_PublicationResolver()
     QVERIFY(resolver.status(PUB2_URI) == PublicationResolver::Status::Resolved);
 }
 
+void standardsite_test::test_PublicationResolver_serviceEndpoint()
+{
+    m_authorizedGetPaths.clear();
+    const QString author_repo = m_service + "/repo/author";
+
+    // 自分のpublicationでも、登録されたPDSを自分のPDSより優先する
+    // (自分のPDSにはpublicationのレコードがない)
+    {
+        AtProtocolInterface::AccountData account;
+        account.did = AUTHOR_DID;
+        account.service = m_service + "/repo/viewer";
+        account.accessJwt = "accessJwt";
+
+        PublicationResolver resolver;
+        resolver.setAccount(account);
+        resolver.setServiceEndpoint(AUTHOR_DID, author_repo);
+        QSignalSpy spy(&resolver, SIGNAL(resolved(const QString &, bool)));
+        resolver.resolve(PUB1_URI);
+        QVERIFY(spy.wait());
+        QCOMPARE(spy.takeFirst().at(1).toBool(), true);
+        QCOMPARE(resolver.publication(PUB1_URI).serviceEndpoint, author_repo);
+    }
+
+    // 自分のPDSから取得したpublicationも実際のURLで保持する
+    // (アカウントを切り替えても別のアカウントのPDSを参照しない)
+    {
+        AtProtocolInterface::AccountData account;
+        account.did = AUTHOR_DID;
+        account.service = m_service + "/repo/viewer";
+        account.service_endpoint = author_repo + "/";
+        account.accessJwt = "accessJwt";
+
+        PublicationResolver resolver;
+        resolver.setAccount(account);
+        // 自分のPDSとして空で登録しても実際のURLになる
+        resolver.setServiceEndpoint(AUTHOR_DID, QString());
+        // 他のアカウントのPDSは空では登録しない
+        resolver.setServiceEndpoint("did:plc:standardsite_other", QString());
+        QSignalSpy spy(&resolver, SIGNAL(resolved(const QString &, bool)));
+        resolver.resolve(PUB1_URI);
+        QVERIFY(spy.wait());
+        QCOMPARE(spy.takeFirst().at(1).toBool(), true);
+        QCOMPARE(resolver.publication(PUB1_URI).serviceEndpoint, author_repo);
+
+        AtProtocolInterface::AccountData other_account;
+        other_account.did = "did:plc:standardsite_viewer";
+        other_account.service = m_service + "/repo/viewer";
+        other_account.accessJwt = "accessJwt";
+        resolver.setAccount(other_account);
+        QCOMPARE(resolver.publication(PUB1_URI).serviceEndpoint, author_repo);
+
+        // 他のアカウントのPDSはDIDドキュメントから解決する
+        resolver.setPlcDirectory(m_service + "/plc");
+        resolver.resolve(PUB2_URI);
+        QVERIFY(spy.wait());
+        QCOMPARE(spy.takeFirst().at(1).toBool(), true);
+        QCOMPARE(resolver.publication(PUB2_URI).serviceEndpoint, m_service + "/repo/other");
+    }
+
+    // 他のアカウントのPDSに認証情報を送らない
+    QCOMPARE(m_authorizedGetPaths, QStringList());
+}
+
 void standardsite_test::verifyDocuments(const QString &uuid, const QString &target_service)
 {
+    m_authorizedGetPaths.clear();
+
     StandardDocumentListModel model;
     model.setAccount(uuid);
     model.setPlcDirectory(m_service + "/plc");
@@ -308,6 +386,24 @@ void standardsite_test::verifyDocuments(const QString &uuid, const QString &targ
     QCOMPARE(model.item(row, StandardDocumentListModel::PublicationNameRole).toString(),
              "Other Magazine");
     QCOMPARE(model.item(row, StandardDocumentListModel::PublicationIconRole).toString(), QString());
+
+    // 階層のない一覧なので子の行はない
+    QCOMPARE(model.rowCount(model.index(0)), 0);
+
+    // 他のアカウントのPDSに認証情報を送らない
+    QCOMPARE(m_authorizedGetPaths, QStringList());
+
+    // アカウントを切り替えても取得元のPDSのURLは変わらない
+    const QString other_uuid = AccountManager::getInstance()->updateAccount(
+            QString(), m_service + "/repo/viewer", "id", "pass", "did:plc:standardsite_viewer2",
+            "viewer2.example.com", "email", "accessJwt", "refreshJwt", true);
+    model.setAccount(other_uuid);
+    QCOMPARE(model.item(1, StandardDocumentListModel::PublicationIconRole).toString(),
+             blobUrl(author_repo, AUTHOR_DID, "bafkreiicon000001"));
+    QCOMPARE(model.item(3, StandardDocumentListModel::CoverImageRole).toString(),
+             blobUrl(author_repo, AUTHOR_DID, "bafkreicover000001"));
+    model.setAccount(uuid);
+    AccountManager::getInstance()->removeAccount(other_uuid);
 
     // 取得し直すと最初の状態に戻る
     spy.clear();

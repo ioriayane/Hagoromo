@@ -28,7 +28,9 @@ StandardDocumentListModel::StandardDocumentListModel(QObject *parent)
 
 int StandardDocumentListModel::rowCount(const QModelIndex &parent) const
 {
-    Q_UNUSED(parent)
+    // 階層のない一覧なので子の行はない
+    if (parent.isValid())
+        return 0;
     return m_documentList.count();
 }
 

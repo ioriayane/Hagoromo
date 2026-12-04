@@ -10,6 +10,8 @@
 
 // publicationのat-uriからpublicationのレコードを取得する
 // 取得結果はat-uriごとに保持し、同じpublicationを何度も取得しない
+// 接続先は他のアカウントのPDS(信頼できるとは限らない)なので認証情報は送らない
+// PDSはアカウントに依存しないように空ではなく実際のURLで保持する
 class PublicationResolver : public QObject
 {
     Q_OBJECT
@@ -28,7 +30,7 @@ public:
     QString plcDirectory() const;
     void setPlcDirectory(const QString &newPlcDirectory);
 
-    // 解決済みのPDSを登録する(空は自分のPDS)
+    // 解決済みのPDSを登録する(空は自分のPDSとして扱い、didが自分の場合だけ登録する)
     void setServiceEndpoint(const QString &did, const QString &service_endpoint);
 
     // 未取得なら取得を開始する。取得中・取得済み・失敗済みなら何もしない
@@ -51,6 +53,7 @@ private:
     void getPublication(const QString &uri, const QString &did, const QString &rkey,
                         const QString &service_endpoint);
     void finish(const QString &uri, bool success);
+    QString accountServiceEndpoint() const;
 
     AtProtocolInterface::AccountData m_account;
     QString m_plcDirectory;

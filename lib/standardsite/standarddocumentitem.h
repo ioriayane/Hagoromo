@@ -12,7 +12,7 @@ struct StandardDocumentItem
     QString uri;
     QString cid;
     QString did; // ドキュメントを所有しているアカウント
-    QString serviceEndpoint; // レコードを取得したPDS(空は自分のPDS)
+    QString serviceEndpoint; // レコードを取得したPDS
     AtProtocolType::SiteStandardDocument::Main record;
 };
 
@@ -22,7 +22,7 @@ struct StandardPublicationItem
     QString uri;
     QString cid;
     QString did; // publicationを所有しているアカウント
-    QString serviceEndpoint; // レコードを取得したPDS(空は自分のPDS)
+    QString serviceEndpoint; // レコードを取得したPDS
     AtProtocolType::SiteStandardPublication::Main record;
 };
 

@@ -1,6 +1,7 @@
 #include "comatprotorepogetrecordex.h"
 
 #include <QJsonDocument>
+#include <QUrlQuery>
 
 namespace AtProtocolInterface {
 
@@ -38,6 +39,22 @@ void ComAtprotoRepoGetRecordEx::notificationDeclaration(const QString &did)
 void ComAtprotoRepoGetRecordEx::profileLink(const QString &did, const QString &rkey)
 {
     getRecord(did, QStringLiteral("app.bsky.actor.link"), rkey, QString());
+}
+
+void ComAtprotoRepoGetRecordEx::standardPublication(const QString &did, const QString &rkey)
+{
+    getPublicRecord(did, QStringLiteral("site.standard.publication"), rkey);
+}
+
+void ComAtprotoRepoGetRecordEx::getPublicRecord(const QString &repo, const QString &collection,
+                                                const QString &rkey)
+{
+    QUrlQuery url_query;
+    url_query.addQueryItem(QStringLiteral("repo"), repo);
+    url_query.addQueryItem(QStringLiteral("collection"), collection);
+    url_query.addQueryItem(QStringLiteral("rkey"), rkey);
+
+    get(QStringLiteral("xrpc/com.atproto.repo.getRecord"), url_query, false);
 }
 
 const QJsonObject &ComAtprotoRepoGetRecordEx::rawValue() const

@@ -1,9 +1,9 @@
 #include "publicationresolver.h"
 #include "account/identityresolver.h"
-#include "atprotocol/com/atproto/repo/comatprotorepogetrecord.h"
 #include "atprotocol/lexicons_func_unknown.h"
+#include "extension/com/atproto/repo/comatprotorepogetrecordex.h"
 
-using AtProtocolInterface::ComAtprotoRepoGetRecord;
+using AtProtocolInterface::ComAtprotoRepoGetRecordEx;
 using namespace AtProtocolType;
 
 #define PUBLICATION_COLLECTION QStringLiteral("site.standard.publication")
@@ -34,7 +34,15 @@ void PublicationResolver::setServiceEndpoint(const QString &did, const QString &
 {
     if (did.isEmpty())
         return;
-    m_serviceEndpoints[did] = service_endpoint;
+    QString endpoint = service_endpoint;
+    if (endpoint.isEmpty()) {
+        if (did != account().did)
+            return;
+        endpoint = accountServiceEndpoint();
+        if (endpoint.isEmpty())
+            return;
+    }
+    m_serviceEndpoints[did] = endpoint;
 }
 
 void PublicationResolver::resolve(const QString &uri)
@@ -86,13 +94,13 @@ StandardPublicationItem PublicationResolver::publication(const QString &uri) con
 
 void PublicationResolver::resolveServiceEndpoint(const QString &did, EndpointCallback callback)
 {
-    if (did == account().did) {
-        // 自分のリポジトリは自分のPDSのまま
-        callback(true, QString());
-        return;
-    }
     if (m_serviceEndpoints.contains(did)) {
         callback(true, m_serviceEndpoints.value(did));
+        return;
+    }
+    if (did == account().did && !accountServiceEndpoint().isEmpty()) {
+        // 自分のリポジトリは自分のPDS
+        callback(true, accountServiceEndpoint());
         return;
     }
     if (m_pendingEndpoints.contains(did)) {
@@ -122,8 +130,12 @@ void PublicationResolver::resolveServiceEndpoint(const QString &did, EndpointCal
 void PublicationResolver::getPublication(const QString &uri, const QString &did,
                                          const QString &rkey, const QString &service_endpoint)
 {
-    ComAtprotoRepoGetRecord *record = new ComAtprotoRepoGetRecord(this);
-    connect(record, &ComAtprotoRepoGetRecord::finished, this, [=](bool success) {
+    if (service_endpoint.isEmpty()) {
+        finish(uri, false);
+        return;
+    }
+    ComAtprotoRepoGetRecordEx *record = new ComAtprotoRepoGetRecordEx(this);
+    connect(record, &ComAtprotoRepoGetRecordEx::finished, this, [=](bool success) {
         if (success && record->value().canConvert<SiteStandardPublication::Main>()) {
             StandardPublicationItem item;
             item.uri = uri;
@@ -140,10 +152,18 @@ void PublicationResolver::getPublication(const QString &uri, const QString &did,
         record->deleteLater();
     });
     record->setAccount(account());
-    if (!service_endpoint.isEmpty()) {
-        record->setService(service_endpoint);
+    record->setService(service_endpoint);
+    record->standardPublication(did, rkey);
+}
+
+QString PublicationResolver::accountServiceEndpoint() const
+{
+    QString service =
+            account().service_endpoint.isEmpty() ? account().service : account().service_endpoint;
+    while (service.endsWith('/')) {
+        service.chop(1);
     }
-    record->getRecord(did, PUBLICATION_COLLECTION, rkey, QString());
+    return service;
 }
 
 void PublicationResolver::finish(const QString &uri, bool success)
