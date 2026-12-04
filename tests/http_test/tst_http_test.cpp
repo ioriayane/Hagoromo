@@ -2,6 +2,9 @@
 #include <QCoreApplication>
 #include <QDebug>
 
+#include <QHttpServer>
+#include <QTcpServer>
+
 #include "webserver.h"
 #include "http/httpaccessmanager.h"
 
@@ -17,6 +20,7 @@ private slots:
     void initTestCase();
     void cleanupTestCase();
     void test_get();
+    void test_get_redirect();
     void test_post();
     void test_HttpReply();
 
@@ -248,6 +252,110 @@ void http_test::test_get()
     }
 
     delete manager;
+}
+
+void http_test::test_get_redirect()
+{
+    // 2つのサーバーはポートが異なるので別のオリジン
+    QHttpServer server_a;
+    QHttpServer server_b;
+    QTcpServer *tcp_a = new QTcpServer(&server_a);
+    QTcpServer *tcp_b = new QTcpServer(&server_b);
+    QVERIFY(tcp_a->listen(QHostAddress::LocalHost, 0));
+    QVERIFY(tcp_b->listen(QHostAddress::LocalHost, 0));
+    QVERIFY(server_a.bind(tcp_a));
+    QVERIFY(server_b.bind(tcp_b));
+    const QString origin_a = QString("http://127.0.0.1:%1").arg(tcp_a->serverPort());
+    const QString origin_b = QString("http://127.0.0.1:%1").arg(tcp_b->serverPort());
+
+    // 最終的な応答を返したサーバーが受け取った認証情報のヘッダー
+    QStringList received;
+    auto record = [&](const QString &name, const QHttpServerRequest &request) {
+        QStringList credentials;
+        for (const auto &header : request.headers().toListOfPairs()) {
+            const QByteArray key = header.first.toLower();
+            if (key == "authorization" || key == "dpop" || key == "cookie") {
+                credentials.append(QString::fromLatin1(key));
+            }
+        }
+        credentials.sort();
+        received.append(name + ":" + credentials.join(","));
+    };
+    auto redirect = [](const QString &location) {
+        QHttpServerResponse response(QHttpServerResponse::StatusCode::Found);
+        QHttpHeaders headers;
+        headers.append(QHttpHeaders::WellKnownHeader::Location, location);
+        response.setHeaders(std::move(headers));
+        return response;
+    };
+
+    server_a.route("/final", [&](const QHttpServerRequest &request) {
+        record("a" + request.url().path() + "?" + request.url().query(QUrl::FullyEncoded), request);
+        return QHttpServerResponse("application/json", QByteArray("{\"server\":\"a\"}"));
+    });
+    server_a.route("/same", [&]() { return redirect("/final?x=1&y=a%20b"); });
+    server_a.route("/cross", [&]() { return redirect(origin_b + "/final"); });
+    server_a.route("/cross_back", [&]() { return redirect(origin_b + "/back"); });
+    server_a.route("/loop", [&]() { return redirect("/loop"); });
+    server_a.route("/scheme", [&]() { return redirect("ftp://127.0.0.1/file"); });
+    server_b.route("/final", [&](const QHttpServerRequest &request) {
+        record("b" + request.url().path(), request);
+        return QHttpServerResponse("application/json", QByteArray("{\"server\":\"b\"}"));
+    });
+    server_b.route("/back", [&]() { return redirect(origin_a + "/final"); });
+
+    HttpAccessManager *manager = new HttpAccessManager(QCoreApplication::instance());
+    auto get = [&](const QString &path) {
+        QNetworkRequest request(QUrl(origin_a + path));
+        request.setRawHeader(QByteArray("Authorization"), QByteArray("DPoP ACCESS_TOKEN"));
+        request.setRawHeader(QByteArray("DPoP"), QByteArray("DPOP_PROOF"));
+        request.setRawHeader(QByteArray("Cookie"), QByteArray("session=SESSION"));
+        HttpReply *reply = manager->get(request);
+        QSignalSpy spy(reply, SIGNAL(finished()));
+        spy.wait();
+        return reply;
+    };
+
+    // 同じオリジンへのリダイレクトは認証情報を送る(クエリも引き継ぐ)
+    {
+        received.clear();
+        HttpReply *reply = get("/same");
+        QCOMPARE(reply->error(), HttpReply::Success);
+        QCOMPARE(reply->readAll(), QByteArray("{\"server\":\"a\"}"));
+        QCOMPARE(received, QStringList() << "a/final?x=1&y=a%20b:authorization,cookie,dpop");
+        reply->deleteLater();
+    }
+    // 別のオリジンへのリダイレクトは認証情報を送らない
+    {
+        received.clear();
+        HttpReply *reply = get("/cross");
+        QCOMPARE(reply->error(), HttpReply::Success);
+        QCOMPARE(reply->readAll(), QByteArray("{\"server\":\"b\"}"));
+        QCOMPARE(received, QStringList() << "b/final:");
+        reply->deleteLater();
+    }
+    // 一度別のオリジンを経由したら、元のオリジンに戻っても認証情報を送らない
+    {
+        received.clear();
+        HttpReply *reply = get("/cross_back");
+        QCOMPARE(reply->error(), HttpReply::Success);
+        QCOMPARE(reply->readAll(), QByteArray("{\"server\":\"a\"}"));
+        QCOMPARE(received, QStringList() << "a/final?:");
+        reply->deleteLater();
+    }
+    // リダイレクトの回数に上限がある
+    {
+        HttpReply *reply = get("/loop");
+        QCOMPARE(reply->error(), HttpReply::ExceedRedirectCount);
+        reply->deleteLater();
+    }
+    // http/https以外へのリダイレクトは追わない
+    {
+        HttpReply *reply = get("/scheme");
+        QCOMPARE(reply->error(), HttpReply::Unknown);
+        QCOMPARE(reply->statusCode(), 302);
+        reply->deleteLater();
+    }
 }
 
 void http_test::test_post()

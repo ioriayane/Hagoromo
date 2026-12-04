@@ -12,6 +12,7 @@ description: This is a multi-column Bluesky client.
   - Add the ability to change the position of a column by dragging and dropping its header
 - Update
   - Add a tooltip to the icon button
+  - Strengthen connection security (login credentials are no longer passed on when a server redirects a request to a different server)
 
 ### v0.68.0 - 2026/11/23
 

@@ -13,6 +13,67 @@
 
 #define LOG_DATETIME QDateTime::currentDateTime().toString("yyyy/MM/dd hh:mm:ss.zzz")
 
+namespace {
+
+const int REDIRECT_MAX_COUNT = CPPHTTPLIB_REDIRECT_MAX_COUNT;
+
+bool isRedirectStatus(int status)
+{
+    return status == 301 || status == 302 || status == 303 || status == 307 || status == 308;
+}
+
+bool isHttpScheme(const QUrl &url)
+{
+    const QString scheme = url.scheme().toLower();
+    return scheme == QStringLiteral("http") || scheme == QStringLiteral("https");
+}
+
+int portOf(const QUrl &url)
+{
+    return url.port(url.scheme().toLower() == QStringLiteral("https") ? 443 : 80);
+}
+
+// スキーム・ホスト・ポートがすべて同じか
+bool isSameOrigin(const QUrl &a, const QUrl &b)
+{
+    return a.scheme().toLower() == b.scheme().toLower() && a.host().toLower() == b.host().toLower()
+            && portOf(a) == portOf(b);
+}
+
+std::string originOf(const QUrl &url)
+{
+    return url
+            .adjusted(QUrl::RemoveUserInfo | QUrl::RemovePath | QUrl::RemoveQuery
+                      | QUrl::RemoveFragment)
+            .toString()
+            .toStdString();
+}
+
+httplib::Params paramsOf(const QUrl &url, bool with_log)
+{
+    httplib::Params params;
+    QUrlQuery url_query(url);
+    for (const auto &query : url_query.queryItems(QUrl::FullyDecoded)) {
+        if (with_log) {
+            qDebug().noquote() << LOG_DATETIME << "  query:" << query.first << query.second;
+        }
+        params.emplace(query.first.toStdString(), query.second.toStdString());
+    }
+    return params;
+}
+
+// 別のオリジンに送ってはいけない認証情報のヘッダーを取り除く
+// (httplib::Headersはキーの大文字小文字を区別しない)
+void removeCredentialHeaders(httplib::Headers &headers)
+{
+    headers.erase("Authorization");
+    headers.erase("DPoP");
+    headers.erase("Cookie");
+    headers.erase("Proxy-Authorization");
+}
+
+}
+
 class HttpAccess::Private
 {
 public:
@@ -24,6 +85,8 @@ public:
     HttpReply::Error errorFrom(httplib::Error error);
 
 private:
+    void setupClient(httplib::Client &cli) const;
+
     HttpAccess *q;
 
 #ifdef Q_OS_UNIX
@@ -60,13 +123,7 @@ bool HttpAccess::Private::process(HttpReply *reply)
 
     QUrl uri = reply->request().url();
     httplib::Client cli(uri.toString(QUrl::RemovePath | QUrl::RemoveQuery).toStdString());
-#ifdef Q_OS_UNIX
-    if (m_systemCertPath.isEmpty()) {
-        cli.enable_server_certificate_verification(false);
-    } else {
-        cli.set_ca_cert_path(m_systemCertPath.toStdString());
-    }
-#endif
+    setupClient(cli);
 
     qDebug().noquote() << LOG_DATETIME << "  uri"
                        << uri.toString(QUrl::RemovePath | QUrl::RemoveQuery);
@@ -97,19 +154,55 @@ bool HttpAccess::Private::process(HttpReply *reply)
         qDebug().noquote() << LOG_DATETIME << "  query:" << query.first << query.second;
         params.emplace(query.first.toStdString(), query.second.toStdString());
     }
+    auto progress = [=](uint64_t len, uint64_t total) {
+        qDebug().noquote() << LOG_DATETIME
+                           << QString("%1 / %2 (%3%)")
+                                      .arg(len)
+                                      .arg(total)
+                                      .arg(total > 0 ? (int)(len * 100 / total) : 0);
+        emit reply->downloadProgress(len, total);
+        return true;
+    };
 
     bool result = false;
     httplib::Result res;
 
     if (reply->operation() == HttpReply::GetOperation) {
-        cli.set_follow_location(true);
-        res = cli.Get(uri.path().toStdString(), params, headers, [=](uint64_t len, uint64_t total) {
-            qDebug().noquote()
-                    << LOG_DATETIME
-                    << QString("%1 / %2 (%3%)").arg(len).arg(total).arg((int)(len * 100 / total));
-            emit reply->downloadProgress(len, total);
-            return true;
-        });
+        // リダイレクトはhttplibに任せない
+        // httplibは別のオリジンへのリダイレクトでも認証情報のヘッダーをそのまま送ってしまうため
+        cli.set_follow_location(false);
+        res = cli.Get(uri.path().toStdString(), params, headers, progress);
+
+        QUrl current = uri;
+        httplib::Headers current_headers = headers;
+        int redirect_count = 0;
+        while (res && isRedirectStatus(res->status) && res->has_header("Location")) {
+            const QUrl next = current.resolved(QUrl::fromEncoded(
+                    QByteArray::fromStdString(res->get_header_value("Location"))));
+            if (!next.isValid() || !isHttpScheme(next) || next.host().isEmpty()) {
+                // 追えないリダイレクトは応答をそのまま返す
+                qDebug().noquote() << LOG_DATETIME << "  unsupported redirect location";
+                break;
+            }
+            if (redirect_count >= REDIRECT_MAX_COUNT) {
+                res = httplib::Result { nullptr, httplib::Error::ExceedRedirectCount };
+                break;
+            }
+            redirect_count++;
+            if (!isSameOrigin(current, next)) {
+                // 別のオリジンには認証情報を送らない(一度外したら元のオリジンに戻っても送らない)
+                removeCredentialHeaders(current_headers);
+            }
+            qDebug().noquote() << LOG_DATETIME << "  redirect(" << res->status << ") to"
+                               << next.toString(QUrl::RemoveQuery | QUrl::RemoveUserInfo);
+            current = next;
+
+            httplib::Client redirect_cli(originOf(current));
+            setupClient(redirect_cli);
+            redirect_cli.set_follow_location(false);
+            res = redirect_cli.Get(current.path().toStdString(), paramsOf(current, true),
+                                   current_headers, progress);
+        }
     } else if (reply->operation() == HttpReply::PostOperation) {
         res = cli.Post(
                 uri.path().toStdString(), headers, reply->sendData().size(),
@@ -163,6 +256,19 @@ bool HttpAccess::Private::process(HttpReply *reply)
     }
 
     return result;
+}
+
+void HttpAccess::Private::setupClient(httplib::Client &cli) const
+{
+#ifdef Q_OS_UNIX
+    if (m_systemCertPath.isEmpty()) {
+        cli.enable_server_certificate_verification(false);
+    } else {
+        cli.set_ca_cert_path(m_systemCertPath.toStdString());
+    }
+#else
+    Q_UNUSED(cli)
+#endif
 }
 
 HttpReply::Error HttpAccess::Private::errorFrom(httplib::Error error)
