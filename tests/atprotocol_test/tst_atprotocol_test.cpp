@@ -2197,6 +2197,10 @@ void atprotocol_test::test_SiteStandardUtil_makeDocumentUrl()
     // publicationのurlが不正
     QCOMPARE(SiteStandardUtil::makeDocumentUrl(doc, "blog.example.com"), QString());
     QCOMPARE(SiteStandardUtil::makeDocumentUrl(doc, "ftp://blog.example.com"), QString());
+    // publicationのurlにクエリやフラグメントが含まれる
+    QCOMPARE(SiteStandardUtil::makeDocumentUrl(doc, "https://example.com/blog?lang=ja"), QString());
+    QCOMPARE(SiteStandardUtil::makeDocumentUrl(doc, "https://example.com/blog?"), QString());
+    QCOMPARE(SiteStandardUtil::makeDocumentUrl(doc, "https://example.com/blog#top"), QString());
 
     // 先頭にスラッシュがないpath
     doc.path = "posts/no-leading-slash";
@@ -2217,6 +2221,8 @@ void atprotocol_test::test_SiteStandardUtil_makeDocumentUrl()
              "https://loose.example.com/article");
     doc.path.clear();
     QCOMPARE(SiteStandardUtil::makeDocumentUrl(doc, QString()), "https://loose.example.com");
+    doc.site = "https://loose.example.com/?lang=ja";
+    QCOMPARE(SiteStandardUtil::makeDocumentUrl(doc, QString()), QString());
 
     // siteが空
     doc.site.clear();

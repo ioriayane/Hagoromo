@@ -15,6 +15,7 @@ bool isPublicationUri(const QString &site);
 // siteがat://の場合はpublicationレコードのurlをpublication_urlで渡す
 // siteがhttps://の場合(publicationに属さないドキュメント)はpublication_urlは使用しない
 // URLを組み立てられない場合は空文字を返す
+// (ベースURLがhttp/https以外、ホストなし、クエリやフラグメントを含む場合など)
 QString makeDocumentUrl(const AtProtocolType::SiteStandardDocument::Main &document,
                         const QString &publication_url);
 QString makeDocumentUrl(const QString &base_url, const QString &path);

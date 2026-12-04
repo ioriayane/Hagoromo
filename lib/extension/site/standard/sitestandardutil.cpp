@@ -30,6 +30,10 @@ QString makeDocumentUrl(const QString &base_url, const QString &path)
         || url.host().isEmpty()) {
         return QString();
     }
+    if (url.hasQuery() || url.hasFragment()) {
+        // pathを文字列連結するとクエリやフラグメントの中に入ってしまい正しいURLにならないため
+        return QString();
+    }
     while (base.endsWith('/')) {
         base.chop(1);
     }
