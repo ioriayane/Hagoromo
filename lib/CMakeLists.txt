@@ -308,6 +308,8 @@ add_library(HagoromoLib STATIC
     extension/site/mochott/sitemochottarticlegetarticle.h
     extension/site/mochott/sitemochottpublicationgetpublication.cpp
     extension/site/mochott/sitemochottpublicationgetpublication.h
+    extension/site/standard/sitestandardutil.cpp
+    extension/site/standard/sitestandardutil.h
     extension/well-known/wellknownatprotodid.cpp
     extension/well-known/wellknownatprotodid.h
     extension/well-known/wellknownoauthauthorizationserver.cpp

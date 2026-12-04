@@ -5599,6 +5599,148 @@ struct TokenResponse
 };
 }
 
+// site.standard.document
+namespace SiteStandardDocument {
+enum class MainLabelsType : int {
+    none,
+    labels_ComAtprotoLabelDefs_SelfLabels,
+};
+struct Contributor
+{
+    QString did; // did
+    QString role;
+    QString displayName;
+};
+struct Main
+{
+    QString path; // Combine with site or publication url to construct a canonical URL to the
+                  // document. Prepend with a leading slash.
+    QString site; // uri , Points to a publication record (at://) or a publication url (https://)
+                  // for loose documents. Avoid trailing slashes.
+    QList<QString> tags; // Array of strings used to tag or categorize the document. Avoid
+                         // prepending tags with hashtags.
+    // union start : links
+    // union end : links
+    QString title; // Title of the document.
+    // union start : labels
+    MainLabelsType labels_type = MainLabelsType::none;
+    ComAtprotoLabelDefs::SelfLabels
+            labels_ComAtprotoLabelDefs_SelfLabels; // Self-label values for this post. Effectively
+                                                   // content warnings.
+    // union end : labels
+    // union start : content
+    // union end : content
+    QString updatedAt; // datetime , Timestamp of the documents last edit.
+    Blob coverImage; // Image to used for thumbnail or cover image. Less than 1MB is size.
+    ComAtprotoRepoStrongRef::Main bskyPostRef;
+    QString description; // A brief description or excerpt from the document.
+    QString publishedAt; // datetime , Timestamp of the documents publish time.
+    QString textContent; // Plaintext representation of the documents contents. Should not contain
+                         // markdown or other formatting.
+    QList<Contributor> contributors;
+};
+}
+
+// site.standard.graph.subscription
+namespace SiteStandardGraphSubscription {
+struct Main
+{
+    QString createdAt; // datetime
+    QString publication; // at-uri , AT-URI reference to the publication record being subscribed to
+                         // (ex: at://did:plc:abc123/site.standard.publication/xyz789).
+};
+}
+
+// site.standard.theme.color
+namespace SiteStandardThemeColor {
+struct Rgb
+{
+    int b = 0;
+    int g = 0;
+    int r = 0;
+};
+struct Rgba
+{
+    int a = 0;
+    int b = 0;
+    int g = 0;
+    int r = 0;
+};
+}
+
+// site.standard.theme.basic
+namespace SiteStandardThemeBasic {
+enum class MainAccentType : int {
+    none,
+    accent_SiteStandardThemeColor_Rgb,
+};
+enum class MainBackgroundType : int {
+    none,
+    background_SiteStandardThemeColor_Rgb,
+};
+enum class MainForegroundType : int {
+    none,
+    foreground_SiteStandardThemeColor_Rgb,
+};
+enum class MainAccentForegroundType : int {
+    none,
+    accentForeground_SiteStandardThemeColor_Rgb,
+};
+struct Main
+{
+    // union start : accent
+    MainAccentType accent_type = MainAccentType::none;
+    SiteStandardThemeColor::Rgb
+            accent_SiteStandardThemeColor_Rgb; // Color used for links and button backgrounds.
+    // union end : accent
+    // union start : background
+    MainBackgroundType background_type = MainBackgroundType::none;
+    SiteStandardThemeColor::Rgb
+            background_SiteStandardThemeColor_Rgb; // Color used for content background.
+    // union end : background
+    // union start : foreground
+    MainForegroundType foreground_type = MainForegroundType::none;
+    SiteStandardThemeColor::Rgb
+            foreground_SiteStandardThemeColor_Rgb; // Color used for content text.
+    // union end : foreground
+    // union start : accentForeground
+    MainAccentForegroundType accentForeground_type = MainAccentForegroundType::none;
+    SiteStandardThemeColor::Rgb
+            accentForeground_SiteStandardThemeColor_Rgb; // Color used for button text.
+    // union end : accentForeground
+};
+}
+
+// site.standard.publication
+namespace SiteStandardPublication {
+enum class MainLabelsType : int {
+    none,
+    labels_ComAtprotoLabelDefs_SelfLabels,
+};
+struct Preferences
+{
+    bool showInDiscover =
+            true; // Boolean which decides whether the publication should appear in discovery feeds.
+};
+struct Main
+{
+    QString url; // uri , Base publication url (ex: https://standard.site). The canonical document
+                 // URL is formed by combining this value with the document path.
+    Blob icon; // Square image to identify the publication. Should be at least 256x256.
+    QString name; // Name of the publication.
+    // union start : labels
+    MainLabelsType labels_type = MainLabelsType::none;
+    ComAtprotoLabelDefs::SelfLabels
+            labels_ComAtprotoLabelDefs_SelfLabels; // Self-label values for this publication.
+                                                   // Effectively content warnings.
+    // union end : labels
+    SiteStandardThemeBasic::Main basicTheme;
+    QString description; // Brief description of the publication.
+    Preferences preferences; // Object containing platform specific preferences (with a few shared
+                             // properties).
+};
+}
+
 // tech.tokimeki.poll.defs
 namespace TechTokimekiPollDefs {
 struct PollRecordView
@@ -5688,6 +5830,9 @@ Q_DECLARE_METATYPE(AtProtocolType::AppBskyFeedPostgate::Main)
 Q_DECLARE_METATYPE(AtProtocolType::ComWhtwndBlogEntry::Main)
 Q_DECLARE_METATYPE(AtProtocolType::BlueLinkatBoard::Main)
 Q_DECLARE_METATYPE(AtProtocolType::UkSkyblurPost::Main)
+Q_DECLARE_METATYPE(AtProtocolType::SiteStandardDocument::Main)
+Q_DECLARE_METATYPE(AtProtocolType::SiteStandardPublication::Main)
+Q_DECLARE_METATYPE(AtProtocolType::SiteStandardGraphSubscription::Main)
 Q_DECLARE_METATYPE(AtProtocolType::DirectoryPlcDefs::DidDoc)
 
 #endif // LEXICONS_H

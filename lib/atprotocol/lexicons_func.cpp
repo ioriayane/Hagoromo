@@ -7842,6 +7842,142 @@ void copyTokenResponse(const QJsonObject &src, OauthDefs::TokenResponse &dest)
     }
 }
 }
+// site.standard.document
+namespace SiteStandardDocument {
+void copyContributor(const QJsonObject &src, SiteStandardDocument::Contributor &dest)
+{
+    if (!src.isEmpty()) {
+        dest.did = src.value("did").toString();
+        dest.role = src.value("role").toString();
+        dest.displayName = src.value("displayName").toString();
+    }
+}
+void copyMain(const QJsonObject &src, SiteStandardDocument::Main &dest)
+{
+    if (!src.isEmpty()) {
+        dest.path = src.value("path").toString();
+        dest.site = src.value("site").toString();
+        for (const auto &value : src.value("tags").toArray()) {
+            dest.tags.append(value.toString());
+        }
+        QString links_type = src.value("links").toObject().value("$type").toString();
+        dest.title = src.value("title").toString();
+        QString labels_type = src.value("labels").toObject().value("$type").toString();
+        if (labels_type == QStringLiteral("com.atproto.label.defs#selfLabels")) {
+            dest.labels_type =
+                    SiteStandardDocument::MainLabelsType::labels_ComAtprotoLabelDefs_SelfLabels;
+            ComAtprotoLabelDefs::copySelfLabels(src.value("labels").toObject(),
+                                                dest.labels_ComAtprotoLabelDefs_SelfLabels);
+        }
+        QString content_type = src.value("content").toObject().value("$type").toString();
+        dest.updatedAt = src.value("updatedAt").toString();
+        LexiconsTypeUnknown::copyBlob(src.value("coverImage").toObject(), dest.coverImage);
+        ComAtprotoRepoStrongRef::copyMain(src.value("bskyPostRef").toObject(), dest.bskyPostRef);
+        dest.description = src.value("description").toString();
+        dest.publishedAt = src.value("publishedAt").toString();
+        dest.textContent = src.value("textContent").toString();
+        for (const auto &s : src.value("contributors").toArray()) {
+            Contributor child;
+            copyContributor(s.toObject(), child);
+            dest.contributors.append(child);
+        }
+    }
+}
+}
+// site.standard.graph.subscription
+namespace SiteStandardGraphSubscription {
+void copyMain(const QJsonObject &src, SiteStandardGraphSubscription::Main &dest)
+{
+    if (!src.isEmpty()) {
+        dest.createdAt = src.value("createdAt").toString();
+        dest.publication = src.value("publication").toString();
+    }
+}
+}
+// site.standard.theme.color
+namespace SiteStandardThemeColor {
+void copyRgb(const QJsonObject &src, SiteStandardThemeColor::Rgb &dest)
+{
+    if (!src.isEmpty()) {
+        dest.b = src.value("b").toInt();
+        dest.g = src.value("g").toInt();
+        dest.r = src.value("r").toInt();
+    }
+}
+void copyRgba(const QJsonObject &src, SiteStandardThemeColor::Rgba &dest)
+{
+    if (!src.isEmpty()) {
+        dest.a = src.value("a").toInt();
+        dest.b = src.value("b").toInt();
+        dest.g = src.value("g").toInt();
+        dest.r = src.value("r").toInt();
+    }
+}
+}
+// site.standard.theme.basic
+namespace SiteStandardThemeBasic {
+void copyMain(const QJsonObject &src, SiteStandardThemeBasic::Main &dest)
+{
+    if (!src.isEmpty()) {
+        QString accent_type = src.value("accent").toObject().value("$type").toString();
+        if (accent_type == QStringLiteral("site.standard.theme.color#rgb")) {
+            dest.accent_type =
+                    SiteStandardThemeBasic::MainAccentType::accent_SiteStandardThemeColor_Rgb;
+            SiteStandardThemeColor::copyRgb(src.value("accent").toObject(),
+                                            dest.accent_SiteStandardThemeColor_Rgb);
+        }
+        QString background_type = src.value("background").toObject().value("$type").toString();
+        if (background_type == QStringLiteral("site.standard.theme.color#rgb")) {
+            dest.background_type = SiteStandardThemeBasic::MainBackgroundType::
+                    background_SiteStandardThemeColor_Rgb;
+            SiteStandardThemeColor::copyRgb(src.value("background").toObject(),
+                                            dest.background_SiteStandardThemeColor_Rgb);
+        }
+        QString foreground_type = src.value("foreground").toObject().value("$type").toString();
+        if (foreground_type == QStringLiteral("site.standard.theme.color#rgb")) {
+            dest.foreground_type = SiteStandardThemeBasic::MainForegroundType::
+                    foreground_SiteStandardThemeColor_Rgb;
+            SiteStandardThemeColor::copyRgb(src.value("foreground").toObject(),
+                                            dest.foreground_SiteStandardThemeColor_Rgb);
+        }
+        QString accentForeground_type =
+                src.value("accentForeground").toObject().value("$type").toString();
+        if (accentForeground_type == QStringLiteral("site.standard.theme.color#rgb")) {
+            dest.accentForeground_type = SiteStandardThemeBasic::MainAccentForegroundType::
+                    accentForeground_SiteStandardThemeColor_Rgb;
+            SiteStandardThemeColor::copyRgb(src.value("accentForeground").toObject(),
+                                            dest.accentForeground_SiteStandardThemeColor_Rgb);
+        }
+    }
+}
+}
+// site.standard.publication
+namespace SiteStandardPublication {
+void copyPreferences(const QJsonObject &src, SiteStandardPublication::Preferences &dest)
+{
+    if (!src.isEmpty()) {
+        dest.showInDiscover = src.value("showInDiscover").toBool(true);
+    }
+}
+void copyMain(const QJsonObject &src, SiteStandardPublication::Main &dest)
+{
+    if (!src.isEmpty()) {
+        dest.url = src.value("url").toString();
+        LexiconsTypeUnknown::copyBlob(src.value("icon").toObject(), dest.icon);
+        dest.name = src.value("name").toString();
+        QString labels_type = src.value("labels").toObject().value("$type").toString();
+        if (labels_type == QStringLiteral("com.atproto.label.defs#selfLabels")) {
+            dest.labels_type =
+                    SiteStandardPublication::MainLabelsType::labels_ComAtprotoLabelDefs_SelfLabels;
+            ComAtprotoLabelDefs::copySelfLabels(src.value("labels").toObject(),
+                                                dest.labels_ComAtprotoLabelDefs_SelfLabels);
+        }
+        SiteStandardThemeBasic::copyMain(src.value("basicTheme").toObject(), dest.basicTheme);
+        dest.description = src.value("description").toString();
+        copyPreferences(src.value("preferences").toObject(), dest.preferences);
+    }
+}
+}
 // tech.tokimeki.poll.defs
 namespace TechTokimekiPollDefs {
 void copyPollRecordView(const QJsonObject &src, TechTokimekiPollDefs::PollRecordView &dest)
