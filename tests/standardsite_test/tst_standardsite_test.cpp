@@ -1,0 +1,333 @@
+#include <QtTest>
+#include <QCoreApplication>
+
+#include "webserver.h"
+#include "unittest_common.h"
+#include "account/accountmanager.h"
+#include "atprotocol/lexicons_func_unknown.h"
+#include "standardsite/publicationresolver.h"
+#include "standardsite/standarddocumentlistmodel.h"
+
+#define AUTHOR_DID QStringLiteral("did:plc:standardsite_author")
+#define DOC_URI(rkey) QString("at://did:plc:standardsite_author/site.standard.document/" rkey)
+#define PUB1_URI                                                                                   \
+    QStringLiteral("at://did:plc:standardsite_author/site.standard.publication/3mbpub000001")
+#define PUB2_URI                                                                                   \
+    QStringLiteral("at://did:plc:standardsite_other/site.standard.publication/3mbpub000002")
+#define PUBN_URI                                                                                   \
+    QStringLiteral("at://did:plc:standardsite_notfound/site.standard.publication/3mbpub000009")
+
+class standardsite_test : public QObject
+{
+    Q_OBJECT
+
+public:
+    standardsite_test();
+    ~standardsite_test();
+
+private slots:
+    void initTestCase();
+    void cleanupTestCase();
+    void test_StandardDocumentListModel_otherUser();
+    void test_StandardDocumentListModel_ownAccount();
+    void test_StandardDocumentListModel_notFound();
+    void test_PublicationResolver();
+
+private:
+    WebServer m_mockServer;
+    quint16 m_listenPort;
+    QString m_service;
+
+    void verifyDocuments(const QString &uuid, const QString &target_service);
+    QString blobUrl(const QString &repo, const QString &did, const QString &cid) const;
+};
+
+standardsite_test::standardsite_test()
+{
+    QCoreApplication::setOrganizationName(QStringLiteral("relog"));
+    QCoreApplication::setApplicationName(QStringLiteral("Hagoromo_unittest"));
+
+    m_listenPort = m_mockServer.listen(QHostAddress::LocalHost, 0);
+    m_service = QString("http://127.0.0.1:%1/response").arg(m_listenPort);
+}
+
+standardsite_test::~standardsite_test() { }
+
+void standardsite_test::initTestCase()
+{
+    QCOMPARE_NE(m_listenPort, 0);
+}
+
+void standardsite_test::cleanupTestCase() { }
+
+void standardsite_test::test_StandardDocumentListModel_otherUser()
+{
+    // 他のアカウントのドキュメントはDIDドキュメントのPDSから取得する
+    const QString uuid = AccountManager::getInstance()->updateAccount(
+            QString(), m_service + "/repo/viewer", "id", "pass", "did:plc:standardsite_viewer",
+            "viewer.example.com", "email", "accessJwt", "refreshJwt", true);
+    verifyDocuments(uuid, QString());
+    AccountManager::getInstance()->removeAccount(uuid);
+}
+
+void standardsite_test::test_StandardDocumentListModel_ownAccount()
+{
+    // 自分のドキュメントは自分のPDSから取得する
+    const QString uuid = AccountManager::getInstance()->updateAccount(
+            QString(), m_service + "/repo/viewer", "id", "pass", AUTHOR_DID, "author.example.com",
+            "email", "accessJwt", "refreshJwt", true);
+    AccountManager::getInstance()->updateServiceEndpoint(uuid, m_service + "/repo/author");
+    verifyDocuments(uuid, QString());
+    AccountManager::getInstance()->removeAccount(uuid);
+}
+
+void standardsite_test::test_StandardDocumentListModel_notFound()
+{
+    const QString uuid = AccountManager::getInstance()->updateAccount(
+            QString(), m_service + "/repo/viewer", "id", "pass", "did:plc:standardsite_viewer",
+            "viewer.example.com", "email", "accessJwt", "refreshJwt", true);
+
+    StandardDocumentListModel model;
+    model.setAccount(uuid);
+    model.setPlcDirectory(m_service + "/plc");
+
+    // 対象が未指定
+    QVERIFY(!model.getLatest());
+
+    // PDSが分からないときは自分のPDSに問い合わせない
+    model.setTargetDid("did:plc:standardsite_notfound");
+    QSignalSpy spy(&model, SIGNAL(runningChanged()));
+    QSignalSpy spy_error(&model, SIGNAL(errorOccurred(const QString &, const QString &)));
+    QVERIFY(model.getLatest());
+    spy.wait();
+    QCOMPARE(spy.count(), 2);
+    QVERIFY(!model.running());
+    QCOMPARE(spy_error.count(), 1);
+    QCOMPARE(model.rowCount(), 0);
+    QVERIFY(!model.getNext());
+
+    AccountManager::getInstance()->removeAccount(uuid);
+}
+
+void standardsite_test::test_PublicationResolver()
+{
+    AtProtocolInterface::AccountData account;
+    account.did = "did:plc:standardsite_viewer";
+    account.service = m_service + "/repo/viewer";
+    account.accessJwt = "accessJwt";
+
+    PublicationResolver resolver;
+    resolver.setAccount(account);
+    resolver.setPlcDirectory(m_service + "/plc");
+    QSignalSpy spy(&resolver, SIGNAL(resolved(const QString &, bool)));
+
+    // 形式が不正なuriはすぐに失敗する
+    const QString invalid_uri =
+            "at://did:plc:standardsite_other/site.standard.document/3mbdoc000001";
+    resolver.resolve(invalid_uri);
+    QCOMPARE(spy.count(), 1);
+    QCOMPARE(spy.takeFirst().at(1).toBool(), false);
+    QVERIFY(resolver.status(invalid_uri) == PublicationResolver::Status::Failed);
+
+    // 同じpublicationは1回だけ取得する
+    resolver.resolve(PUB2_URI);
+    QVERIFY(resolver.status(PUB2_URI) == PublicationResolver::Status::Resolving);
+    resolver.resolve(PUB2_URI);
+    QVERIFY(spy.wait());
+    QCOMPARE(spy.count(), 1);
+    {
+        const QList<QVariant> arguments = spy.takeFirst();
+        QCOMPARE(arguments.at(0).toString(), PUB2_URI);
+        QCOMPARE(arguments.at(1).toBool(), true);
+    }
+    QVERIFY(resolver.status(PUB2_URI) == PublicationResolver::Status::Resolved);
+    {
+        const StandardPublicationItem item = resolver.publication(PUB2_URI);
+        QCOMPARE(item.uri, PUB2_URI);
+        QCOMPARE(item.cid, "bafyreipub000002");
+        QCOMPARE(item.did, "did:plc:standardsite_other");
+        QCOMPARE(item.serviceEndpoint, m_service + "/repo/other");
+        QCOMPARE(item.record.url, "https://other.example.com/magazine");
+        QCOMPARE(item.record.name, "Other Magazine");
+        QCOMPARE(item.record.icon.cid, QString());
+    }
+    // 取得済みなら何もしない
+    resolver.resolve(PUB2_URI);
+    QVERIFY(!spy.wait(500));
+
+    // 登録済みのPDSを使う(DIDドキュメントは取得しない)
+    resolver.setServiceEndpoint(AUTHOR_DID, m_service + "/repo/author");
+    resolver.resolve(PUB1_URI);
+    QVERIFY(spy.wait());
+    QCOMPARE(spy.takeFirst().at(1).toBool(), true);
+    QCOMPARE(resolver.publication(PUB1_URI).record.name, "Author Blog");
+    QCOMPARE(resolver.publication(PUB1_URI).record.icon.cid, "bafkreiicon000001");
+
+    // PDSが分からない
+    resolver.resolve(PUBN_URI);
+    QVERIFY(spy.wait());
+    QCOMPARE(spy.takeFirst().at(1).toBool(), false);
+    QVERIFY(resolver.status(PUBN_URI) == PublicationResolver::Status::Failed);
+    resolver.resolve(PUBN_URI);
+    QCOMPARE(spy.count(), 0);
+
+    // 失敗したものだけ再取得できるようになる
+    resolver.resetFailed();
+    QVERIFY(resolver.status(PUBN_URI) == PublicationResolver::Status::Unknown);
+    QVERIFY(resolver.status(invalid_uri) == PublicationResolver::Status::Unknown);
+    QVERIFY(resolver.status(PUB1_URI) == PublicationResolver::Status::Resolved);
+    QVERIFY(resolver.status(PUB2_URI) == PublicationResolver::Status::Resolved);
+}
+
+void standardsite_test::verifyDocuments(const QString &uuid, const QString &target_service)
+{
+    StandardDocumentListModel model;
+    model.setAccount(uuid);
+    model.setPlcDirectory(m_service + "/plc");
+    model.setTargetDid(AUTHOR_DID);
+    model.setTargetServiceEndpoint(target_service);
+
+    QStringList changed_uris;
+    connect(&model, &QAbstractItemModel::dataChanged,
+            [&](const QModelIndex &top_left, const QModelIndex &bottom_right,
+                const QList<int> &roles) {
+                Q_UNUSED(bottom_right)
+                if (roles.contains(StandardDocumentListModel::PublicationNameRole)) {
+                    changed_uris.append(
+                            model.item(top_left.row(), StandardDocumentListModel::UriRole)
+                                    .toString());
+                }
+            });
+
+    QSignalSpy spy(&model, SIGNAL(runningChanged()));
+    QSignalSpy spy_error(&model, SIGNAL(errorOccurred(const QString &, const QString &)));
+
+    // 1ページ目: 公開日時が未来のドキュメントは除き、更新日時の新しい順に並ぶ
+    QVERIFY(model.getLatest());
+    QVERIFY(!model.getLatest());
+    spy.wait();
+    QCOMPARE(spy.count(), 2);
+    QVERIFY(!model.running());
+    QCOMPARE(spy_error.count(), 0);
+    QCOMPARE(model.rowCount(), 3);
+    QCOMPARE(model.item(0, StandardDocumentListModel::UriRole).toString(), DOC_URI("3mbdoc000003"));
+    QCOMPARE(model.item(1, StandardDocumentListModel::UriRole).toString(), DOC_URI("3mbdoc000004"));
+    QCOMPARE(model.item(2, StandardDocumentListModel::UriRole).toString(), DOC_URI("3mbdoc000002"));
+
+    // 2ページ目: 同じuriは置き換え、取得済みの行の間にも並び順どおりに入る
+    spy.clear();
+    QVERIFY(model.getNext());
+    spy.wait();
+    QCOMPARE(spy.count(), 2);
+    QCOMPARE(spy_error.count(), 0);
+    QCOMPARE(model.rowCount(), 4);
+    QCOMPARE(model.item(0, StandardDocumentListModel::UriRole).toString(), DOC_URI("3mbdoc000004"));
+    QCOMPARE(model.item(1, StandardDocumentListModel::UriRole).toString(), DOC_URI("3mbdoc000003"));
+    QCOMPARE(model.item(2, StandardDocumentListModel::UriRole).toString(), DOC_URI("3mbdoc000001"));
+    QCOMPARE(model.item(3, StandardDocumentListModel::UriRole).toString(), DOC_URI("3mbdoc000002"));
+    // 続きはない
+    QVERIFY(!model.getNext());
+
+    // publicationの取得を待つ(取得できなかったものも通知される)
+    QTRY_VERIFY(changed_uris.contains(DOC_URI("3mbdoc000003")));
+    QTRY_VERIFY(changed_uris.contains(DOC_URI("3mbdoc000002")));
+    QTRY_VERIFY(changed_uris.contains(DOC_URI("3mbdoc000001")));
+
+    const QString author_repo = m_service + "/repo/author";
+    int row;
+
+    // publicationに属さないドキュメント(更新されたもの)
+    row = 0;
+    QCOMPARE(model.item(row, StandardDocumentListModel::CidRole).toString(), "bafyrei3mbdoc000004");
+    QCOMPARE(model.item(row, StandardDocumentListModel::DidRole).toString(), AUTHOR_DID);
+    QCOMPARE(model.item(row, StandardDocumentListModel::TitleRole).toString(),
+             "Loose document (updated)");
+    QCOMPARE(model.item(row, StandardDocumentListModel::PreviewRole).toString(),
+             "A document without publication record.");
+    QCOMPARE(model.item(row, StandardDocumentListModel::PublishedAtRole).toString(),
+             AtProtocolType::LexiconsTypeUnknown::formatDateTime("2026-11-01T00:00:00.000Z", true));
+    QCOMPARE(model.item(row, StandardDocumentListModel::UpdatedAtRole).toString(),
+             AtProtocolType::LexiconsTypeUnknown::formatDateTime("2026-11-25T00:00:00.000Z", true));
+    QCOMPARE(model.item(row, StandardDocumentListModel::PermalinkRole).toString(),
+             "https://loose.example.com");
+    QCOMPARE(model.item(row, StandardDocumentListModel::PublicationUriRole).toString(), QString());
+    QCOMPARE(model.item(row, StandardDocumentListModel::PublicationNameRole).toString(),
+             "loose.example.com");
+    QCOMPARE(model.item(row, StandardDocumentListModel::PublicationUrlRole).toString(),
+             "https://loose.example.com/");
+    QCOMPARE(model.item(row, StandardDocumentListModel::PublicationIconRole).toString(), QString());
+    QCOMPARE(model.item(row, StandardDocumentListModel::CoverImageRole).toString(), QString());
+
+    // 自分のpublicationに属するドキュメント
+    row = 1;
+    QCOMPARE(model.item(row, StandardDocumentListModel::TitleRole).toString(), "Updated document");
+    QCOMPARE(model.item(row, StandardDocumentListModel::PreviewRole).toString(),
+             "Updated later than published.");
+    QCOMPARE(model.item(row, StandardDocumentListModel::UpdatedAtRole).toString(),
+             AtProtocolType::LexiconsTypeUnknown::formatDateTime("2026-11-20T08:30:00.000Z", true));
+    QCOMPARE(model.item(row, StandardDocumentListModel::LabelsRole).toStringList(),
+             QStringList() << "graphic-media");
+    QCOMPARE(model.item(row, StandardDocumentListModel::PermalinkRole).toString(),
+             "https://blog.example.com/posts/no-leading-slash");
+    QCOMPARE(model.item(row, StandardDocumentListModel::PublicationUriRole).toString(), PUB1_URI);
+    QCOMPARE(model.item(row, StandardDocumentListModel::PublicationNameRole).toString(),
+             "Author Blog");
+    QCOMPARE(model.item(row, StandardDocumentListModel::PublicationUrlRole).toString(),
+             "https://blog.example.com/");
+    QCOMPARE(model.item(row, StandardDocumentListModel::PublicationIconRole).toString(),
+             blobUrl(author_repo, AUTHOR_DID, "bafkreiicon000001"));
+
+    // publicationを取得できなかったドキュメント
+    row = 2;
+    QCOMPARE(model.item(row, StandardDocumentListModel::TitleRole).toString(),
+             "Unknown publication");
+    QCOMPARE(model.item(row, StandardDocumentListModel::PermalinkRole).toString(), QString());
+    QCOMPARE(model.item(row, StandardDocumentListModel::PublicationUriRole).toString(), PUBN_URI);
+    QCOMPARE(model.item(row, StandardDocumentListModel::PublicationNameRole).toString(), QString());
+    QCOMPARE(model.item(row, StandardDocumentListModel::PublicationUrlRole).toString(), QString());
+
+    // 他のアカウントのpublicationに属するドキュメント
+    row = 3;
+    QCOMPARE(model.item(row, StandardDocumentListModel::TitleRole).toString(), "Long document");
+    QCOMPARE(model.item(row, StandardDocumentListModel::DescriptionRole).toString(),
+             "How to get started.");
+    // 本文は先頭だけ(サロゲートペアの途中で切らない)
+    QCOMPARE(model.item(row, StandardDocumentListModel::PreviewRole).toString(),
+             QString(499, 'a') + QChar(0x2026));
+    QCOMPARE(model.item(row, StandardDocumentListModel::UpdatedAtRole).toString(), QString());
+    QCOMPARE(model.item(row, StandardDocumentListModel::TagsRole).toStringList(),
+             QStringList() << "atproto"
+                           << "blog");
+    QCOMPARE(model.item(row, StandardDocumentListModel::LabelsRole).toStringList(), QStringList());
+    QCOMPARE(model.item(row, StandardDocumentListModel::CoverImageRole).toString(),
+             blobUrl(author_repo, AUTHOR_DID, "bafkreicover000001"));
+    QCOMPARE(model.item(row, StandardDocumentListModel::BskyPostUriRole).toString(),
+             "at://did:plc:standardsite_author/app.bsky.feed.post/3mbpost00001");
+    QCOMPARE(model.item(row, StandardDocumentListModel::PermalinkRole).toString(),
+             "https://other.example.com/magazine/posts/getting-started");
+    QCOMPARE(model.item(row, StandardDocumentListModel::PublicationNameRole).toString(),
+             "Other Magazine");
+    QCOMPARE(model.item(row, StandardDocumentListModel::PublicationIconRole).toString(), QString());
+
+    // 取得し直すと最初の状態に戻る
+    spy.clear();
+    QVERIFY(model.getLatest());
+    QCOMPARE(model.rowCount(), 0);
+    spy.wait();
+    QCOMPARE(spy.count(), 2);
+    QCOMPARE(model.rowCount(), 3);
+    QCOMPARE(model.item(0, StandardDocumentListModel::TitleRole).toString(), "Updated document");
+    // publicationは取得済みのものを使う
+    QCOMPARE(model.item(0, StandardDocumentListModel::PublicationNameRole).toString(),
+             "Author Blog");
+}
+
+QString standardsite_test::blobUrl(const QString &repo, const QString &did,
+                                   const QString &cid) const
+{
+    return QString("%1/xrpc/com.atproto.sync.getBlob?did=%2&cid=%3").arg(repo, did, cid);
+}
+
+QTEST_MAIN(standardsite_test)
+
+#include "tst_standardsite_test.moc"
