@@ -1,0 +1,82 @@
+{
+    "records": [
+        {
+            "uri": "at://did:plc:standardsite_author/site.standard.document/3mbdoc000005",
+            "cid": "bafyrei3mbdoc000005",
+            "value": {
+                "$type": "site.standard.document",
+                "site": "at://did:plc:standardsite_author/site.standard.publication/3mbpub000001",
+                "path": "/posts/future-post",
+                "title": "Future post",
+                "publishedAt": "2999-01-01T00:00:00.000Z",
+                "textContent": "Scheduled."
+            }
+        },
+        {
+            "uri": "at://did:plc:standardsite_author/site.standard.document/3mbdoc000004",
+            "cid": "bafyrei3mbdoc000004",
+            "value": {
+                "$type": "site.standard.document",
+                "site": "https://loose.example.com/",
+                "title": "Loose document",
+                "publishedAt": "2026-11-01T00:00:00.000Z",
+                "description": "A document without publication record."
+            }
+        },
+        {
+            "uri": "at://did:plc:standardsite_author/site.standard.document/3mbdoc000003",
+            "cid": "bafyrei3mbdoc000003",
+            "value": {
+                "$type": "site.standard.document",
+                "site": "at://did:plc:standardsite_author/site.standard.publication/3mbpub000001",
+                "path": "posts/no-leading-slash",
+                "title": "Updated document",
+                "publishedAt": "2026-10-15T12:00:00.000Z",
+                "updatedAt": "2026-11-20T08:30:00.000Z",
+                "textContent": "Updated later than published.",
+                "labels": {
+                    "$type": "com.atproto.label.defs#selfLabels",
+                    "values": [
+                        {
+                            "val": "graphic-media"
+                        }
+                    ]
+                }
+            }
+        },
+        {
+            "uri": "at://did:plc:standardsite_author/site.standard.document/3mbdoc000002",
+            "cid": "bafyrei3mbdoc000002",
+            "value": {
+                "$type": "site.standard.document",
+                "site": "at://did:plc:standardsite_other/site.standard.publication/3mbpub000002",
+                "path": "/posts/getting-started",
+                "title": "Long document",
+                "publishedAt": "2026-09-01T10:00:00.000Z",
+                "description": "How to get started.",
+                "textContent": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa😀tail",
+                "tags": [
+                    "atproto",
+                    "blog"
+                ],
+                "coverImage": {
+                    "$type": "blob",
+                    "ref": {
+                        "$link": "bafkreicover000001"
+                    },
+                    "mimeType": "image/jpeg",
+                    "size": 12345
+                },
+                "bskyPostRef": {
+                    "uri": "at://did:plc:standardsite_author/app.bsky.feed.post/3mbpost00001",
+                    "cid": "bafyreipost000001"
+                },
+                "content": {
+                    "$type": "pub.leaflet.content",
+                    "pages": []
+                }
+            }
+        }
+    ],
+    "cursor": "3mbdoc000002"
+}

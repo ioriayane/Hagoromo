@@ -356,6 +356,13 @@ add_library(HagoromoLib STATIC
     realtime/orpostselector.h
     realtime/xorpostselector.cpp
     realtime/xorpostselector.h
+    standardsite/abstractdocumentsource.cpp
+    standardsite/abstractdocumentsource.h
+    standardsite/authordocumentsource.cpp
+    standardsite/authordocumentsource.h
+    standardsite/publicationresolver.cpp
+    standardsite/publicationresolver.h
+    standardsite/standarddocumentitem.h
     util/deviceinfo.cpp
     util/deviceinfo.h
     util/qstringex.h

@@ -1,0 +1,28 @@
+{
+    "records": [
+        {
+            "uri": "at://did:plc:standardsite_author/site.standard.document/3mbdoc000004",
+            "cid": "bafyrei3mbdoc000004",
+            "value": {
+                "$type": "site.standard.document",
+                "site": "https://loose.example.com/",
+                "title": "Loose document (updated)",
+                "publishedAt": "2026-11-01T00:00:00.000Z",
+                "updatedAt": "2026-11-25T00:00:00.000Z",
+                "description": "A document without publication record."
+            }
+        },
+        {
+            "uri": "at://did:plc:standardsite_author/site.standard.document/3mbdoc000001",
+            "cid": "bafyrei3mbdoc000001",
+            "value": {
+                "$type": "site.standard.document",
+                "site": "at://did:plc:standardsite_notfound/site.standard.publication/3mbpub000009",
+                "path": "/first",
+                "title": "Unknown publication",
+                "publishedAt": "2026-10-01T00:00:00.000Z",
+                "description": "Publication cannot be resolved."
+            }
+        }
+    ]
+}

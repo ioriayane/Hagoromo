@@ -18,6 +18,8 @@ public:
     static bool readFile(const QString &path, QByteArray &data);
 signals:
     void receivedPost(const QHttpServerRequest &request, bool &result, QString &json);
+    // GETリクエストを受けたとき(応答には影響しない。ヘッダーの確認用)
+    void receivedGet(const QHttpServerRequest &request);
 
 private:
     QMimeDatabase m_MimeDb;
