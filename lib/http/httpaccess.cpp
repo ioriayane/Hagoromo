@@ -49,17 +49,17 @@ std::string originOf(const QUrl &url)
             .toStdString();
 }
 
-httplib::Params paramsOf(const QUrl &url, bool with_log)
+// リダイレクト先のパスとクエリ(エンコード済み)
+// クエリをhttplib::Paramsに分解すると、名前のエスケープ(%26など)が失われたり
+// 順序が変わったりしてリダイレクト先と異なるURLになるため、そのまま使う
+std::string pathAndQueryOf(const QUrl &url)
 {
-    httplib::Params params;
-    QUrlQuery url_query(url);
-    for (const auto &query : url_query.queryItems(QUrl::FullyDecoded)) {
-        if (with_log) {
-            qDebug().noquote() << LOG_DATETIME << "  query:" << query.first << query.second;
-        }
-        params.emplace(query.first.toStdString(), query.second.toStdString());
+    QByteArray path_and_query =
+            url.toEncoded(QUrl::RemoveScheme | QUrl::RemoveAuthority | QUrl::RemoveFragment);
+    if (path_and_query.isEmpty() || path_and_query.startsWith('?')) {
+        path_and_query.prepend('/');
     }
-    return params;
+    return path_and_query.toStdString();
 }
 
 // 別のオリジンに送ってはいけない認証情報のヘッダーを取り除く
@@ -154,7 +154,7 @@ bool HttpAccess::Private::process(HttpReply *reply)
         qDebug().noquote() << LOG_DATETIME << "  query:" << query.first << query.second;
         params.emplace(query.first.toStdString(), query.second.toStdString());
     }
-    auto progress = [=](uint64_t len, uint64_t total) {
+    httplib::Progress progress = [=](uint64_t len, uint64_t total) {
         qDebug().noquote() << LOG_DATETIME
                            << QString("%1 / %2 (%3%)")
                                       .arg(len)
@@ -200,8 +200,9 @@ bool HttpAccess::Private::process(HttpReply *reply)
             httplib::Client redirect_cli(originOf(current));
             setupClient(redirect_cli);
             redirect_cli.set_follow_location(false);
-            res = redirect_cli.Get(current.path().toStdString(), paramsOf(current, true),
-                                   current_headers, progress);
+            // エンコード済みのパスとクエリを再エンコードしない
+            redirect_cli.set_url_encode(false);
+            res = redirect_cli.Get(pathAndQueryOf(current), current_headers, progress);
         }
     } else if (reply->operation() == HttpReply::PostOperation) {
         res = cli.Post(

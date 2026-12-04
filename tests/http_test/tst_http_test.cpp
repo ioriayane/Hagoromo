@@ -294,6 +294,7 @@ void http_test::test_get_redirect()
         return QHttpServerResponse("application/json", QByteArray("{\"server\":\"a\"}"));
     });
     server_a.route("/same", [&]() { return redirect("/final?x=1&y=a%20b"); });
+    server_a.route("/encoded", [&]() { return redirect("/final?z=1&a%26b=2&c=d%2Be+f%3Dg&flag"); });
     server_a.route("/cross", [&]() { return redirect(origin_b + "/final"); });
     server_a.route("/cross_back", [&]() { return redirect(origin_b + "/back"); });
     server_a.route("/loop", [&]() { return redirect("/loop"); });
@@ -323,6 +324,16 @@ void http_test::test_get_redirect()
         QCOMPARE(reply->error(), HttpReply::Success);
         QCOMPARE(reply->readAll(), QByteArray("{\"server\":\"a\"}"));
         QCOMPARE(received, QStringList() << "a/final?x=1&y=a%20b:authorization,cookie,dpop");
+        reply->deleteLater();
+    }
+    // リダイレクト先のクエリは名前のエスケープや順序、値のない項目も含めてそのまま使う
+    {
+        received.clear();
+        HttpReply *reply = get("/encoded");
+        QCOMPARE(reply->error(), HttpReply::Success);
+        QCOMPARE(received,
+                 QStringList()
+                         << "a/final?z=1&a%26b=2&c=d%2Be+f%3Dg&flag:authorization,cookie,dpop");
         reply->deleteLater();
     }
     // 別のオリジンへのリダイレクトは認証情報を送らない
