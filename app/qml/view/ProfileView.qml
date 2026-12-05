@@ -12,6 +12,7 @@ import tech.relog.hagoromo.followerslistmodel 1.0
 import tech.relog.hagoromo.actorfeedgeneratorlistmodel 1.0
 import tech.relog.hagoromo.listslistmodel 1.0
 import tech.relog.hagoromo.blog.blogentrylistmodel 1.0
+import tech.relog.hagoromo.standardsite.standarddocumentlistmodel 1.0
 import tech.relog.hagoromo.systemtool 1.0
 import tech.relog.hagoromo.singleton 1.0
 
@@ -158,6 +159,7 @@ ColumnLayout {
             listsListModel.setAccount(uuid)
             followsListModel.setAccount(uuid)
             followersListModel.setAccount(uuid)
+            standardDocumentListModel.setAccount(uuid)
             accountDid = authorFeedListModel.did
         }
         function getLatest() {
@@ -994,6 +996,26 @@ ColumnLayout {
                                           profileView.requestViewProfile(did)
                                       }
                                   }
+            onHoveredLinkChanged: profileView.hoveredLink = hoveredLink
+            onScrollPositionChanged: (top) => userProfileColumnLayout.viewChange(top)
+        }
+
+        StandardDocumentListView {
+            id: standardDocumentListView
+            Layout.fillWidth: true
+            model: StandardDocumentListModel {
+                id: standardDocumentListModel
+                targetDid: profileView.userDid
+                targetServiceEndpoint: userProfile.serviceEndpoint
+
+                onErrorOccurred: (code, message) => profileView.errorOccurred(code, message)
+            }
+            // 全文表示に対応するまではブラウザで開く
+            onRequestViewDocument: (uri, permalink) => {
+                                       if(permalink.length > 0){
+                                           Qt.openUrlExternally(permalink)
+                                       }
+                                   }
             onHoveredLinkChanged: profileView.hoveredLink = hoveredLink
             onScrollPositionChanged: (top) => userProfileColumnLayout.viewChange(top)
         }

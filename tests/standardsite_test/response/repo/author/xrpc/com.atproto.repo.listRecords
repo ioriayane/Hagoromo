@@ -33,7 +33,7 @@
                 "title": "Updated document",
                 "publishedAt": "2026-10-15T12:00:00.000Z",
                 "updatedAt": "2026-11-20T08:30:00.000Z",
-                "textContent": "Updated later than published.",
+                "textContent": "\n \tUpdated later than published.\n\n\n\n",
                 "labels": {
                     "$type": "com.atproto.label.defs#selfLabels",
                     "values": [

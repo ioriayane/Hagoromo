@@ -60,9 +60,11 @@ QVariant StandardDocumentListModel::item(int row, StandardDocumentListModelRoles
         return record.title;
     else if (role == DescriptionRole)
         return record.description;
-    else if (role == PreviewRole)
-        return makePreview(record.textContent.isEmpty() ? record.description : record.textContent);
-    else if (role == PublishedAtRole)
+    else if (role == PreviewRole) {
+        // ブログシステムによっては画像の段落などが空行として出力されるため前後の空白を除く
+        const QString text_content = record.textContent.trimmed();
+        return makePreview(text_content.isEmpty() ? record.description.trimmed() : text_content);
+    } else if (role == PublishedAtRole)
         return LexiconsTypeUnknown::formatDateTime(record.publishedAt, true);
     else if (role == UpdatedAtRole) {
         if (record.updatedAt.isEmpty())
