@@ -5470,22 +5470,22 @@ Why should this message be reviewed?</source>
 <context>
     <name>StandardDocumentDelegate</name>
     <message>
-        <location filename="qml/parts/StandardDocumentDelegate.qml" line="88"/>
+        <location filename="qml/parts/StandardDocumentDelegate.qml" line="91"/>
         <source>Published: %1  Updated: %2</source>
         <translation>公開: %1  更新: %2</translation>
     </message>
     <message>
-        <location filename="qml/parts/StandardDocumentDelegate.qml" line="89"/>
+        <location filename="qml/parts/StandardDocumentDelegate.qml" line="92"/>
         <source>Published: %1</source>
         <translation>公開: %1</translation>
     </message>
     <message>
-        <location filename="qml/parts/StandardDocumentDelegate.qml" line="110"/>
+        <location filename="qml/parts/StandardDocumentDelegate.qml" line="114"/>
         <source>Hide</source>
         <translation>非表示</translation>
     </message>
     <message>
-        <location filename="qml/parts/StandardDocumentDelegate.qml" line="110"/>
+        <location filename="qml/parts/StandardDocumentDelegate.qml" line="114"/>
         <source>Show</source>
         <translation>表示</translation>
     </message>

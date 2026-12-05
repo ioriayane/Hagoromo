@@ -72,6 +72,8 @@ public:
 
     // プレビューとして表示する本文の最大文字数
     static const int PREVIEW_LENGTH;
+    // 表示できるドキュメントがないページが続いたときに続けて取得するページ数の上限
+    static const int MAX_EMPTY_PAGE_FETCH;
 
 signals:
     void errorOccurred(const QString &code, const QString &message);
@@ -85,9 +87,11 @@ protected:
     // 取得元を差し替える(nullptrで特定アカウントのリポジトリから取得する既定の取得元に戻す)
     void setSource(AbstractDocumentSource *source);
     // 取得したドキュメントを並び順を保って追加する(同じuriは置き換える)
-    void appendItems(const QList<StandardDocumentItem> &items);
+    // 戻り値は一覧に追加(置き換え)した件数
+    int appendItems(const QList<StandardDocumentItem> &items);
 
 private:
+    void receiveItems(bool success, const QList<StandardDocumentItem> &items, int remaining_pages);
     void clear();
     void insertItem(const StandardDocumentItem &item);
     int findRow(const QString &uri) const;

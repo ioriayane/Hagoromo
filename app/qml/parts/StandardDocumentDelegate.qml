@@ -70,6 +70,7 @@ ClickableFrame {
                 font.pointSize: AdjustedValues.f8
                 color: Material.color(Material.Grey)
                 elide: Text.ElideRight
+                textFormat: Text.PlainText
                 text: documentFrame.publicationName
             }
         }
@@ -78,6 +79,7 @@ ClickableFrame {
             font.pointSize: AdjustedValues.f10
             font.bold: true
             wrapMode: Text.WrapAtWordBoundaryOrAnywhere
+            textFormat: Text.PlainText
             text: documentFrame.title
         }
         Label {
@@ -99,6 +101,7 @@ ClickableFrame {
                 color: Material.color(Material.Orange,
                                       Material.theme === Material.Light ? Material.Shade100 : Material.Shade800)
                 source: "../images/warning.png"
+                textFormat: Text.PlainText
                 text: documentFrame.hasLabels ? documentFrame.labels.join(", ") : ""
             }
             Item {
