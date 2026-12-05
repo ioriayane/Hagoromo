@@ -5536,22 +5536,22 @@ Why should this message be reviewed?</source>
 <context>
     <name>StandardDocumentDialog</name>
     <message>
-        <location filename="qml/dialogs/StandardDocumentDialog.qml" line="279"/>
+        <location filename="qml/dialogs/StandardDocumentDialog.qml" line="282"/>
         <source>Unavailable</source>
         <translation>読み込めません</translation>
     </message>
     <message>
-        <location filename="qml/dialogs/StandardDocumentDialog.qml" line="279"/>
+        <location filename="qml/dialogs/StandardDocumentDialog.qml" line="282"/>
         <source>Loading...</source>
         <translation>読み込み中...</translation>
     </message>
     <message>
-        <location filename="qml/dialogs/StandardDocumentDialog.qml" line="287"/>
+        <location filename="qml/dialogs/StandardDocumentDialog.qml" line="290"/>
         <source>Close</source>
         <translation>閉じる</translation>
     </message>
     <message>
-        <location filename="qml/dialogs/StandardDocumentDialog.qml" line="314"/>
+        <location filename="qml/dialogs/StandardDocumentDialog.qml" line="317"/>
         <source>Close all</source>
         <translation>すべて閉じる</translation>
     </message>
