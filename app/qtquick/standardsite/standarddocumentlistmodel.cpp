@@ -65,7 +65,9 @@ QVariant StandardDocumentListModel::item(int row, StandardDocumentListModelRoles
         // ブログシステムによっては画像の段落などが空行として出力されるため前後の空白を除く
         const QString text_content = record.textContent.trimmed();
         return makePreview(text_content.isEmpty() ? record.description.trimmed() : text_content);
-    } else if (role == PublishedAtRole)
+    } else if (role == TextContentRole)
+        return record.textContent.trimmed();
+    else if (role == PublishedAtRole)
         return LexiconsTypeUnknown::formatDateTime(record.publishedAt, true);
     else if (role == UpdatedAtRole) {
         if (record.updatedAt.isEmpty())
@@ -190,6 +192,7 @@ QHash<int, QByteArray> StandardDocumentListModel::roleNames() const
     roles[TitleRole] = "title";
     roles[DescriptionRole] = "description";
     roles[PreviewRole] = "preview";
+    roles[TextContentRole] = "textContent";
     roles[PublishedAtRole] = "publishedAt";
     roles[UpdatedAtRole] = "updatedAt";
     roles[TagsRole] = "tags";

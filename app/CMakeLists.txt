@@ -81,6 +81,7 @@ qt_add_qml_module(Hagoromo
         qml/parts/CursorRect.qml
         qml/parts/TagLabel.qml
         qml/parts/StandardDocumentDelegate.qml
+        qml/parts/StandardDocumentContent.qml
         qml/parts/PostInformation.qml
         qml/parts/VersionInfomation.qml
         qml/parts/HandleHistoryPopup.qml
@@ -160,6 +161,7 @@ qt_add_qml_module(Hagoromo
         qml/dialogs/AddListDialog.qml
         qml/dialogs/AddPollDialog.qml
         qml/dialogs/SelectDraftDialog.qml
+        qml/dialogs/StandardDocumentDialog.qml
         qml/dialogs/DraftConfirmationDialog.qml
         qml/dialogs/MochottConnectDialog.qml
         qml/controls/ComboBoxEx.qml

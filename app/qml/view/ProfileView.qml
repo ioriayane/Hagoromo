@@ -58,6 +58,7 @@ ColumnLayout {
     signal requestUpdateThreadGate(string uri, string threadgate_uri, string type, var rules, var callback)
     signal requestReportPost(string uri, string cid)
     signal requestReportAccount(string did)
+    signal requestViewDocument(string uri)
     signal requestAddRemoveFromLists(string did)
     signal requestAddMutedWord(string text)
     signal requestEditProfile(string did, string avatar, string banner, string display_name, string description, string pronouns, string website, var links, var callback)
@@ -1011,11 +1012,7 @@ ColumnLayout {
                 onErrorOccurred: (code, message) => profileView.errorOccurred(code, message)
             }
             // 全文表示に対応するまではブラウザで開く
-            onRequestViewDocument: (uri, permalink) => {
-                                       if(permalink.length > 0){
-                                           Qt.openUrlExternally(permalink)
-                                       }
-                                   }
+            onRequestViewDocument: (uri) => profileView.requestViewDocument(uri)
             onHoveredLinkChanged: profileView.hoveredLink = hoveredLink
             onScrollPositionChanged: (top) => userProfileColumnLayout.viewChange(top)
         }

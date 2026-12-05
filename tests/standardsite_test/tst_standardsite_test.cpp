@@ -7,6 +7,7 @@
 #include "atprotocol/lexicons_func_unknown.h"
 #include "standardsite/publicationresolver.h"
 #include "standardsite/standarddocumentlistmodel.h"
+#include "standardsite/standarddocumentmodel.h"
 
 #define AUTHOR_DID QStringLiteral("did:plc:standardsite_author")
 #define DOC_URI(rkey) QString("at://did:plc:standardsite_author/site.standard.document/" rkey)
@@ -32,6 +33,7 @@ private slots:
     void test_StandardDocumentListModel_ownAccount();
     void test_StandardDocumentListModel_notFound();
     void test_StandardDocumentListModel_scheduledOnlyPage();
+    void test_StandardDocumentModel();
     void test_PublicationResolver();
     void test_PublicationResolver_serviceEndpoint();
 
@@ -149,6 +151,73 @@ void standardsite_test::test_StandardDocumentListModel_scheduledOnlyPage()
              "at://did:plc:standardsite_scheduled/site.standard.document/3mbsch000001");
     // 最後のページまで取得済み
     QVERIFY(!model.getNext());
+
+    AccountManager::getInstance()->removeAccount(uuid);
+}
+
+void standardsite_test::test_StandardDocumentModel()
+{
+    m_authorizedGetPaths.clear();
+    const QString uuid = AccountManager::getInstance()->updateAccount(
+            QString(), m_service + "/repo/viewer", "id", "pass", "did:plc:standardsite_viewer",
+            "viewer.example.com", "email", "accessJwt", "refreshJwt", true);
+
+    StandardDocumentModel model;
+    model.setAccount(uuid);
+    model.setPlcDirectory(m_service + "/plc");
+
+    QSignalSpy spy(&model, SIGNAL(runningChanged()));
+    QSignalSpy spy_error(&model, SIGNAL(errorOccurred(const QString &, const QString &)));
+
+    // ドキュメント以外のuriは取得しない
+    model.setUri(PUB1_URI);
+    QVERIFY(model.getLatest());
+    QTRY_VERIFY(!model.running());
+    QCOMPARE(model.rowCount(), 0);
+
+    // 所有者のPDSからuriのドキュメントを取得する
+    const QString uri = QStringLiteral(
+            "at://did:plc:standardsite_scheduled/site.standard.document/3mbsch000002");
+    const QString repo = m_service + "/repo/scheduled";
+    spy.clear();
+    spy_error.clear();
+    model.setUri(uri);
+    QCOMPARE(model.uri(), uri);
+    QVERIFY(model.getLatest());
+    spy.wait();
+    QCOMPARE(spy.count(), 2);
+    QCOMPARE(spy_error.count(), 0);
+    QCOMPARE(model.rowCount(), 1);
+    QCOMPARE(model.item(0, StandardDocumentListModel::UriRole).toString(), uri);
+    QCOMPARE(model.item(0, StandardDocumentListModel::TitleRole).toString(), "Published post");
+    // 全文は前後の空白を除いて切り詰めない
+    QString text_content;
+    for (int i = 0; i < 300; i++) {
+        text_content += QStringLiteral("本文");
+    }
+    QCOMPARE(model.item(0, StandardDocumentListModel::TextContentRole).toString(), text_content);
+    QCOMPARE(model.item(0, StandardDocumentListModel::PreviewRole).toString(),
+             text_content.left(StandardDocumentListModel::PREVIEW_LENGTH) + QChar(0x2026));
+    QCOMPARE(model.item(0, StandardDocumentListModel::CoverImageRole).toString(),
+             blobUrl(repo, "did:plc:standardsite_scheduled", "bafkreicover000002"));
+    QCOMPARE(model.item(0, StandardDocumentListModel::BskyPostUriRole).toString(),
+             "at://did:plc:standardsite_scheduled/app.bsky.feed.post/3mbpost00001");
+    QCOMPARE(model.item(0, StandardDocumentListModel::PermalinkRole).toString(),
+             "https://scheduled.example.com/posts/3mbsch000002");
+    QVERIFY(!model.getNext());
+
+    // ドキュメント以外のレコードが返ってきたときは表示しない
+    spy.clear();
+    model.setUri(DOC_URI("3mbdoc000003"));
+    QVERIFY(model.getLatest());
+    spy.wait();
+    QCOMPARE(spy.count(), 2);
+    QCOMPARE(model.rowCount(), 0);
+    QCOMPARE(spy_error.count(), 1);
+    QCOMPARE(spy_error.first().at(0).toString(), "InvalidRecord");
+
+    // 他のアカウントのPDSに認証情報を送らない
+    QCOMPARE(m_authorizedGetPaths, QStringList());
 
     AccountManager::getInstance()->removeAccount(uuid);
 }

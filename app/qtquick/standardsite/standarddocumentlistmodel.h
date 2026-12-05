@@ -34,6 +34,7 @@ public:
         TitleRole,
         DescriptionRole,
         PreviewRole,
+        TextContentRole,
         PublishedAtRole,
         UpdatedAtRole,
         TagsRole,

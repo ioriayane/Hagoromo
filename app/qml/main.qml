@@ -704,6 +704,8 @@ ApplicationWindow {
                     addListDialog.open()
                 }
             }
+            onRequestViewDocument: (account_uuid, uri, current_column_key) =>
+                                   standardDocumentDialog.openDocument(account_uuid, uri, current_column_key)
             onRequestSubscribeToPosts: (account_uuid, did, post, reply) => {
                 console.log("onRequestSubscribeToPosts:" + account_uuid
                             + ", did:" + did + ", post:" + post + ", reply:" + reply)
@@ -1344,6 +1346,25 @@ ApplicationWindow {
         onRequestNotifyProgress: (itemId, contentId, headerText, message, fixedWidth) => operationProgressManager.notify(itemId, contentId, headerText, message, fixedWidth)
         onRequestClearProgress: (itemId, contentId) => operationProgressManager.clear(itemId, contentId)
         onRequestClearAllProgress: (itemId) => operationProgressManager.clearAll(itemId)
+    }
+
+    StandardDocumentDialog {
+        id: standardDocumentDialog
+        parentWidth: appWindow.width
+        parentHeight: appWindow.height
+        onErrorOccurred: (account_uuid, code, message) => appWindow.errorHandler(account_uuid, code, message)
+        onRequestViewThread: (account_uuid, uri, column_key) => {
+            // ドキュメントを開いたカラムにスレッドを表示する
+            var row = columnManageModel.indexOf(column_key)
+            if(row < 0){
+                return
+            }
+            var loader = repeater.itemAt(row)   //ここのitemはloader自身
+            if(loader && loader.item){
+                loader.item.openThread(uri)
+                scrollView.showColumn(columnManageModel.getPosition(row))
+            }
+        }
     }
 
     ImageFullView {

@@ -46,6 +46,11 @@ void ComAtprotoRepoGetRecordEx::standardPublication(const QString &did, const QS
     getPublicRecord(did, QStringLiteral("site.standard.publication"), rkey);
 }
 
+void ComAtprotoRepoGetRecordEx::standardDocument(const QString &did, const QString &rkey)
+{
+    getPublicRecord(did, QStringLiteral("site.standard.document"), rkey);
+}
+
 void ComAtprotoRepoGetRecordEx::getPublicRecord(const QString &repo, const QString &collection,
                                                 const QString &rkey)
 {

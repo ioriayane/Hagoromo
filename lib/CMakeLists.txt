@@ -362,6 +362,8 @@ add_library(HagoromoLib STATIC
     standardsite/authordocumentsource.h
     standardsite/publicationresolver.cpp
     standardsite/publicationresolver.h
+    standardsite/singledocumentsource.cpp
+    standardsite/singledocumentsource.h
     standardsite/standarddocumentitem.h
     util/deviceinfo.cpp
     util/deviceinfo.h

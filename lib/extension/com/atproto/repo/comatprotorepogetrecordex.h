@@ -21,6 +21,7 @@ public:
     // 他のアカウントのPDSにある公開レコードを取得する
     // 接続先が信頼できないPDSの場合があるので認証情報は送らない
     void standardPublication(const QString &did, const QString &rkey);
+    void standardDocument(const QString &did, const QString &rkey);
 
     const QJsonObject &rawValue() const;
 

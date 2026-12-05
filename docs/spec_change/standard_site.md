@@ -126,12 +126,14 @@ RSSリーダーのようなイメージです。
 - 入力は document の at-uri のみとする。
   - ダイアログ側で `getRecord` と PublicationResolver を呼んで内容を取得する。
   - リンクカードから開く場合も、uriを渡すだけで済む。
+  - 取得は `SingleDocumentSource`（uri指定で1件取得するSource）を使い、`StandardDocumentListModel` を継承した `StandardDocumentModel` で表示用のデータを作る。一覧と同じロールを使える。
 - 表示する内容
   - タイトル、サイト名、投稿日と更新日、カバー画像、`textContent` の全文
   - 「ブラウザで開く」ボタン
   - 「Blueskyのスレッドを開く」ボタン（`bskyPostRef` がある場合）
 - `content` は扱わない。`textContent` がない場合は `description` を表示し、ブラウザで開くよう誘導する。
 - 呼び出し経路は ProfileView → カラム → main.qml とし、main.qml がダイアログを1つ保持する。
+  - 「Blueskyのスレッドを開く」は、ドキュメントを開いたカラムにスレッドを表示する。
 
 ### リンクカードからの連携（後続対応）
 
