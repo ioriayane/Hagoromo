@@ -52,6 +52,9 @@ Item {
         for(var i=0; i<documentListModel.count; i++){
             if(documentListModel.get(i).uri === uri){
                 // 同じドキュメントは開いているタブに切り替える
+                // スレッドは最後に開いたカラムに表示するので呼び出し元を更新する
+                documentListModel.setProperty(i, "accountUuid", account_uuid)
+                documentListModel.setProperty(i, "columnKey", column_key)
                 tabBar.setCurrentIndex(i)
                 open()
                 return
