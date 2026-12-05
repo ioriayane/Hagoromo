@@ -145,6 +145,8 @@ add_library(HagoromoGuiLib STATIC
     realtime/realtimefeedstatuslistmodel.h
     standardsite/standarddocumentlistmodel.cpp
     standardsite/standarddocumentlistmodel.h
+    standardsite/standarddocumentmodel.cpp
+    standardsite/standarddocumentmodel.h
     systemtool.cpp
     systemtool.h
     thumbnailprovider.h

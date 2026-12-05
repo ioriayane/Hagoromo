@@ -20,7 +20,7 @@ ScrollView {
     property alias listView: rootListView
     property alias model: rootListView.model
 
-    signal requestViewDocument(string uri, string permalink)
+    signal requestViewDocument(string uri)
 
     signal scrollPositionChanged(bool top)
 
@@ -83,7 +83,7 @@ ScrollView {
             coverImage: model.coverImage
             labels: model.labels
 
-            onClicked: (mouse) => documentListView.requestViewDocument(model.uri, model.permalink)
+            onClicked: (mouse) => documentListView.requestViewDocument(model.uri)
             onHoveredChanged: {
                 if(hovered){
                     documentListView.hoveredLink = model.permalink

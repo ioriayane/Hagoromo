@@ -67,6 +67,7 @@
 #include "qtquick/moderation/labelerlistmodel.h"
 #include "qtquick/blog/blogentrylistmodel.h"
 #include "qtquick/standardsite/standarddocumentlistmodel.h"
+#include "qtquick/standardsite/standarddocumentmodel.h"
 #include "qtquick/realtime/realtimefeedlistmodel.h"
 #include "qtquick/realtime/editselectorlistmodel.h"
 #include "qtquick/realtime/realtimefeedstatuslistmodel.h"
@@ -192,6 +193,8 @@ int main(int argc, char *argv[])
     qmlRegisterType<StandardDocumentListModel>(
             "tech.relog.hagoromo.standardsite.standarddocumentlistmodel", 1, 0,
             "StandardDocumentListModel");
+    qmlRegisterType<StandardDocumentModel>("tech.relog.hagoromo.standardsite.standarddocumentmodel",
+                                           1, 0, "StandardDocumentModel");
     qmlRegisterType<RealtimeFeedListModel>("tech.relog.hagoromo.realtime.realtimefeedlistmodel", 1,
                                            0, "RealtimeFeedListModel");
     qmlRegisterType<EditSelectorListModel>("tech.relog.hagoromo.realtime.editselectorlistmodel", 1,
