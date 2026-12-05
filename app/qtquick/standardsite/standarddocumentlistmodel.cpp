@@ -10,6 +10,7 @@
 using namespace AtProtocolType;
 
 const int StandardDocumentListModel::PREVIEW_LENGTH = 500;
+const int StandardDocumentListModel::MAX_EMPTY_PAGE_FETCH = 5;
 
 StandardDocumentListModel::StandardDocumentListModel(QObject *parent)
     : QAbstractListModel { parent },
@@ -60,9 +61,11 @@ QVariant StandardDocumentListModel::item(int row, StandardDocumentListModelRoles
         return record.title;
     else if (role == DescriptionRole)
         return record.description;
-    else if (role == PreviewRole)
-        return makePreview(record.textContent.isEmpty() ? record.description : record.textContent);
-    else if (role == PublishedAtRole)
+    else if (role == PreviewRole) {
+        // ブログシステムによっては画像の段落などが空行として出力されるため前後の空白を除く
+        const QString text_content = record.textContent.trimmed();
+        return makePreview(text_content.isEmpty() ? record.description.trimmed() : text_content);
+    } else if (role == PublishedAtRole)
         return LexiconsTypeUnknown::formatDateTime(record.publishedAt, true);
     else if (role == UpdatedAtRole) {
         if (record.updatedAt.isEmpty())
@@ -157,10 +160,7 @@ bool StandardDocumentListModel::getLatest()
     m_publicationResolver->resetFailed();
 
     m_source->getLatest([=](bool success, const QList<StandardDocumentItem> &items) {
-        if (success) {
-            appendItems(items);
-        }
-        setRunning(false);
+        receiveItems(success, items, MAX_EMPTY_PAGE_FETCH);
     });
 
     return true;
@@ -173,10 +173,7 @@ bool StandardDocumentListModel::getNext()
     setRunning(true);
 
     m_source->getNext([=](bool success, const QList<StandardDocumentItem> &items) {
-        if (success) {
-            appendItems(items);
-        }
-        setRunning(false);
+        receiveItems(success, items, MAX_EMPTY_PAGE_FETCH);
     });
 
     return true;
@@ -225,7 +222,21 @@ void StandardDocumentListModel::setSource(AbstractDocumentSource *source)
             &StandardDocumentListModel::errorOccurred);
 }
 
-void StandardDocumentListModel::appendItems(const QList<StandardDocumentItem> &items)
+void StandardDocumentListModel::receiveItems(bool success, const QList<StandardDocumentItem> &items,
+                                             int remaining_pages)
+{
+    if (success && appendItems(items) == 0 && remaining_pages > 0 && m_source->hasNext()) {
+        // 公開前のドキュメントだけのページだったときは表示できるものが見つかるまで続きを取得する
+        // (空のページが続くリポジトリで取得し続けないように回数を制限する)
+        m_source->getNext([=](bool success, const QList<StandardDocumentItem> &items) {
+            receiveItems(success, items, remaining_pages - 1);
+        });
+        return;
+    }
+    setRunning(false);
+}
+
+int StandardDocumentListModel::appendItems(const QList<StandardDocumentItem> &items)
 {
     const QDateTime now = QDateTime::currentDateTimeUtc();
     QList<StandardDocumentItem> appended;
@@ -245,6 +256,7 @@ void StandardDocumentListModel::appendItems(const QList<StandardDocumentItem> &i
         }
     }
     resolvePublications(appended);
+    return appended.count();
 }
 
 void StandardDocumentListModel::clear()

@@ -31,6 +31,7 @@ private slots:
     void test_StandardDocumentListModel_otherUser();
     void test_StandardDocumentListModel_ownAccount();
     void test_StandardDocumentListModel_notFound();
+    void test_StandardDocumentListModel_scheduledOnlyPage();
     void test_PublicationResolver();
     void test_PublicationResolver_serviceEndpoint();
 
@@ -117,6 +118,36 @@ void standardsite_test::test_StandardDocumentListModel_notFound()
     QVERIFY(!model.running());
     QCOMPARE(spy_error.count(), 1);
     QCOMPARE(model.rowCount(), 0);
+    QVERIFY(!model.getNext());
+
+    AccountManager::getInstance()->removeAccount(uuid);
+}
+
+void standardsite_test::test_StandardDocumentListModel_scheduledOnlyPage()
+{
+    // 公開前のドキュメントだけのページが続いても、公開済みのものが見つかるまで続きを取得する
+    const QString uuid = AccountManager::getInstance()->updateAccount(
+            QString(), m_service + "/repo/viewer", "id", "pass", "did:plc:standardsite_viewer",
+            "viewer.example.com", "email", "accessJwt", "refreshJwt", true);
+
+    StandardDocumentListModel model;
+    model.setAccount(uuid);
+    model.setPlcDirectory(m_service + "/plc");
+    model.setTargetDid("did:plc:standardsite_scheduled");
+
+    QSignalSpy spy(&model, SIGNAL(runningChanged()));
+    QSignalSpy spy_error(&model, SIGNAL(errorOccurred(const QString &, const QString &)));
+    QVERIFY(model.getLatest());
+    QTRY_VERIFY(!model.running());
+    // 続きを取得している間も実行中のまま
+    QCOMPARE(spy.count(), 2);
+    QCOMPARE(spy_error.count(), 0);
+    QCOMPARE(model.rowCount(), 2);
+    QCOMPARE(model.item(0, StandardDocumentListModel::UriRole).toString(),
+             "at://did:plc:standardsite_scheduled/site.standard.document/3mbsch000002");
+    QCOMPARE(model.item(1, StandardDocumentListModel::UriRole).toString(),
+             "at://did:plc:standardsite_scheduled/site.standard.document/3mbsch000001");
+    // 最後のページまで取得済み
     QVERIFY(!model.getNext());
 
     AccountManager::getInstance()->removeAccount(uuid);
