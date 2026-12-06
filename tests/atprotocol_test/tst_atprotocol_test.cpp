@@ -2334,6 +2334,13 @@ void atprotocol_test::test_SiteStandardUtil_isSameDocumentUrl()
                                                  "https://evil.example.com/posts/a"));
     QVERIFY(!SiteStandardUtil::isSameDocumentUrl("https://blog.example.com/posts/a",
                                                  "https://blog.example.com.evil.example/posts/a"));
+    // 符号化された/は区切りとは別のパス
+    QVERIFY(!SiteStandardUtil::isSameDocumentUrl("https://blog.example.com/posts/a%2Fb",
+                                                 "https://blog.example.com/posts/a/b"));
+    // 16進数の大文字小文字の違いは同じ
+    QVERIFY(SiteStandardUtil::isSameDocumentUrl(
+            "https://blog.example.com/posts/%e8%a8%98%e4%ba%8b",
+            "https://blog.example.com/posts/%E8%A8%98%E4%BA%8B"));
     QVERIFY(!SiteStandardUtil::isSameDocumentUrl("https://blog.example.com:8443/posts/a",
                                                  "https://blog.example.com/posts/a"));
     // URLとして扱えない

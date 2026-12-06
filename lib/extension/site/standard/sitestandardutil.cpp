@@ -105,8 +105,10 @@ bool isSameDocumentUrl(const QString &url1, const QString &url2)
     };
     if (port_of(u1) != port_of(u2))
         return false;
+    // 復号すると%2Fと/のような異なるパスが同じになるため符号化したまま比べる
+    // (16進数の大文字小文字や非ASCII文字の表記の違いはQUrlが正規化する)
     const auto path_of = [](const QUrl &u) {
-        QString path = u.path(QUrl::FullyDecoded);
+        QString path = u.path(QUrl::FullyEncoded);
         while (path.endsWith('/')) {
             path.chop(1);
         }

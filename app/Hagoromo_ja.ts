@@ -5475,17 +5475,23 @@ Why should this message be reviewed?</source>
         <translation>記事を読み込めませんでした。</translation>
     </message>
     <message>
-        <location filename="qml/parts/StandardDocumentContent.qml" line="156"/>
+        <location filename="qml/parts/StandardDocumentContent.qml" line="79"/>
+        <location filename="qml/parts/StandardDocumentContent.qml" line="219"/>
+        <source>Open link</source>
+        <translation>リンク先を開く</translation>
+    </message>
+    <message>
+        <location filename="qml/parts/StandardDocumentContent.qml" line="169"/>
         <source>Published: %1  Updated: %2</source>
         <translation>公開: %1  更新: %2</translation>
     </message>
     <message>
-        <location filename="qml/parts/StandardDocumentContent.qml" line="157"/>
+        <location filename="qml/parts/StandardDocumentContent.qml" line="170"/>
         <source>Published: %1</source>
         <translation>公開: %1</translation>
     </message>
     <message>
-        <location filename="qml/parts/StandardDocumentContent.qml" line="184"/>
+        <location filename="qml/parts/StandardDocumentContent.qml" line="196"/>
         <source>The URL of this document is different from the link.
 Link: %1
 Document: %2</source>
@@ -5494,34 +5500,34 @@ Document: %2</source>
 記事: %2</translation>
     </message>
     <message>
-        <location filename="qml/parts/StandardDocumentContent.qml" line="186"/>
+        <location filename="qml/parts/StandardDocumentContent.qml" line="198"/>
         <source>The URL of this document could not be confirmed.
 Link: %1</source>
         <translation>この記事のURLを確認できませんでした。
 リンク先: %1</translation>
     </message>
     <message>
-        <location filename="qml/parts/StandardDocumentContent.qml" line="198"/>
+        <location filename="qml/parts/StandardDocumentContent.qml" line="210"/>
         <source>Open in browser</source>
         <translation>ブラウザで開く</translation>
     </message>
     <message>
-        <location filename="qml/parts/StandardDocumentContent.qml" line="206"/>
+        <location filename="qml/parts/StandardDocumentContent.qml" line="227"/>
         <source>Open Bluesky thread</source>
         <translation>Blueskyのスレッドを開く</translation>
     </message>
     <message>
-        <location filename="qml/parts/StandardDocumentContent.qml" line="236"/>
+        <location filename="qml/parts/StandardDocumentContent.qml" line="257"/>
         <source>Hide</source>
         <translation>非表示</translation>
     </message>
     <message>
-        <location filename="qml/parts/StandardDocumentContent.qml" line="236"/>
+        <location filename="qml/parts/StandardDocumentContent.qml" line="257"/>
         <source>Show</source>
         <translation>表示</translation>
     </message>
     <message>
-        <location filename="qml/parts/StandardDocumentContent.qml" line="273"/>
+        <location filename="qml/parts/StandardDocumentContent.qml" line="294"/>
         <source>The full text of this document is not available. Please open it in your browser.</source>
         <translation>この記事の全文はありません。ブラウザで開いてください。</translation>
     </message>
