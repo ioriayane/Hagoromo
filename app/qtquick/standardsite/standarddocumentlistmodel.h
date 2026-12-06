@@ -92,6 +92,8 @@ protected:
 
     // 取得元を差し替える(nullptrで特定アカウントのリポジトリから取得する既定の取得元に戻す)
     void setSource(AbstractDocumentSource *source);
+    // 最初から取得し直す(clear_items=falseのときは表示中の一覧を残したまま新しいものを追加する)
+    bool reload(bool clear_items);
     // 取得したドキュメントを並び順を保って追加する(同じuriは置き換える)
     // 戻り値は一覧に追加(置き換え)した件数
     int appendItems(const QList<StandardDocumentItem> &items);

@@ -8,6 +8,7 @@
 #include "standardsite/publicationresolver.h"
 #include "standardsite/standarddocumentlistmodel.h"
 #include "standardsite/standarddocumentmodel.h"
+#include "standardsite/subscriptiondocumentlistmodel.h"
 
 #define AUTHOR_DID QStringLiteral("did:plc:standardsite_author")
 #define DOC_URI(rkey) QString("at://did:plc:standardsite_author/site.standard.document/" rkey)
@@ -34,6 +35,7 @@ private slots:
     void test_StandardDocumentListModel_notFound();
     void test_StandardDocumentListModel_scheduledOnlyPage();
     void test_StandardDocumentModel();
+    void test_SubscriptionDocumentListModel();
     void test_PublicationResolver();
     void test_PublicationResolver_serviceEndpoint();
 
@@ -215,6 +217,61 @@ void standardsite_test::test_StandardDocumentModel()
     QCOMPARE(model.rowCount(), 0);
     QCOMPARE(spy_error.count(), 1);
     QCOMPARE(spy_error.first().at(0).toString(), "InvalidRecord");
+
+    // 他のアカウントのPDSに認証情報を送らない
+    QCOMPARE(m_authorizedGetPaths, QStringList());
+
+    AccountManager::getInstance()->removeAccount(uuid);
+}
+
+void standardsite_test::test_SubscriptionDocumentListModel()
+{
+    // 自分の購読情報にあるpublicationのドキュメントを所有者ごとに取得する
+    m_authorizedGetPaths.clear();
+    const QString uuid = AccountManager::getInstance()->updateAccount(
+            QString(), m_service + "/repo/viewer", "id", "pass", "did:plc:standardsite_viewer",
+            "viewer.example.com", "email", "accessJwt", "refreshJwt", true);
+
+    SubscriptionDocumentListModel model;
+    model.setAccount(uuid);
+    model.setPlcDirectory(m_service + "/plc");
+
+    QSignalSpy spy(&model, SIGNAL(runningChanged()));
+    QSignalSpy spy_error(&model, SIGNAL(errorOccurred(const QString &, const QString &)));
+    QVERIFY(model.getLatest());
+    QTRY_VERIFY(!model.running());
+    QCOMPARE(spy.count(), 2);
+    // 所有者を解決できないpublicationや不正な購読情報は飛ばす(エラーにしない)
+    QCOMPARE(spy_error.count(), 0);
+
+    // 購読しているpublicationの公開済みのドキュメントだけ
+    // (所有者のリポジトリにあっても別のpublicationを名乗るものは含めない)
+    QCOMPARE(model.rowCount(), 2);
+    QCOMPARE(model.item(0, StandardDocumentListModel::UriRole).toString(), DOC_URI("3mbdoc000003"));
+    QCOMPARE(model.item(1, StandardDocumentListModel::UriRole).toString(),
+             "at://did:plc:standardsite_other/site.standard.document/3mbodoc00001");
+    QCOMPARE(model.item(1, StandardDocumentListModel::DidRole).toString(),
+             "did:plc:standardsite_other");
+
+    // 続きは所有者ごとに取得する(続きのページには購読中のpublicationのものがない)
+    spy.clear();
+    QVERIFY(model.getNext());
+    QTRY_VERIFY(!model.running());
+    QCOMPARE(spy.count(), 2);
+    QCOMPARE(model.rowCount(), 2);
+    QVERIFY(!model.getNext());
+
+    // 自動更新を有効にしても表示中の一覧は消さない
+    model.setLoadingInterval(100);
+    QCOMPARE(model.loadingInterval(), 100);
+    spy.clear();
+    model.setAutoLoading(true);
+    QVERIFY(model.autoLoading());
+    QTRY_VERIFY(spy.count() >= 1);
+    QCOMPARE(model.rowCount(), 2);
+    QTRY_VERIFY(!model.running());
+    model.setAutoLoading(false);
+    QCOMPARE(model.rowCount(), 2);
 
     // 他のアカウントのPDSに認証情報を送らない
     QCOMPARE(m_authorizedGetPaths, QStringList());

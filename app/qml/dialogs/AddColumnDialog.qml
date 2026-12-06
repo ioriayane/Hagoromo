@@ -43,7 +43,8 @@ Dialog {
             var item = repeater.itemAt(i)
             item.visible = (i === index)
             if(i === index){
-                if(item.model.rowCount() === 9){
+                // FeedTypeListModel::clear()でデフォルトフィードが追加されるので、それを確認して最新情報を取得する
+                if(item.model.rowCount() === 10){
                     item.model.setAccount(accountModel.item(index, AccountListModel.UuidRole))
                     item.model.getLatest()
                 }
@@ -216,6 +217,8 @@ Dialog {
                                                     return "../images/home.png"
                                                 }else if(model.feedType === 1){
                                                     return "../images/notification.png"
+                                                }else if(model.feedType === 11){
+                                                    return "../images/document.png"
                                                 }else if(model.feedType === 101){
                                                     return "../images/feed.png"
                                                 }else if(model.feedType === 102){

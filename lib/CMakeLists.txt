@@ -365,6 +365,8 @@ add_library(HagoromoLib STATIC
     standardsite/singledocumentsource.cpp
     standardsite/singledocumentsource.h
     standardsite/standarddocumentitem.h
+    standardsite/subscriptiondocumentsource.cpp
+    standardsite/subscriptiondocumentsource.h
     util/deviceinfo.cpp
     util/deviceinfo.h
     util/qstringex.h

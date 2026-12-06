@@ -16,7 +16,7 @@ public:
     void listWhiteWindItems(const QString &repo, const QString &cursor);
     void listLinkatItems(const QString &repo, const QString &cursor);
     void listProfileLinks(const QString &repo, const QString &cursor);
-    void listStandardDocuments(const QString &repo, const QString &cursor);
+    void listStandardDocuments(const QString &repo, const QString &cursor, int limit = 50);
     void listStandardSubscriptions(const QString &repo, const QString &cursor);
 
 private:

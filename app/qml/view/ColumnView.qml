@@ -19,6 +19,7 @@ import tech.relog.hagoromo.bookmarkpostlistmodel 1.0
 import tech.relog.hagoromo.chatlistmodel 1.0
 import tech.relog.hagoromo.chatmessagelistmodel 1.0
 import tech.relog.hagoromo.realtime.realtimefeedlistmodel 1.0
+import tech.relog.hagoromo.standardsite.subscriptiondocumentlistmodel 1.0
 import tech.relog.hagoromo.systemtool 1.0
 import tech.relog.hagoromo.singleton 1.0
 
@@ -729,6 +730,20 @@ ColumnLayout {
         }
     }
 
+    Component {
+        id: standardDocumentsComponent
+        StandardDocumentListView {
+            model: SubscriptionDocumentListModel {
+                autoLoading: settings.autoLoading
+                loadingInterval: settings.loadingInterval
+
+                onErrorOccurred: (code, message) => columnView.errorOccurred(columnView.account.uuid, code, message)
+            }
+            onRequestViewDocument: (uri) => columnView.requestViewDocument(account.uuid, uri, "", columnView.columnKey)
+            onHoveredLinkChanged: columnView.hoveredLink = hoveredLink
+        }
+    }
+
     // カラムの外(全文表示ダイアログなど)からスレッドを開く
     function openThread(uri){
         columnStackView.push(postThreadComponent, { "postUri": uri })
@@ -769,6 +784,9 @@ ColumnLayout {
         }else if(componentType === 10){
             columnStackView.push(bookmarkPostComponent)
             //componentTypeLabel.addText = " : " + settings.columnName
+        }else if(componentType === 11){
+            columnStackView.push(standardDocumentsComponent)
+            componentTypeLabel.addText = ""
         }else{
             columnStackView.push(timelineComponent)
             componentTypeLabel.addText = ""
@@ -881,6 +899,7 @@ ColumnLayout {
                         qsTr("Chat"),
                         qsTr("Realtime"),
                         qsTr("Saved posts"),
+                        qsTr("Subscribed articles"),
                         qsTr("Unknown")
                     ]
                     property string addText: ""

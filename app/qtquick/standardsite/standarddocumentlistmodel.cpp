@@ -153,13 +153,20 @@ bool StandardDocumentListModel::isSameUrl(const QString &url1, const QString &ur
 
 bool StandardDocumentListModel::getLatest()
 {
+    return reload(true);
+}
+
+bool StandardDocumentListModel::reload(bool clear_items)
+{
     if (running())
         return false;
     if (m_source == m_authorSource && targetDid().isEmpty())
         return false;
     setRunning(true);
 
-    clear();
+    if (clear_items) {
+        clear();
+    }
 
     const AtProtocolInterface::AccountData current_account = account();
     m_authorSource->setTargetDid(targetDid());

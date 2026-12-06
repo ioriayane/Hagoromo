@@ -168,3 +168,22 @@ RSSリーダーのようなイメージです。
 4. 全文表示ダイアログ（モードレス、タブ表示）
 5. リンクカードからの連携
 6. プランB
+   1. 購読情報からドキュメントを取得するSourceとカラム（カラム追加、更新、続きの読み込み、自動更新）
+   2. Jetstreamによるリアルタイムの補完
+
+### プランBの実装（作業分割6-1）
+
+- `SubscriptionDocumentSource`（`lib/standardsite/`）
+  - 自分のPDSから `site.standard.graph.subscription` を取得し、publicationのat-uriを所有者DIDごとにまとめる（最大10ページ）。
+  - 所有者ごとにPDSを解決し、`site.standard.document` を最新10件ずつ `listRecords` で取得する（認証なし、同時に4所有者まで）。
+  - 所有者のリポジトリにあっても、`site` が購読中のpublicationと一致しないドキュメントは除外する（他人のpublicationを名乗るドキュメント対策）。
+  - PDSを解決できない、または取得に失敗した所有者は飛ばし、ほかの所有者の取得は続ける。
+  - 続きの読み込みは、cursorが残っている所有者だけを再度取得する。
+  - 取得し直したときは世代番号で前回の取得結果を捨てる。
+- `SubscriptionDocumentListModel`（`app/qtquick/standardsite/`）
+  - `StandardDocumentListModel` の派生で、`autoLoading` と `loadingInterval` を持つ。
+  - 自動更新では一覧を消さずに新しいドキュメントを並び順どおりに追加する。
+- カラム
+  - `FeedComponentType::StandardDocuments`（11）を追加し、カラムの追加ダイアログの「Standard.site」グループから追加できる。
+  - 一覧の表示は `StandardDocumentListView` を再利用し、ドキュメントを選ぶと全文表示ダイアログを開く。
+  - カラムの設定では自動更新の有無と間隔を変更できる（画像のレイアウトは対象外）。
