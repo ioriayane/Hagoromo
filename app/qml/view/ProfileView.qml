@@ -58,7 +58,7 @@ ColumnLayout {
     signal requestUpdateThreadGate(string uri, string threadgate_uri, string type, var rules, var callback)
     signal requestReportPost(string uri, string cid)
     signal requestReportAccount(string did)
-    signal requestViewDocument(string uri)
+    signal requestViewDocument(string uri, string link_url)
     signal requestAddRemoveFromLists(string did)
     signal requestAddMutedWord(string text)
     signal requestEditProfile(string did, string avatar, string banner, string display_name, string description, string pronouns, string website, var links, var callback)
@@ -747,6 +747,7 @@ ColumnLayout {
             onRequestViewThread: (uri) => profileView.requestViewThread(uri)
             onRequestViewQuotes: (uri) => profileView.requestViewQuotes(uri)
             onRequestViewImages: (index, paths, alts) => profileView.requestViewImages(index, paths, alts)
+            onRequestViewDocument: (uri, link_url) => profileView.requestViewDocument(uri, link_url)
             onRequestViewProfile: (did) => {
                                       if(did !== profileView.userDid){
                                           profileView.requestViewProfile(did)
@@ -790,6 +791,7 @@ ColumnLayout {
             onRequestViewThread: (uri) => profileView.requestViewThread(uri)
             onRequestViewQuotes: (uri) => profileView.requestViewQuotes(uri)
             onRequestViewImages: (index, paths, alts) => profileView.requestViewImages(index, paths, alts)
+            onRequestViewDocument: (uri, link_url) => profileView.requestViewDocument(uri, link_url)
             onRequestViewProfile: (did) => {
                                       if(did !== profileView.userDid){
                                           profileView.requestViewProfile(did)
@@ -831,6 +833,7 @@ ColumnLayout {
             onRequestViewThread: (uri) => profileView.requestViewThread(uri)
             onRequestViewQuotes: (uri) => profileView.requestViewQuotes(uri)
             onRequestViewImages: (index, paths, alts) => profileView.requestViewImages(index, paths, alts)
+            onRequestViewDocument: (uri, link_url) => profileView.requestViewDocument(uri, link_url)
             onRequestViewProfile: (did) => {
                                       if(did !== profileView.userDid){
                                           profileView.requestViewProfile(did)
@@ -871,6 +874,7 @@ ColumnLayout {
             onRequestViewThread: (uri) => profileView.requestViewThread(uri)
             onRequestViewQuotes: (uri) => profileView.requestViewQuotes(uri)
             onRequestViewImages: (index, paths, alts) => profileView.requestViewImages(index, paths, alts)
+            onRequestViewDocument: (uri, link_url) => profileView.requestViewDocument(uri, link_url)
             onRequestViewProfile: (did) => {
                                       if(did !== profileView.userDid){
                                           profileView.requestViewProfile(did)
@@ -911,6 +915,7 @@ ColumnLayout {
             onRequestViewThread: (uri) => profileView.requestViewThread(uri)
             onRequestViewQuotes: (uri) => profileView.requestViewQuotes(uri)
             onRequestViewImages: (index, paths, alts) => profileView.requestViewImages(index, paths, alts)
+            onRequestViewDocument: (uri, link_url) => profileView.requestViewDocument(uri, link_url)
             onRequestViewProfile: (did) => {
                                       if(did !== profileView.userDid){
                                           profileView.requestViewProfile(did)
@@ -1012,7 +1017,7 @@ ColumnLayout {
                 onErrorOccurred: (code, message) => profileView.errorOccurred(code, message)
             }
             // 全文表示に対応するまではブラウザで開く
-            onRequestViewDocument: (uri) => profileView.requestViewDocument(uri)
+            onRequestViewDocument: (uri) => profileView.requestViewDocument(uri, "")
             onHoveredLinkChanged: profileView.hoveredLink = hoveredLink
             onScrollPositionChanged: (top) => userProfileColumnLayout.viewChange(top)
         }

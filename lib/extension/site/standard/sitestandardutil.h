@@ -27,6 +27,16 @@ bool isPublished(const AtProtocolType::SiteStandardDocument::Main &document,
 // 並び替えに使用する日時(updatedAtが無効な場合はpublishedAt)
 QDateTime sortDateTime(const AtProtocolType::SiteStandardDocument::Main &document);
 
+// ドキュメントのレコードを指すat-uri(at://did/site.standard.document/rkey)かどうか
+bool isDocumentUri(const QString &uri);
+
+// strongRefの一覧から最初のドキュメントのat-uriを探す(なければ空文字)
+QString findDocumentUri(const QList<AtProtocolType::ComAtprotoRepoStrongRef::Main> &refs);
+
+// 2つのURLが同じページを指しているか
+// スキーム(http/https)、ホストの大文字小文字、末尾のスラッシュ、クエリ、フラグメントの違いは無視する
+bool isSameDocumentUrl(const QString &url1, const QString &url2);
+
 }
 
 #endif // SITESTANDARDUTIL_H

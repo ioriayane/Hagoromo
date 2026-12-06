@@ -20,6 +20,8 @@ ScrollView {
 
     property string accountUuid: ""
     property string uri: ""
+    // リンクカードから開いたときのリンク先
+    property string linkUrl: ""
     // 取得できたドキュメントのタイトル(タブの表示用)
     readonly property string title: documentRepeater.count > 0 ? documentRepeater.itemAt(0).title : ""
     readonly property bool loaded: documentRepeater.count > 0
@@ -68,6 +70,16 @@ ScrollView {
             color: Material.color(Material.Grey)
             text: qsTr("The document could not be loaded.")
         }
+        IconButton {
+            // 読み込めなかったときもリンクカードから開いた場合は元のリンク先を開けるようにする
+            Layout.alignment: Qt.AlignHCenter
+            Layout.preferredHeight: AdjustedValues.b24
+            visible: documentContent.failed && documentContent.linkUrl.length > 0
+            iconSource: "../images/open_in_other.png"
+            iconText: qsTr("Open link")
+            font.pointSize: AdjustedValues.f8
+            onClicked: Qt.openUrlExternally(documentContent.linkUrl)
+        }
 
         Repeater {
             id: documentRepeater
@@ -87,6 +99,7 @@ ScrollView {
                 required property string coverImage
                 required property var labels
                 required property string permalink
+                required property bool permalinkReady
                 required property string bskyPostUri
 
                 property bool contentRevealed: false
@@ -94,6 +107,9 @@ ScrollView {
                 readonly property bool contentVisible: !hasLabels || contentRevealed
                 readonly property int basisWidth: documentContent.availableWidth - 20
                 // スレッドを開けるのはBlueskyのポストを指しているときだけ
+                // リンクカードのURLとドキュメントのURLが一致しない(確認できない場合も含む)
+                readonly property bool linkMismatch: documentContent.linkUrl.length > 0 && permalinkReady &&
+                                                     !documentModel.isSameUrl(documentContent.linkUrl, permalink)
                 readonly property bool hasBskyPost: bskyPostUri.startsWith("at://") &&
                                                     bskyPostUri.split("/").length === 5 &&
                                                     bskyPostUri.split("/")[3] === "app.bsky.feed.post"
@@ -153,6 +169,36 @@ ScrollView {
                           ? qsTr("Published: %1  Updated: %2").arg(documentLayout.publishedAt).arg(documentLayout.updatedAt)
                           : qsTr("Published: %1").arg(documentLayout.publishedAt)
                 }
+                // リンクカードのURLとドキュメントのURLが違う
+                // (ポストに関連付けられたドキュメントはポストの作成者が自由に指定できるため)
+                RowLayout {
+                    Layout.preferredWidth: documentLayout.basisWidth
+                    Layout.leftMargin: 10
+                    visible: documentLayout.linkMismatch
+                    spacing: 5
+                    Image {
+                        Layout.preferredWidth: AdjustedValues.i16
+                        Layout.preferredHeight: AdjustedValues.i16
+                        Layout.alignment: Qt.AlignTop
+                        layer.enabled: true
+                        layer.effect: ColorOverlayC {
+                            color: Material.color(Material.Orange)
+                        }
+                        source: "../images/warning.png"
+                    }
+                    Label {
+                        Layout.fillWidth: true
+                        wrapMode: Text.WrapAnywhere
+                        textFormat: Text.PlainText
+                        font.pointSize: AdjustedValues.f8
+                        color: Material.color(Material.Orange)
+                        text: documentLayout.permalink.length > 0
+                              ? qsTr("The URL of this document is different from the link.\nLink: %1\nDocument: %2")
+                                .arg(documentContent.linkUrl).arg(documentLayout.permalink)
+                              : qsTr("The URL of this document could not be confirmed.\nLink: %1")
+                                .arg(documentContent.linkUrl)
+                    }
+                }
                 RowLayout {
                     Layout.preferredWidth: documentLayout.basisWidth
                     Layout.leftMargin: 10
@@ -164,6 +210,15 @@ ScrollView {
                         iconText: qsTr("Open in browser")
                         font.pointSize: AdjustedValues.f8
                         onClicked: Qt.openUrlExternally(documentLayout.permalink)
+                    }
+                    IconButton {
+                        // ドキュメントのURLと違うときは元のリンク先も開けるようにする
+                        Layout.preferredHeight: AdjustedValues.b24
+                        visible: documentLayout.linkMismatch
+                        iconSource: "../images/open_in_other.png"
+                        iconText: qsTr("Open link")
+                        font.pointSize: AdjustedValues.f8
+                        onClicked: Qt.openUrlExternally(documentContent.linkUrl)
                     }
                     IconButton {
                         Layout.preferredHeight: AdjustedValues.b24

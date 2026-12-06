@@ -45,9 +45,13 @@ Item {
     signal requestViewThread(string account_uuid, string uri, string column_key)
     signal errorOccurred(string account_uuid, string code, string message)
 
-    function openDocument(account_uuid, uri, column_key) {
+    // link_url: リンクカードから開くときのリンク先(ドキュメントのURLと違えば注意を表示する)
+    function openDocument(account_uuid, uri, column_key, link_url) {
         if(!uri.startsWith("at://")){
             return
+        }
+        if(link_url === undefined){
+            link_url = ""
         }
         for(var i=0; i<documentListModel.count; i++){
             if(documentListModel.get(i).uri === uri){
@@ -55,6 +59,7 @@ Item {
                 // スレッドは最後に開いたカラムに表示するので呼び出し元を更新する
                 documentListModel.setProperty(i, "accountUuid", account_uuid)
                 documentListModel.setProperty(i, "columnKey", column_key)
+                documentListModel.setProperty(i, "linkUrl", link_url)
                 tabBar.setCurrentIndex(i)
                 open()
                 return
@@ -64,6 +69,7 @@ Item {
                                      "accountUuid": account_uuid,
                                      "uri": uri,
                                      "columnKey": column_key,
+                                     "linkUrl": link_url,
                                      "title": "",
                                      "failed": false
                                  })
@@ -329,6 +335,7 @@ Item {
                         StandardDocumentContent {
                             accountUuid: model.accountUuid
                             uri: model.uri
+                            linkUrl: model.linkUrl
                             onTitleChanged: {
                                 if(index >= 0 && index < documentListModel.count){
                                     documentListModel.setProperty(index, "title", title)

@@ -79,6 +79,8 @@ private slots:
     void test_SiteStandardUtil_makeDocumentUrl();
     void test_SiteStandardUtil_isPublished();
     void test_SiteStandardUtil_sortDateTime();
+    void test_SiteStandardUtil_findDocumentUri();
+    void test_SiteStandardUtil_isSameDocumentUrl();
     void test_ListItemsCache();
     void test_checkPartialMatchLanguage();
 
@@ -2272,6 +2274,82 @@ void atprotocol_test::test_SiteStandardUtil_sortDateTime()
 
     doc.publishedAt.clear();
     QVERIFY(!SiteStandardUtil::sortDateTime(doc).isValid());
+}
+
+void atprotocol_test::test_SiteStandardUtil_findDocumentUri()
+{
+    QVERIFY(SiteStandardUtil::isDocumentUri(
+            "at://did:plc:standardsitetest01/site.standard.document/3mbdoc000001"));
+    QVERIFY(!SiteStandardUtil::isDocumentUri(
+            "at://did:plc:standardsitetest01/site.standard.publication/3mbpub000001"));
+    QVERIFY(!SiteStandardUtil::isDocumentUri(
+            "at://did:plc:standardsitetest01/site.standard.document"));
+    QVERIFY(!SiteStandardUtil::isDocumentUri(
+            "at://did:plc:standardsitetest01/site.standard.document/"));
+    QVERIFY(!SiteStandardUtil::isDocumentUri(
+            "at://did:plc:standardsitetest01/site.standard.document/3mbdoc000001/extra"));
+    QVERIFY(!SiteStandardUtil::isDocumentUri(
+            "https://example.com/site.standard.document/3mbdoc000001/a"));
+
+    QList<ComAtprotoRepoStrongRef::Main> refs;
+    QCOMPARE(SiteStandardUtil::findDocumentUri(refs), QString());
+    ComAtprotoRepoStrongRef::Main ref;
+    ref.uri = "at://did:plc:standardsitetest01/site.standard.publication/3mbpub000001";
+    refs.append(ref);
+    ref.uri = "at://did:plc:standardsitetest01/site.standard.document";
+    refs.append(ref);
+    QCOMPARE(SiteStandardUtil::findDocumentUri(refs), QString());
+    // 最初に見つかったドキュメント
+    ref.uri = "at://did:plc:standardsitetest01/site.standard.document/3mbdoc000001";
+    refs.append(ref);
+    ref.uri = "at://did:plc:standardsitetest01/site.standard.document/3mbdoc000002";
+    refs.append(ref);
+    QCOMPARE(SiteStandardUtil::findDocumentUri(refs),
+             "at://did:plc:standardsitetest01/site.standard.document/3mbdoc000001");
+}
+
+void atprotocol_test::test_SiteStandardUtil_isSameDocumentUrl()
+{
+    // 同じページとみなす
+    QVERIFY(SiteStandardUtil::isSameDocumentUrl("https://blog.example.com/posts/a",
+                                                "https://blog.example.com/posts/a"));
+    QVERIFY(SiteStandardUtil::isSameDocumentUrl("https://blog.example.com/posts/a/",
+                                                "https://Blog.Example.com/posts/a"));
+    QVERIFY(SiteStandardUtil::isSameDocumentUrl("http://blog.example.com/posts/a",
+                                                "https://blog.example.com/posts/a"));
+    QVERIFY(SiteStandardUtil::isSameDocumentUrl("https://blog.example.com/posts/a?utm_source=x#top",
+                                                "https://blog.example.com/posts/a"));
+    QVERIFY(SiteStandardUtil::isSameDocumentUrl("https://blog.example.com:443/posts/a",
+                                                "https://blog.example.com/posts/a"));
+    QVERIFY(SiteStandardUtil::isSameDocumentUrl(
+            "https://blog.example.com/posts/%E8%A8%98%E4%BA%8B",
+            QString::fromUtf8("https://blog.example.com/posts/記事")));
+    QVERIFY(SiteStandardUtil::isSameDocumentUrl("https://blog.example.com",
+                                                "https://blog.example.com/"));
+
+    // 違うページ
+    QVERIFY(!SiteStandardUtil::isSameDocumentUrl("https://blog.example.com/posts/a",
+                                                 "https://blog.example.com/posts/b"));
+    QVERIFY(!SiteStandardUtil::isSameDocumentUrl("https://blog.example.com/posts/a",
+                                                 "https://evil.example.com/posts/a"));
+    QVERIFY(!SiteStandardUtil::isSameDocumentUrl("https://blog.example.com/posts/a",
+                                                 "https://blog.example.com.evil.example/posts/a"));
+    // 符号化された/は区切りとは別のパス
+    QVERIFY(!SiteStandardUtil::isSameDocumentUrl("https://blog.example.com/posts/a%2Fb",
+                                                 "https://blog.example.com/posts/a/b"));
+    // 16進数の大文字小文字の違いは同じ
+    QVERIFY(SiteStandardUtil::isSameDocumentUrl(
+            "https://blog.example.com/posts/%e8%a8%98%e4%ba%8b",
+            "https://blog.example.com/posts/%E8%A8%98%E4%BA%8B"));
+    QVERIFY(!SiteStandardUtil::isSameDocumentUrl("https://blog.example.com:8443/posts/a",
+                                                 "https://blog.example.com/posts/a"));
+    // URLとして扱えない
+    QVERIFY(!SiteStandardUtil::isSameDocumentUrl("", "https://blog.example.com/posts/a"));
+    QVERIFY(!SiteStandardUtil::isSameDocumentUrl("https://blog.example.com/posts/a", ""));
+    QVERIFY(!SiteStandardUtil::isSameDocumentUrl("ftp://blog.example.com/posts/a",
+                                                 "ftp://blog.example.com/posts/a"));
+    QVERIFY(!SiteStandardUtil::isSameDocumentUrl("blog.example.com/posts/a",
+                                                 "blog.example.com/posts/a"));
 }
 
 void atprotocol_test::test_ListItemsCache()

@@ -410,6 +410,14 @@ void standardsite_test::verifyDocuments(const QString &uuid, const QString &targ
     QTRY_VERIFY(changed_uris.contains(DOC_URI("3mbdoc000003")));
     QTRY_VERIFY(changed_uris.contains(DOC_URI("3mbdoc000002")));
     QTRY_VERIFY(changed_uris.contains(DOC_URI("3mbdoc000001")));
+    // publicationの取得が終わったらpermalinkは確定(取得できなかったものも含む)
+    for (int i = 0; i < model.rowCount(); i++) {
+        QVERIFY(model.item(i, StandardDocumentListModel::PermalinkReadyRole).toBool());
+    }
+    QVERIFY(model.isSameUrl(model.item(0, StandardDocumentListModel::PermalinkRole).toString(),
+                            "https://loose.example.com/"));
+    QVERIFY(!model.isSameUrl(model.item(0, StandardDocumentListModel::PermalinkRole).toString(),
+                             "https://other.example.com/"));
 
     const QString author_repo = m_service + "/repo/author";
     int row;

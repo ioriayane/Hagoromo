@@ -13,6 +13,7 @@
 #include "moderation/labelprovider.h"
 #include "common.h"
 #include "operation/translator.h"
+#include "extension/site/standard/sitestandardutil.h"
 
 #include <QDesktopServices>
 #include <QUrlQuery>
@@ -1053,6 +1054,38 @@ AtpAbstractListModel::getExternalLinkItem(const AtProtocolType::AppBskyFeedDefs:
         } else {
             return QString();
         }
+    } else if (role == ExternalLinkStandardDocumentUriRole) {
+        // AppViewのビューにあればそれを使い、なければポストのレコードを確認する
+        QString uri;
+        if (is_external) {
+            uri = SiteStandardUtil::findDocumentUri(
+                    post.embed_AppBskyEmbedExternal_View.external.associatedRefs);
+        } else if (with_image) {
+            uri = SiteStandardUtil::findDocumentUri(
+                    post.embed_AppBskyEmbedRecordWithMedia_View.media_AppBskyEmbedExternal_View
+                            .external.associatedRefs);
+        } else {
+            return QString();
+        }
+        if (uri.isEmpty()) {
+            const AppBskyFeedPost::Main record =
+                    LexiconsTypeUnknown::fromQVariant<AppBskyFeedPost::Main>(post.record);
+            if (record.embed_type
+                == AppBskyFeedPost::MainEmbedType::embed_AppBskyEmbedExternal_Main) {
+                uri = SiteStandardUtil::findDocumentUri(
+                        record.embed_AppBskyEmbedExternal_Main.external.associatedRefs);
+            } else if (record.embed_type
+                               == AppBskyFeedPost::MainEmbedType::
+                                       embed_AppBskyEmbedRecordWithMedia_Main
+                       && record.embed_AppBskyEmbedRecordWithMedia_Main.media_type
+                               == AppBskyEmbedRecordWithMedia::MainMediaType::
+                                       media_AppBskyEmbedExternal_Main) {
+                uri = SiteStandardUtil::findDocumentUri(
+                        record.embed_AppBskyEmbedRecordWithMedia_Main
+                                .media_AppBskyEmbedExternal_Main.external.associatedRefs);
+            }
+        }
+        return uri;
     }
 
     return QVariant();

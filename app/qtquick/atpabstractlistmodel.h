@@ -129,6 +129,8 @@ public:
         ExternalLinkTitleRole,
         ExternalLinkDescriptionRole,
         ExternalLinkThumbRole,
+        // リンクカードに関連付けられたStandard.siteのドキュメントのat-uri
+        ExternalLinkStandardDocumentUriRole,
         ExternalLinkUnknownRole,
     };
     enum FeedGeneratorRoles {

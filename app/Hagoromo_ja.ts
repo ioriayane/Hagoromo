@@ -421,14 +421,14 @@
 <context>
     <name>AtpAbstractListModel</name>
     <message>
-        <location filename="qtquick/atpabstractlistmodel.cpp" line="868"/>
-        <location filename="qtquick/atpabstractlistmodel.cpp" line="875"/>
+        <location filename="qtquick/atpabstractlistmodel.cpp" line="869"/>
+        <location filename="qtquick/atpabstractlistmodel.cpp" line="876"/>
         <source>Blocked</source>
         <translation>ブロック中</translation>
     </message>
     <message>
-        <location filename="qtquick/atpabstractlistmodel.cpp" line="871"/>
-        <location filename="qtquick/atpabstractlistmodel.cpp" line="878"/>
+        <location filename="qtquick/atpabstractlistmodel.cpp" line="872"/>
+        <location filename="qtquick/atpabstractlistmodel.cpp" line="879"/>
         <source>Detached by author</source>
         <translation>投稿者によって切り離し済み</translation>
     </message>
@@ -822,119 +822,119 @@ Please recreate AppPassword in the official application.</source>
 <context>
     <name>ColumnView</name>
     <message>
-        <location filename="qml/view/ColumnView.qml" line="209"/>
+        <location filename="qml/view/ColumnView.qml" line="212"/>
         <source>Post thread</source>
         <translation>ポストスレッド</translation>
     </message>
     <message>
-        <location filename="qml/view/ColumnView.qml" line="255"/>
+        <location filename="qml/view/ColumnView.qml" line="259"/>
         <source>Quotes</source>
         <translation>引用ポスト</translation>
     </message>
     <message>
-        <location filename="qml/view/ColumnView.qml" line="832"/>
+        <location filename="qml/view/ColumnView.qml" line="843"/>
         <source>Back to first</source>
         <translation>最初に戻る</translation>
     </message>
     <message>
-        <location filename="qml/view/ColumnView.qml" line="862"/>
+        <location filename="qml/view/ColumnView.qml" line="873"/>
         <source>Home</source>
         <translation>ホーム</translation>
     </message>
     <message>
-        <location filename="qml/view/ColumnView.qml" line="863"/>
+        <location filename="qml/view/ColumnView.qml" line="874"/>
         <source>Notifications</source>
         <translation>通知</translation>
     </message>
     <message>
-        <location filename="qml/view/ColumnView.qml" line="864"/>
+        <location filename="qml/view/ColumnView.qml" line="875"/>
         <source>Search posts</source>
         <translation>検索(ポスト)</translation>
     </message>
     <message>
-        <location filename="qml/view/ColumnView.qml" line="865"/>
+        <location filename="qml/view/ColumnView.qml" line="876"/>
         <source>Search users</source>
         <translation>検索(ユーザー)</translation>
     </message>
     <message>
-        <location filename="qml/view/ColumnView.qml" line="866"/>
-        <location filename="qml/view/ColumnView.qml" line="931"/>
+        <location filename="qml/view/ColumnView.qml" line="877"/>
+        <location filename="qml/view/ColumnView.qml" line="942"/>
         <source>Feed</source>
         <translation>フィード</translation>
     </message>
     <message>
-        <location filename="qml/view/ColumnView.qml" line="867"/>
+        <location filename="qml/view/ColumnView.qml" line="878"/>
         <source>User</source>
         <translation>ユーザー</translation>
     </message>
     <message>
-        <location filename="qml/view/ColumnView.qml" line="868"/>
+        <location filename="qml/view/ColumnView.qml" line="879"/>
         <source>List</source>
         <translation>リスト</translation>
     </message>
     <message>
-        <location filename="qml/view/ColumnView.qml" line="869"/>
-        <location filename="qml/view/ColumnView.qml" line="870"/>
+        <location filename="qml/view/ColumnView.qml" line="880"/>
+        <location filename="qml/view/ColumnView.qml" line="881"/>
         <source>Chat</source>
         <translation>チャット</translation>
     </message>
     <message>
-        <location filename="qml/view/ColumnView.qml" line="871"/>
+        <location filename="qml/view/ColumnView.qml" line="882"/>
         <source>Realtime</source>
         <translation>リアルタイム</translation>
     </message>
     <message>
-        <location filename="qml/view/ColumnView.qml" line="872"/>
+        <location filename="qml/view/ColumnView.qml" line="883"/>
         <source>Saved posts</source>
         <translation>ブックマーク</translation>
     </message>
     <message>
-        <location filename="qml/view/ColumnView.qml" line="873"/>
+        <location filename="qml/view/ColumnView.qml" line="884"/>
         <source>Unknown</source>
         <translation>不明</translation>
     </message>
     <message>
-        <location filename="qml/view/ColumnView.qml" line="908"/>
+        <location filename="qml/view/ColumnView.qml" line="919"/>
         <source>Column settings</source>
         <translation>カラムの設定</translation>
     </message>
     <message>
-        <location filename="qml/view/ColumnView.qml" line="915"/>
+        <location filename="qml/view/ColumnView.qml" line="926"/>
         <source>Move to left</source>
         <translation>左へ移動</translation>
     </message>
     <message>
-        <location filename="qml/view/ColumnView.qml" line="920"/>
+        <location filename="qml/view/ColumnView.qml" line="931"/>
         <source>Move to right</source>
         <translation>右へ移動</translation>
     </message>
     <message>
-        <location filename="qml/view/ColumnView.qml" line="925"/>
+        <location filename="qml/view/ColumnView.qml" line="936"/>
         <source>Delete column</source>
         <translation>削除</translation>
     </message>
     <message>
-        <location filename="qml/view/ColumnView.qml" line="935"/>
+        <location filename="qml/view/ColumnView.qml" line="946"/>
         <source>Copy url</source>
         <translation>URLをコピー</translation>
     </message>
     <message>
-        <location filename="qml/view/ColumnView.qml" line="944"/>
+        <location filename="qml/view/ColumnView.qml" line="955"/>
         <source>Open in Official</source>
         <translation>公式で開く</translation>
     </message>
     <message>
-        <location filename="qml/view/ColumnView.qml" line="955"/>
+        <location filename="qml/view/ColumnView.qml" line="966"/>
         <source>Drop</source>
         <translation>解除</translation>
     </message>
     <message>
-        <location filename="qml/view/ColumnView.qml" line="955"/>
+        <location filename="qml/view/ColumnView.qml" line="966"/>
         <source>Save</source>
         <translation>保存</translation>
     </message>
     <message>
-        <location filename="qml/view/ColumnView.qml" line="973"/>
+        <location filename="qml/view/ColumnView.qml" line="984"/>
         <source>Settings</source>
         <translation>設定</translation>
     </message>
@@ -2699,12 +2699,12 @@ Please recreate AppPassword in the official application.</source>
         <translation>月毎</translation>
     </message>
     <message>
-        <location filename="qml/dialogs/LogViewDialog.qml" line="283"/>
+        <location filename="qml/dialogs/LogViewDialog.qml" line="284"/>
         <source>Not found.</source>
         <translation>見つかりませんでした。</translation>
     </message>
     <message>
-        <location filename="qml/dialogs/LogViewDialog.qml" line="400"/>
+        <location filename="qml/dialogs/LogViewDialog.qml" line="403"/>
         <source>Close</source>
         <translation>閉じる</translation>
     </message>
@@ -2944,7 +2944,7 @@ Please recreate AppPassword in the official application.</source>
 <context>
     <name>NotificationListModel</name>
     <message>
-        <location filename="qtquick/notification/notificationlistmodel.cpp" line="339"/>
+        <location filename="qtquick/notification/notificationlistmodel.cpp" line="341"/>
         <source>Post hidden by muted word</source>
         <translation>ミュートワードを含む</translation>
     </message>
@@ -3441,22 +3441,22 @@ Please recreate AppPassword in the official application.</source>
         <translation type="vanished">ポストスレッド</translation>
     </message>
     <message>
-        <location filename="qml/view/PostThreadView.qml" line="57"/>
+        <location filename="qml/view/PostThreadView.qml" line="59"/>
         <source>Back</source>
         <translation>戻る</translation>
     </message>
     <message>
-        <location filename="qml/view/PostThreadView.qml" line="205"/>
+        <location filename="qml/view/PostThreadView.qml" line="207"/>
         <source>Quoted content warning</source>
         <translation>閲覧注意な引用</translation>
     </message>
     <message>
-        <location filename="qml/view/PostThreadView.qml" line="256"/>
+        <location filename="qml/view/PostThreadView.qml" line="265"/>
         <source>Archived from %s</source>
         <translation>%s のアーカイブ</translation>
     </message>
     <message>
-        <location filename="qml/view/PostThreadView.qml" line="259"/>
+        <location filename="qml/view/PostThreadView.qml" line="268"/>
         <source>%1 views</source>
         <translation>閲覧数 %1</translation>
     </message>
@@ -5470,42 +5470,64 @@ Why should this message be reviewed?</source>
 <context>
     <name>StandardDocumentContent</name>
     <message>
-        <location filename="qml/parts/StandardDocumentContent.qml" line="69"/>
+        <location filename="qml/parts/StandardDocumentContent.qml" line="71"/>
         <source>The document could not be loaded.</source>
         <translation>記事を読み込めませんでした。</translation>
     </message>
     <message>
-        <location filename="qml/parts/StandardDocumentContent.qml" line="153"/>
+        <location filename="qml/parts/StandardDocumentContent.qml" line="79"/>
+        <location filename="qml/parts/StandardDocumentContent.qml" line="219"/>
+        <source>Open link</source>
+        <translation>リンク先を開く</translation>
+    </message>
+    <message>
+        <location filename="qml/parts/StandardDocumentContent.qml" line="169"/>
         <source>Published: %1  Updated: %2</source>
         <translation>公開: %1  更新: %2</translation>
     </message>
     <message>
-        <location filename="qml/parts/StandardDocumentContent.qml" line="154"/>
+        <location filename="qml/parts/StandardDocumentContent.qml" line="170"/>
         <source>Published: %1</source>
         <translation>公開: %1</translation>
     </message>
     <message>
-        <location filename="qml/parts/StandardDocumentContent.qml" line="164"/>
+        <location filename="qml/parts/StandardDocumentContent.qml" line="196"/>
+        <source>The URL of this document is different from the link.
+Link: %1
+Document: %2</source>
+        <translation>この記事のURLはリンク先と異なります。
+リンク先: %1
+記事: %2</translation>
+    </message>
+    <message>
+        <location filename="qml/parts/StandardDocumentContent.qml" line="198"/>
+        <source>The URL of this document could not be confirmed.
+Link: %1</source>
+        <translation>この記事のURLを確認できませんでした。
+リンク先: %1</translation>
+    </message>
+    <message>
+        <location filename="qml/parts/StandardDocumentContent.qml" line="210"/>
         <source>Open in browser</source>
         <translation>ブラウザで開く</translation>
     </message>
     <message>
-        <location filename="qml/parts/StandardDocumentContent.qml" line="172"/>
+        <location filename="qml/parts/StandardDocumentContent.qml" line="227"/>
         <source>Open Bluesky thread</source>
         <translation>Blueskyのスレッドを開く</translation>
     </message>
     <message>
-        <location filename="qml/parts/StandardDocumentContent.qml" line="202"/>
+        <location filename="qml/parts/StandardDocumentContent.qml" line="257"/>
         <source>Hide</source>
         <translation>非表示</translation>
     </message>
     <message>
-        <location filename="qml/parts/StandardDocumentContent.qml" line="202"/>
+        <location filename="qml/parts/StandardDocumentContent.qml" line="257"/>
         <source>Show</source>
         <translation>表示</translation>
     </message>
     <message>
-        <location filename="qml/parts/StandardDocumentContent.qml" line="239"/>
+        <location filename="qml/parts/StandardDocumentContent.qml" line="294"/>
         <source>The full text of this document is not available. Please open it in your browser.</source>
         <translation>この記事の全文はありません。ブラウザで開いてください。</translation>
     </message>
@@ -5536,22 +5558,22 @@ Why should this message be reviewed?</source>
 <context>
     <name>StandardDocumentDialog</name>
     <message>
-        <location filename="qml/dialogs/StandardDocumentDialog.qml" line="282"/>
+        <location filename="qml/dialogs/StandardDocumentDialog.qml" line="288"/>
         <source>Unavailable</source>
         <translation>読み込めません</translation>
     </message>
     <message>
-        <location filename="qml/dialogs/StandardDocumentDialog.qml" line="282"/>
+        <location filename="qml/dialogs/StandardDocumentDialog.qml" line="288"/>
         <source>Loading...</source>
         <translation>読み込み中...</translation>
     </message>
     <message>
-        <location filename="qml/dialogs/StandardDocumentDialog.qml" line="290"/>
+        <location filename="qml/dialogs/StandardDocumentDialog.qml" line="296"/>
         <source>Close</source>
         <translation>閉じる</translation>
     </message>
     <message>
-        <location filename="qml/dialogs/StandardDocumentDialog.qml" line="317"/>
+        <location filename="qml/dialogs/StandardDocumentDialog.qml" line="323"/>
         <source>Close all</source>
         <translation>すべて閉じる</translation>
     </message>
@@ -5610,7 +5632,7 @@ Why should this message be reviewed?</source>
 <context>
     <name>TimelineListModel</name>
     <message>
-        <location filename="qtquick/timeline/timelinelistmodel.cpp" line="361"/>
+        <location filename="qtquick/timeline/timelinelistmodel.cpp" line="363"/>
         <source>Post hidden by muted word</source>
         <translation>ミュートワードを含む</translation>
     </message>
@@ -5618,7 +5640,7 @@ Why should this message be reviewed?</source>
 <context>
     <name>TimelineView</name>
     <message>
-        <location filename="qml/view/TimelineView.qml" line="197"/>
+        <location filename="qml/view/TimelineView.qml" line="199"/>
         <source>Quoted content warning</source>
         <translation>閲覧注意な引用</translation>
     </message>
