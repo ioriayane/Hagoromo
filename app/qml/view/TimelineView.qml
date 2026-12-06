@@ -31,6 +31,8 @@ ScrollView {
                         string avatar, string display_name, string handle, string indexed_at, string text)
     signal requestQuote(string cid, string uri, string avatar, string display_name, string handle, string indexed_at, string text)
     signal requestViewThread(string uri)
+    // リンクカードがStandard.siteのドキュメントのとき(link_urlはリンクカードのURL)
+    signal requestViewDocument(string uri, string link_url)
     signal requestViewImages(int index, var paths, var alts)
     signal requestViewProfile(string did)
     signal requestViewFeedGenerator(string name, string uri)
@@ -217,7 +219,14 @@ ScrollView {
             embedVideoFrame.onClicked: Qt.openUrlExternally(rootListView.model.getItemOfficialUrl(model.index))
             embedVideoFrame.thumbImageSource: model.videoThumbUri
 
-            externalLinkFrame.onClicked: Qt.openUrlExternally(model.externalLinkUri)
+            externalLinkFrame.onClicked: {
+                var document_uri = model.externalLinkStandardDocumentUri
+                if(document_uri !== undefined && document_uri.length > 0){
+                    requestViewDocument(document_uri, model.externalLinkUri)
+                }else{
+                    Qt.openUrlExternally(model.externalLinkUri)
+                }
+            }
             externalLinkFrame.thumbImage.source: model.externalLinkThumb
             externalLinkFrame.titleLabel.text: model.externalLinkTitle
             externalLinkFrame.uriLabel.text: model.externalLinkUri

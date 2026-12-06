@@ -268,6 +268,7 @@ Dialog {
                         onRequestQuote: (cid, uri, avatar, display_name, handle, indexed_at, text) =>
                                         logViewDialog.requestQuote(account.uuid, cid, uri, avatar, display_name, handle, indexed_at, text)
                         onRequestViewImages: (index, paths, alts) => logViewDialog.requestViewImages(index, paths, alts)
+                        onRequestViewDocument: (uri, link_url) => Qt.openUrlExternally(link_url)
                         onRequestAddMutedWord: (text) => logViewDialog.requestAddMutedWord(account.uuid, text)
                         onRequestUpdateThreadGate: (uri, threadgate_uri, type, rules, callback) =>
                                                    logViewDialog.requestUpdateThreadGate(account.uuid, uri, threadgate_uri, type, rules, callback)
@@ -335,6 +336,7 @@ Dialog {
                         onRequestQuote: (cid, uri, avatar, display_name, handle, indexed_at, text) =>
                                         logViewDialog.requestQuote(account.uuid, cid, uri, avatar, display_name, handle, indexed_at, text)
                         onRequestViewImages: (index, paths, alts) => logViewDialog.requestViewImages(index, paths, alts)
+                        onRequestViewDocument: (uri, link_url) => Qt.openUrlExternally(link_url)
                         onRequestAddMutedWord: (text) => logViewDialog.requestAddMutedWord(account.uuid, text)
                         onRequestUpdateThreadGate: (uri, threadgate_uri, type, rules, callback) =>
                                                    logViewDialog.requestUpdateThreadGate(account.uuid, uri, threadgate_uri, type, rules, callback)
@@ -386,6 +388,7 @@ Dialog {
                         onRequestQuote: (cid, uri, avatar, display_name, handle, indexed_at, text) =>
                                         logViewDialog.requestQuote(account.uuid, cid, uri, avatar, display_name, handle, indexed_at, text)
                         onRequestViewImages: (index, paths, alts) => logViewDialog.requestViewImages(index, paths, alts)
+                        onRequestViewDocument: (uri, link_url) => Qt.openUrlExternally(link_url)
                         onRequestAddMutedWord: (text) => logViewDialog.requestAddMutedWord(account.uuid, text)
                         onRequestUpdateThreadGate: (uri, threadgate_uri, type, rules, callback) =>
                                                    logViewDialog.requestUpdateThreadGate(account.uuid, uri, threadgate_uri, type, rules, callback)

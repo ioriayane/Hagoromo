@@ -66,4 +66,53 @@ QDateTime sortDateTime(const Main &document)
     return QDateTime::fromString(document.publishedAt, Qt::ISODateWithMs);
 }
 
+bool isDocumentUri(const QString &uri)
+{
+    // at://did/site.standard.document/rkey
+    const QStringList items = uri.split(QStringLiteral("/"));
+    return uri.startsWith(QStringLiteral("at://")) && items.length() == 5 && !items.at(2).isEmpty()
+            && items.at(3) == QStringLiteral("site.standard.document") && !items.at(4).isEmpty();
+}
+
+QString findDocumentUri(const QList<AtProtocolType::ComAtprotoRepoStrongRef::Main> &refs)
+{
+    for (const auto &ref : refs) {
+        if (isDocumentUri(ref.uri)) {
+            return ref.uri;
+        }
+    }
+    return QString();
+}
+
+bool isSameDocumentUrl(const QString &url1, const QString &url2)
+{
+    const QUrl u1(url1.trimmed());
+    const QUrl u2(url2.trimmed());
+    const auto is_web = [](const QUrl &u) {
+        const QString scheme = u.scheme().toLower();
+        return u.isValid() && !u.host().isEmpty()
+                && (scheme == QStringLiteral("http") || scheme == QStringLiteral("https"));
+    };
+    if (!is_web(u1) || !is_web(u2))
+        return false;
+    if (u1.host().toLower() != u2.host().toLower())
+        return false;
+    // スキームの既定のポートは指定なしとして扱う(httpとhttpsの違いは無視するため)
+    const auto port_of = [](const QUrl &u) {
+        const int default_port = u.scheme().toLower() == QStringLiteral("https") ? 443 : 80;
+        const int port = u.port(-1);
+        return port == default_port ? -1 : port;
+    };
+    if (port_of(u1) != port_of(u2))
+        return false;
+    const auto path_of = [](const QUrl &u) {
+        QString path = u.path(QUrl::FullyDecoded);
+        while (path.endsWith('/')) {
+            path.chop(1);
+        }
+        return path;
+    };
+    return path_of(u1) == path_of(u2);
+}
+
 }

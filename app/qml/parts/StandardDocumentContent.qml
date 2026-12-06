@@ -20,6 +20,8 @@ ScrollView {
 
     property string accountUuid: ""
     property string uri: ""
+    // リンクカードから開いたときのリンク先
+    property string linkUrl: ""
     // 取得できたドキュメントのタイトル(タブの表示用)
     readonly property string title: documentRepeater.count > 0 ? documentRepeater.itemAt(0).title : ""
     readonly property bool loaded: documentRepeater.count > 0
@@ -87,6 +89,7 @@ ScrollView {
                 required property string coverImage
                 required property var labels
                 required property string permalink
+                required property bool permalinkReady
                 required property string bskyPostUri
 
                 property bool contentRevealed: false
@@ -152,6 +155,37 @@ ScrollView {
                     text: documentLayout.updatedAt.length > 0
                           ? qsTr("Published: %1  Updated: %2").arg(documentLayout.publishedAt).arg(documentLayout.updatedAt)
                           : qsTr("Published: %1").arg(documentLayout.publishedAt)
+                }
+                // リンクカードのURLとドキュメントのURLが違う
+                // (ポストに関連付けられたドキュメントはポストの作成者が自由に指定できるため)
+                RowLayout {
+                    Layout.preferredWidth: documentLayout.basisWidth
+                    Layout.leftMargin: 10
+                    visible: documentContent.linkUrl.length > 0 && documentLayout.permalinkReady &&
+                             !documentModel.isSameUrl(documentContent.linkUrl, documentLayout.permalink)
+                    spacing: 5
+                    Image {
+                        Layout.preferredWidth: AdjustedValues.i16
+                        Layout.preferredHeight: AdjustedValues.i16
+                        Layout.alignment: Qt.AlignTop
+                        layer.enabled: true
+                        layer.effect: ColorOverlayC {
+                            color: Material.color(Material.Orange)
+                        }
+                        source: "../images/warning.png"
+                    }
+                    Label {
+                        Layout.fillWidth: true
+                        wrapMode: Text.WrapAnywhere
+                        textFormat: Text.PlainText
+                        font.pointSize: AdjustedValues.f8
+                        color: Material.color(Material.Orange)
+                        text: documentLayout.permalink.length > 0
+                              ? qsTr("The URL of this document is different from the link.\nLink: %1\nDocument: %2")
+                                .arg(documentContent.linkUrl).arg(documentLayout.permalink)
+                              : qsTr("The URL of this document could not be confirmed.\nLink: %1")
+                                .arg(documentContent.linkUrl)
+                    }
                 }
                 RowLayout {
                     Layout.preferredWidth: documentLayout.basisWidth

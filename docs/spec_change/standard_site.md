@@ -135,13 +135,18 @@ RSSリーダーのようなイメージです。
 - 呼び出し経路は ProfileView → カラム → main.qml とし、main.qml がダイアログを1つ保持する。
   - 「Blueskyのスレッドを開く」は、ドキュメントを開いたカラムにスレッドを表示する。
 
-### リンクカードからの連携（後続対応）
+### リンクカードからの連携
 
 - 次の順でドキュメントのuriを探し、見つかればダイアログを開く。
-  1. ポストの `external.associatedRefs` から `site.standard.document` を探す。
-  2. 見つからなければ `getEmbedExternalView` を試す。
-- どちらでも見つからなければ、従来どおり外部ブラウザで開く。
-- `AtpAbstractListModel::ExternalLinkRoles` にドキュメントのuriを返すロールを追加する。
+  1. ポストのビュー（AppViewの応答）の `external.associatedRefs` から `site.standard.document` を探す。
+  2. 見つからなければ、ポストのレコードの `external.associatedRefs` から探す。
+- 見つからなければ、従来どおり外部ブラウザで開く。
+  - `getEmbedExternalView` はドキュメントのat-uri（`canonicalUri` / `uris`）を渡さないと空を返し、URLだけからは探せないため使わない。
+  - リンク先のHTMLの `<link rel="site.standard.document">` を取得して探す方法は、リンクを開くたびに通信が発生するため見送る。
+- `AtpAbstractListModel::ExternalLinkRoles` にドキュメントのuriを返すロール（`externalLinkStandardDocumentUri`）を追加する。
+- `associatedRefs` はポストの作成者が自由に指定できるため、リンク先と無関係なドキュメントを指している可能性がある。
+  - ダイアログにリンクカードのURLを渡し、ドキュメントのURL（permalink）と一致しない、または確認できない場合は注意と両方のURLを表示する。
+  - 比較ではスキーム（http/https）、ホストの大文字小文字、既定のポート、末尾のスラッシュ、クエリ、フラグメントの違いを無視する。
 
 ### プランBへの見通し
 

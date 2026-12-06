@@ -1,6 +1,9 @@
 <RCC>
     <qresource prefix="/">
         <file>response/facet/xrpc/app.bsky.feed.getTimeline</file>
+        <file>response/standard_link/xrpc/app.bsky.feed.getTimeline</file>
+        <file>response/standard_link/xrpc/app.bsky.actor.getPreferences</file>
+        <file>response/standard_link/xrpc/app.bsky.labeler.getServices</file>
         <file>response/facet/xrpc/app.bsky.feed.getTimeline.expect</file>
         <file>response/notifications/visible/xrpc/app.bsky.notification.listNotifications</file>
         <file>response/notifications/visible/xrpc/app.bsky.feed.getPosts</file>

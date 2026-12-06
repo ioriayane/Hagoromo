@@ -43,6 +43,7 @@ private slots:
     void cleanupTestCase();
     void test_test_TimelineListModelError();
     void test_TimelineListModelFacet();
+    void test_TimelineListModelStandardDocumentLink();
     void test_ColumnListModelMove();
     void test_ColumnListModelMoveToPosition();
     void test_ColumnListModelRemove();
@@ -176,6 +177,49 @@ void hagoromo_test::test_TimelineListModelFacet()
                  model.item(i, TimelineListModel::TimelineListModelRoles::RecordTextRole)
                          .toString());
     }
+}
+
+void hagoromo_test::test_TimelineListModelStandardDocumentLink()
+{
+    // リンクカードに関連付けられたStandard.siteのドキュメント
+    QString uuid = AccountManager::getInstance()->updateAccount(
+            QString(), m_service + "/standard_link", "id", "pass", "did:plc:standardlinktest01",
+            "handle", "email", "accessJwt", "refreshJwt", true);
+
+    TimelineListModel model;
+    model.setAccount(uuid);
+    model.setDisplayInterval(0);
+
+    QSignalSpy spy(&model, SIGNAL(runningChanged()));
+    model.getLatest();
+    spy.wait(10 * 1000);
+    QCOMPARE(spy.count(), 2);
+    QCOMPARE(model.rowCount(), 5);
+
+    QHash<QString, QString> expect; // [post uri] = document uri
+    expect["at://did:plc:standardlinktest01/app.bsky.feed.post/3mblink00001"] =
+            "at://did:plc:standardlinktest01/site.standard.document/3mbdoc00001";
+    expect["at://did:plc:standardlinktest01/app.bsky.feed.post/3mblink00002"] =
+            "at://did:plc:standardlinktest01/site.standard.document/3mbdoc00002";
+    expect["at://did:plc:standardlinktest01/app.bsky.feed.post/3mblink00003"] = QString();
+    expect["at://did:plc:standardlinktest01/app.bsky.feed.post/3mblink00004"] =
+            "at://did:plc:standardlinktest01/site.standard.document/3mbdoc00004";
+    expect["at://did:plc:standardlinktest01/app.bsky.feed.post/3mblink00005"] = QString();
+
+    for (int i = 0; i < model.rowCount(); i++) {
+        const QString uri =
+                model.item(i, TimelineListModel::TimelineListModelRoles::UriRole).toString();
+        QVERIFY2(expect.contains(uri), uri.toLocal8Bit());
+        QVERIFY(model.item(i, TimelineListModel::TimelineListModelRoles::HasExternalLinkRole)
+                        .toBool());
+        QCOMPARE(model.item(i,
+                            TimelineListModel::TimelineListModelRoles::
+                                    ExternalLinkStandardDocumentUriRole)
+                         .toString(),
+                 expect.value(uri));
+    }
+
+    AccountManager::getInstance()->removeAccount(uuid);
 }
 
 void hagoromo_test::test_ColumnListModelMove()

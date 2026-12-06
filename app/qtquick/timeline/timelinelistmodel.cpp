@@ -94,6 +94,8 @@ TimelineListModel::TimelineListModel(QObject *parent)
             AtpAbstractListModel::ExternalLinkRoles::ExternalLinkDescriptionRole;
     m_toExternalLinkRoles[ExternalLinkThumbRole] =
             AtpAbstractListModel::ExternalLinkRoles::ExternalLinkThumbRole;
+    m_toExternalLinkRoles[ExternalLinkStandardDocumentUriRole] =
+            AtpAbstractListModel::ExternalLinkRoles::ExternalLinkStandardDocumentUriRole;
 
     m_toFeedGeneratorRoles[HasFeedGeneratorRole] =
             AtpAbstractListModel::FeedGeneratorRoles::HasFeedGeneratorRole;
@@ -1092,6 +1094,7 @@ QHash<int, QByteArray> TimelineListModel::roleNames() const
     roles[ExternalLinkTitleRole] = "externalLinkTitle";
     roles[ExternalLinkDescriptionRole] = "externalLinkDescription";
     roles[ExternalLinkThumbRole] = "externalLinkThumb";
+    roles[ExternalLinkStandardDocumentUriRole] = "externalLinkStandardDocumentUri";
 
     roles[HasFeedGeneratorRole] = "hasFeedGenerator";
     roles[FeedGeneratorUriRole] = "feedGeneratorUri";

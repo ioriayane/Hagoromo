@@ -42,6 +42,8 @@ public:
         CoverImageRole,
         BskyPostUriRole,
         PermalinkRole,
+        // permalinkが確定したか(publicationの取得が終わったか。取得に失敗した場合も確定とする)
+        PermalinkReadyRole,
 
         PublicationUriRole,
         PublicationNameRole,
@@ -58,6 +60,9 @@ public:
 
     AtProtocolInterface::AccountData account() const;
     Q_INVOKABLE void setAccount(const QString &uuid);
+
+    // 2つのURLが同じページを指しているか(リンクカードとドキュメントの照合用)
+    Q_INVOKABLE bool isSameUrl(const QString &url1, const QString &url2) const;
 
     Q_INVOKABLE bool getLatest();
     Q_INVOKABLE bool getNext();

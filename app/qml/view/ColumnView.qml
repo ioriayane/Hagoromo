@@ -63,7 +63,8 @@ ColumnLayout {
     signal requestEditList(string account_uuid, string uri, string avatar, string name, string description)
     signal requestUpdateThreadGate(string account_uuid, string uri, string threadgate_uri, string type, var rules, var callback)
     signal requestSubscribeToPosts(string account_uuid, string did, bool post, bool reply)
-    signal requestViewDocument(string account_uuid, string uri, string current_column_key)
+    // link_url: リンクカードから開くときのリンク先(ドキュメントのURLとの照合用)
+    signal requestViewDocument(string account_uuid, string uri, string link_url, string current_column_key)
 
     signal requestMoveToLeft(string key)
     signal requestMoveToRight(string key)
@@ -132,6 +133,7 @@ ColumnLayout {
             onRequestViewQuotes: (uri) => columnStackView.push(quotedPostsComponent, { "postUri": uri })
 
             onRequestViewImages: (index, paths, alts) => columnView.requestViewImages(index, paths, alts)
+            onRequestViewDocument: (uri, link_url) => columnView.requestViewDocument(account.uuid, uri, link_url, columnView.columnKey)
 
             onRequestViewProfile: (did) => columnStackView.push(profileComponent, { "userDid": did })
             onRequestViewFeedGenerator: (name, uri) => columnView.requestViewFeedGenerator(account.uuid, name, uri)
@@ -181,6 +183,7 @@ ColumnLayout {
                                  }
             onRequestViewQuotes: (uri) => columnStackView.push(quotedPostsComponent, { "postUri": uri })
             onRequestViewImages: (index, paths, alts) => columnView.requestViewImages(index, paths, alts)
+            onRequestViewDocument: (uri, link_url) => columnView.requestViewDocument(account.uuid, uri, link_url, columnView.columnKey)
             onRequestViewProfile: (did) => columnStackView.push(profileComponent, { "userDid": did })
             onRequestViewFeedGenerator: (name, uri) => columnView.requestViewFeedGenerator(account.uuid, name, uri)
             onRequestViewListFeed: (uri, name) => columnView.requestViewListFeed(account.uuid, uri, name)
@@ -220,6 +223,7 @@ ColumnLayout {
                                  }
             onRequestViewQuotes: (uri) => columnStackView.push(quotedPostsComponent, { "postUri": uri })
             onRequestViewImages: (index, paths, alts) => columnView.requestViewImages(index, paths, alts)
+            onRequestViewDocument: (uri, link_url) => columnView.requestViewDocument(account.uuid, uri, link_url, columnView.columnKey)
             onRequestViewProfile: (did) => columnStackView.push(profileComponent, { "userDid": did })
             onRequestViewFeedGenerator: (name, uri) => columnView.requestViewFeedGenerator(account.uuid, name, uri)
             onRequestViewListFeed: (uri, name) => columnView.requestViewListFeed(account.uuid, uri, name)
@@ -268,6 +272,7 @@ ColumnLayout {
             onRequestViewQuotes: (uri) => columnStackView.push(quotedPostsComponent, { "postUri": uri })
 
             onRequestViewImages: (index, paths, alts) => columnView.requestViewImages(index, paths, alts)
+            onRequestViewDocument: (uri, link_url) => columnView.requestViewDocument(account.uuid, uri, link_url, columnView.columnKey)
             onRequestViewProfile: (did) => columnStackView.push(profileComponent, { "userDid": did })
             onRequestViewFeedGenerator: (name, uri) => columnView.requestViewFeedGenerator(account.uuid, name, uri)
             onRequestViewListFeed: (uri, name) => columnView.requestViewListFeed(account.uuid, uri, name)
@@ -328,7 +333,7 @@ ColumnLayout {
                                       columnView.requestEditProfile(account.uuid, did, avatar, banner, display_name, description, pronouns, website, links, callback)
                                   }
             onRequestSubscribeToPosts: (did, post, reply) => columnView.requestSubscribeToPosts(account.uuid, did, post, reply)
-            onRequestViewDocument: (uri) => columnView.requestViewDocument(account.uuid, uri, columnView.columnKey)
+            onRequestViewDocument: (uri, link_url) => columnView.requestViewDocument(account.uuid, uri, link_url, columnView.columnKey)
             onHoveredLinkChanged: columnView.hoveredLink = hoveredLink
 
             onErrorOccurred: (code, message) => columnView.errorOccurred(columnView.account.uuid, code, message)
@@ -367,6 +372,7 @@ ColumnLayout {
             onRequestViewQuotes: (uri) => columnStackView.push(quotedPostsComponent, { "postUri": uri })
 
             onRequestViewImages: (index, paths, alts) => columnView.requestViewImages(index, paths, alts)
+            onRequestViewDocument: (uri, link_url) => columnView.requestViewDocument(account.uuid, uri, link_url, columnView.columnKey)
             onRequestViewProfile: (did) => columnStackView.push(profileComponent, { "userDid": did })
             onRequestViewFeedGenerator: (name, uri) => columnView.requestViewFeedGenerator(account.uuid, name, uri)
             onRequestViewListFeed: (uri, name) => columnView.requestViewListFeed(account.uuid, uri, name)
@@ -426,6 +432,7 @@ ColumnLayout {
             onRequestViewQuotes: (uri) => columnStackView.push(quotedPostsComponent, { "postUri": uri })
 
             onRequestViewImages: (index, paths, alts) => columnView.requestViewImages(index, paths, alts)
+            onRequestViewDocument: (uri, link_url) => columnView.requestViewDocument(account.uuid, uri, link_url, columnView.columnKey)
             onRequestViewProfile: (did) => columnStackView.push(profileComponent, { "userDid": did })
             onRequestViewFeedGenerator: (name, uri) => columnView.requestViewFeedGenerator(account.uuid, name, uri)
             onRequestViewListFeed: (uri, name) => columnView.requestViewListFeed(account.uuid, uri, name)
@@ -468,6 +475,7 @@ ColumnLayout {
             onRequestViewQuotes: (uri) => columnStackView.push(quotedPostsComponent, { "postUri": uri })
 
             onRequestViewImages: (index, paths, alts) => columnView.requestViewImages(index, paths, alts)
+            onRequestViewDocument: (uri, link_url) => columnView.requestViewDocument(account.uuid, uri, link_url, columnView.columnKey)
             onRequestViewProfile: (did) => columnStackView.push(profileComponent, { "userDid": did })
             onRequestViewFeedGenerator: (name, uri) => columnView.requestViewFeedGenerator(account.uuid, name, uri)
             onRequestViewListFeed: (uri, name) => columnView.requestViewListFeed(account.uuid, uri, name)
@@ -576,6 +584,7 @@ ColumnLayout {
             onRequestViewQuotes: (uri) => columnStackView.push(quotedPostsComponent, { "postUri": uri })
 
             onRequestViewImages: (index, paths, alts) => columnView.requestViewImages(index, paths, alts)
+            onRequestViewDocument: (uri, link_url) => columnView.requestViewDocument(account.uuid, uri, link_url, columnView.columnKey)
 
             onRequestViewProfile: (did) => columnStackView.push(profileComponent, { "userDid": did })
             onRequestViewFeedGenerator: (name, uri) => columnView.requestViewFeedGenerator(account.uuid, name, uri)
@@ -664,6 +673,7 @@ ColumnLayout {
             onRequestViewQuotes: (uri) => columnStackView.push(quotedPostsComponent, { "postUri": uri })
 
             onRequestViewImages: (index, paths, alts) => columnView.requestViewImages(index, paths, alts)
+            onRequestViewDocument: (uri, link_url) => columnView.requestViewDocument(account.uuid, uri, link_url, columnView.columnKey)
 
             onRequestViewProfile: (did) => columnStackView.push(profileComponent, { "userDid": did })
             onRequestViewFeedGenerator: (name, uri) => columnView.requestViewFeedGenerator(account.uuid, name, uri)
@@ -704,6 +714,7 @@ ColumnLayout {
             onRequestViewQuotes: (uri) => columnStackView.push(quotedPostsComponent, { "postUri": uri })
 
             onRequestViewImages: (index, paths, alts) => columnView.requestViewImages(index, paths, alts)
+            onRequestViewDocument: (uri, link_url) => columnView.requestViewDocument(account.uuid, uri, link_url, columnView.columnKey)
 
             onRequestViewProfile: (did) => columnStackView.push(profileComponent, { "userDid": did })
             onRequestViewFeedGenerator: (name, uri) => columnView.requestViewFeedGenerator(account.uuid, name, uri)

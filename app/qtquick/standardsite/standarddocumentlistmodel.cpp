@@ -88,6 +88,10 @@ QVariant StandardDocumentListModel::item(int row, StandardDocumentListModelRoles
         if (record.coverImage.cid.isEmpty())
             return QString();
         return blobUrl(current.serviceEndpoint, current.did, record.coverImage.cid);
+    } else if (role == PermalinkReadyRole) {
+        return !has_publication || publication_resolved
+                || m_publicationResolver->status(record.site)
+                == PublicationResolver::Status::Failed;
     } else if (role == BskyPostUriRole)
         return record.bskyPostRef.uri;
     else if (role == PermalinkRole) {
@@ -140,6 +144,11 @@ AtProtocolInterface::AccountData StandardDocumentListModel::account() const
 void StandardDocumentListModel::setAccount(const QString &uuid)
 {
     m_account.uuid = uuid;
+}
+
+bool StandardDocumentListModel::isSameUrl(const QString &url1, const QString &url2) const
+{
+    return SiteStandardUtil::isSameDocumentUrl(url1, url2);
 }
 
 bool StandardDocumentListModel::getLatest()
@@ -200,6 +209,7 @@ QHash<int, QByteArray> StandardDocumentListModel::roleNames() const
     roles[CoverImageRole] = "coverImage";
     roles[BskyPostUriRole] = "bskyPostUri";
     roles[PermalinkRole] = "permalink";
+    roles[PermalinkReadyRole] = "permalinkReady";
 
     roles[PublicationUriRole] = "publicationUri";
     roles[PublicationNameRole] = "publicationName";
@@ -323,7 +333,8 @@ void StandardDocumentListModel::resolvePublications(const QList<StandardDocument
 void StandardDocumentListModel::updatePublication(const QString &uri)
 {
     const QVector<int> roles = QVector<int>()
-            << PermalinkRole << PublicationNameRole << PublicationIconRole << PublicationUrlRole;
+            << PermalinkRole << PermalinkReadyRole << PublicationNameRole << PublicationIconRole
+            << PublicationUrlRole;
     for (int row = 0; row < m_documentList.count(); row++) {
         if (m_documentList.at(row).record.site == uri) {
             emit dataChanged(index(row), index(row), roles);

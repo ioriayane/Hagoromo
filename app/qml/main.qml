@@ -704,8 +704,8 @@ ApplicationWindow {
                     addListDialog.open()
                 }
             }
-            onRequestViewDocument: (account_uuid, uri, current_column_key) =>
-                                   standardDocumentDialog.openDocument(account_uuid, uri, current_column_key)
+            onRequestViewDocument: (account_uuid, uri, link_url, current_column_key) =>
+                                   standardDocumentDialog.openDocument(account_uuid, uri, current_column_key, link_url)
             onRequestSubscribeToPosts: (account_uuid, did, post, reply) => {
                 console.log("onRequestSubscribeToPosts:" + account_uuid
                             + ", did:" + did + ", post:" + post + ", reply:" + reply)
