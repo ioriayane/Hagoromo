@@ -22,6 +22,9 @@ public:
     // 続きを取得する(続きがなければ空のリストで成功を返す)
     virtual void getNext(Callback callback) = 0;
     virtual bool hasNext() const = 0;
+    // 表示中の一覧を残したまま新しいドキュメントを取得する(続きの取得位置は変えない)
+    // 既定では最初から取得し直すため、続きの取得位置を保持したい取得元は再実装する
+    virtual void refresh(Callback callback);
 
     AtProtocolInterface::AccountData account() const;
     void setAccount(const AtProtocolInterface::AccountData &account);

@@ -45,6 +45,8 @@ private:
     QString m_service;
     // 認証情報付きで受けたGETリクエストのパス
     QStringList m_authorizedGetPaths;
+    // 受けたGETリクエストのパスとクエリ
+    QStringList m_getRequests;
 
     void verifyDocuments(const QString &uuid, const QString &target_service);
     QString blobUrl(const QString &repo, const QString &did, const QString &cid) const;
@@ -59,6 +61,7 @@ standardsite_test::standardsite_test()
     m_service = QString("http://127.0.0.1:%1/response").arg(m_listenPort);
 
     connect(&m_mockServer, &WebServer::receivedGet, [=](const QHttpServerRequest &request) {
+        m_getRequests.append(request.url().path() + "?" + request.url().query());
         for (const auto &header : request.headers().toListOfPairs()) {
             const QByteArray name = header.first.toLower();
             if (name == "authorization" || name == "dpop") {
@@ -253,25 +256,48 @@ void standardsite_test::test_SubscriptionDocumentListModel()
     QCOMPARE(model.item(1, StandardDocumentListModel::DidRole).toString(),
              "did:plc:standardsite_other");
 
-    // 続きは所有者ごとに取得する(続きのページには購読中のpublicationのものがない)
+    // 自動更新は表示中の一覧を消さず、続きの取得位置も変えない
+    // (新しいドキュメントがなくても続きのページを取得しにいかない)
+    const auto refresh = [&]() {
+        m_getRequests.clear();
+        spy.clear();
+        model.setLoadingInterval(100);
+        model.setAutoLoading(true);
+        QTRY_VERIFY(spy.count() >= 1);
+        model.setAutoLoading(false);
+        QTRY_VERIFY(!model.running());
+        QVERIFY(!m_getRequests.isEmpty());
+        for (const auto &request : qAsConst(m_getRequests)) {
+            QVERIFY2(!request.contains("cursor="), qPrintable(request));
+        }
+    };
+    refresh();
+    if (QTest::currentTestFailed())
+        return;
+    QCOMPARE(model.loadingInterval(), 100);
+    QCOMPARE(model.rowCount(), 2);
+    QCOMPARE(spy_error.count(), 0);
+
+    // 続きは続きのある所有者だけ取得する(続きのページには購読中のpublicationのものがない)
+    m_getRequests.clear();
     spy.clear();
     QVERIFY(model.getNext());
     QTRY_VERIFY(!model.running());
     QCOMPARE(spy.count(), 2);
     QCOMPARE(model.rowCount(), 2);
+    QCOMPARE(m_getRequests.filter("/repo/author/xrpc/com.atproto.repo.listRecords").size(), 1);
+    QVERIFY(m_getRequests.filter("/repo/author/xrpc/com.atproto.repo.listRecords")
+                    .first()
+                    .contains("cursor=3mbdoc000002"));
+    QCOMPARE(m_getRequests.filter("/repo/other/").size(), 0);
     QVERIFY(!model.getNext());
 
-    // 自動更新を有効にしても表示中の一覧は消さない
-    model.setLoadingInterval(100);
-    QCOMPARE(model.loadingInterval(), 100);
-    spy.clear();
-    model.setAutoLoading(true);
-    QVERIFY(model.autoLoading());
-    QTRY_VERIFY(spy.count() >= 1);
+    // 最後まで読み込んだ後に自動更新しても、読み込み済みのページを取得し直さない
+    refresh();
+    if (QTest::currentTestFailed())
+        return;
     QCOMPARE(model.rowCount(), 2);
-    QTRY_VERIFY(!model.running());
-    model.setAutoLoading(false);
-    QCOMPARE(model.rowCount(), 2);
+    QVERIFY(!model.getNext());
 
     // 他のアカウントのPDSに認証情報を送らない
     QCOMPARE(m_authorizedGetPaths, QStringList());

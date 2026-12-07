@@ -183,6 +183,8 @@ RSSリーダーのようなイメージです。
 - `SubscriptionDocumentListModel`（`app/qtquick/standardsite/`）
   - `StandardDocumentListModel` の派生で、`autoLoading` と `loadingInterval` を持つ。
   - 自動更新では一覧を消さずに新しいドキュメントを並び順どおりに追加する。
+    - 自動更新では購読情報を取得し直し、各所有者の最新のドキュメントだけを取得する。続きの取得位置は変えない（新しく購読した所有者は続きを取得できるようにする）。
+    - 新しいドキュメントがなくても続きのページは取得しない。
 - カラム
   - `FeedComponentType::StandardDocuments`（11）を追加し、カラムの追加ダイアログの「Standard.site」グループから追加できる。
   - 一覧の表示は `StandardDocumentListView` を再利用し、ドキュメントを選ぶと全文表示ダイアログを開く。

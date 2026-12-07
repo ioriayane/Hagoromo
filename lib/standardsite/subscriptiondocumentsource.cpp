@@ -19,10 +19,28 @@ SubscriptionDocumentSource::SubscriptionDocumentSource(QObject *parent)
 
 void SubscriptionDocumentSource::getLatest(Callback callback)
 {
-    m_generation++;
     m_owners.clear();
     m_ownerOrder.clear();
+    startSubscriptions(false, callback);
+}
+
+void SubscriptionDocumentSource::refresh(Callback callback)
+{
+    if (m_owners.isEmpty()) {
+        // まだ取得していない(または購読がなかった)ときは最初から取得する
+        getLatest(callback);
+        return;
+    }
+    startSubscriptions(true, callback);
+}
+
+void SubscriptionDocumentSource::startSubscriptions(bool refreshing, Callback callback)
+{
+    m_generation++;
+    m_pendingPublications.clear();
+    m_pendingOrder.clear();
     m_queue.clear();
+    m_headOnlyDids.clear();
     m_active = 0;
     m_batchItems.clear();
     m_batchCallback = nullptr;
@@ -31,7 +49,7 @@ void SubscriptionDocumentSource::getLatest(Callback callback)
         callback(false, QList<StandardDocumentItem>());
         return;
     }
-    listSubscriptions(QString(), 0, m_generation, callback);
+    listSubscriptions(QString(), 0, m_generation, refreshing, callback);
 }
 
 void SubscriptionDocumentSource::getNext(Callback callback)
@@ -47,7 +65,7 @@ void SubscriptionDocumentSource::getNext(Callback callback)
         callback(true, QList<StandardDocumentItem>());
         return;
     }
-    fetchOwners(dids, callback);
+    fetchOwners(dids, QSet<QString>(), callback);
 }
 
 bool SubscriptionDocumentSource::hasNext() const
@@ -60,7 +78,8 @@ bool SubscriptionDocumentSource::hasNext() const
 }
 
 void SubscriptionDocumentSource::listSubscriptions(const QString &cursor, int page,
-                                                   quint64 generation, Callback callback)
+                                                   quint64 generation, bool refreshing,
+                                                   Callback callback)
 {
     // 自分の購読情報は自分のPDSにある
     ComAtprotoRepoListRecordsEx *list = new ComAtprotoRepoListRecordsEx(this);
@@ -86,27 +105,55 @@ void SubscriptionDocumentSource::listSubscriptions(const QString &cursor, int pa
                 continue;
             }
             const QString did = items.at(2);
-            if (!m_owners.contains(did)) {
-                m_ownerOrder.append(did);
+            if (!m_pendingPublications.contains(did)) {
+                m_pendingOrder.append(did);
             }
-            m_owners[did].publications.insert(publication);
+            m_pendingPublications[did].insert(publication);
         }
         if (!list->recordsList().isEmpty() && !list->cursor().isEmpty()
             && (page + 1) < MAX_SUBSCRIPTION_PAGES) {
-            listSubscriptions(list->cursor(), page + 1, generation, callback);
-        } else if (m_ownerOrder.isEmpty()) {
-            callback(true, QList<StandardDocumentItem>());
+            listSubscriptions(list->cursor(), page + 1, generation, refreshing, callback);
         } else {
-            fetchOwners(m_ownerOrder, callback);
+            finishSubscriptions(refreshing, callback);
         }
     });
     list->setAccount(account());
     list->listStandardSubscriptions(account().did, cursor);
 }
 
-void SubscriptionDocumentSource::fetchOwners(const QStringList &dids, Callback callback)
+void SubscriptionDocumentSource::finishSubscriptions(bool refreshing, Callback callback)
+{
+    // 購読情報の内容で所有者を置き換える(購読をやめた所有者は取り除く)
+    // 取得し直したときは取得済みの所有者のPDSと続きの取得位置を引き継ぐ
+    QHash<QString, Owner> owners;
+    QSet<QString> head_only_dids;
+    const QStringList order = m_pendingOrder;
+    for (const auto &did : order) {
+        Owner owner;
+        if (refreshing && m_owners.contains(did)) {
+            owner = m_owners.value(did);
+            head_only_dids.insert(did);
+        }
+        owner.publications = m_pendingPublications.value(did);
+        owners.insert(did, owner);
+    }
+    m_owners = owners;
+    m_ownerOrder = order;
+    m_pendingPublications.clear();
+    m_pendingOrder.clear();
+
+    if (m_ownerOrder.isEmpty()) {
+        callback(true, QList<StandardDocumentItem>());
+    } else {
+        fetchOwners(m_ownerOrder, head_only_dids, callback);
+    }
+}
+
+void SubscriptionDocumentSource::fetchOwners(const QStringList &dids,
+                                             const QSet<QString> &head_only_dids, Callback callback)
 {
     m_queue = dids;
+    m_headOnlyDids = head_only_dids;
     m_active = 0;
     m_batchItems.clear();
     m_batchCallback = callback;
@@ -157,6 +204,7 @@ void SubscriptionDocumentSource::listDocuments(const QString &did, const QString
             return;
         }
         Owner &owner = m_owners[did];
+        const bool head_only = m_headOnlyDids.contains(did);
         // 取得元のPDSはアカウントに依存しないように実際のURLで保持する
         owner.serviceEndpoint = list->service();
         if (success) {
@@ -175,8 +223,10 @@ void SubscriptionDocumentSource::listDocuments(const QString &did, const QString
                     items.append(item);
                 }
             }
-            owner.cursor = list->recordsList().isEmpty() ? QString() : list->cursor();
-        } else {
+            if (!head_only) {
+                owner.cursor = list->recordsList().isEmpty() ? QString() : list->cursor();
+            }
+        } else if (!head_only) {
             // 取得できない所有者は続きを取得しない(他の所有者の取得は続ける)
             owner.cursor.clear();
         }
@@ -186,7 +236,9 @@ void SubscriptionDocumentSource::listDocuments(const QString &did, const QString
     if (!service_endpoint.isEmpty()) {
         list->setService(service_endpoint);
     }
-    list->listStandardDocuments(did, m_owners.value(did).cursor, DOCUMENTS_PER_OWNER);
+    // 最新のドキュメントだけを取得するときは先頭から取得する
+    const QString cursor = m_headOnlyDids.contains(did) ? QString() : m_owners.value(did).cursor;
+    list->listStandardDocuments(did, cursor, DOCUMENTS_PER_OWNER);
 }
 
 void SubscriptionDocumentSource::finishOwner(const QString &did,

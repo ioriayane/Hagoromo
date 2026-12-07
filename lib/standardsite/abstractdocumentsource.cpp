@@ -2,6 +2,11 @@
 
 AbstractDocumentSource::AbstractDocumentSource(QObject *parent) : QObject { parent } { }
 
+void AbstractDocumentSource::refresh(Callback callback)
+{
+    getLatest(callback);
+}
+
 AtProtocolInterface::AccountData AbstractDocumentSource::account() const
 {
     return m_account;

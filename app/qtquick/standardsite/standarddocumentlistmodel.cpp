@@ -177,9 +177,16 @@ bool StandardDocumentListModel::reload(bool clear_items)
     m_publicationResolver->setPlcDirectory(m_plcDirectory);
     m_publicationResolver->resetFailed();
 
-    m_source->getLatest([=](bool success, const QList<StandardDocumentItem> &items) {
-        receiveItems(success, items, MAX_EMPTY_PAGE_FETCH);
-    });
+    if (clear_items) {
+        m_source->getLatest([=](bool success, const QList<StandardDocumentItem> &items) {
+            receiveItems(success, items, MAX_EMPTY_PAGE_FETCH);
+        });
+    } else {
+        // 新しいドキュメントがなかったときに続き(古いドキュメント)を取得しにいかない
+        m_source->refresh([=](bool success, const QList<StandardDocumentItem> &items) {
+            receiveItems(success, items, 0);
+        });
+    }
 
     return true;
 }
