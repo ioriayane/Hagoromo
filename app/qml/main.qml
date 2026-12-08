@@ -738,6 +738,7 @@ ApplicationWindow {
                 repeater.updateSettings(1)
             }
             onRequestDragStarted: (key) => scrollView.beginColumnDrag(key)
+            onRequestSuppressScroll: (suppress) => scrollView.suppressScroll(suppress)
             onRequestDragMoved: (key, scene_pos) => scrollView.updateColumnDrag(key, scene_pos)
             onRequestDragFinished: (key, scene_pos, canceled) => {
                 if(canceled){
@@ -866,6 +867,22 @@ ApplicationWindow {
             property int dragInsertPosition: -1 // 挿入する位置（0〜カラム数）
             property point dragScenePos: Qt.point(0, 0)
             property bool dragPrevInteractive: true
+            property bool scrollSuppressed: false
+            property bool suppressPrevInteractive: true
+
+            // カラムに重なったポップアップを操作している間、スクロールで操作を奪わないようにする
+            function suppressScroll(suppress) {
+                if(suppress === scrollSuppressed){
+                    return
+                }
+                scrollSuppressed = suppress
+                if(suppress){
+                    suppressPrevInteractive = scrollView.contentItem.interactive
+                    scrollView.contentItem.interactive = false
+                }else{
+                    scrollView.contentItem.interactive = suppressPrevInteractive
+                }
+            }
 
             function beginColumnDrag(key) {
                 var row = columnManageModel.indexOf(key)

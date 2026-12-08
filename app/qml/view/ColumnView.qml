@@ -72,6 +72,8 @@ ColumnLayout {
     signal requestDragStarted(string key)
     signal requestDragMoved(string key, point scene_pos)
     signal requestDragFinished(string key, point scene_pos, bool canceled)
+    // ポップアップの上で押している間はカラムの表示領域のスクロールを止める
+    signal requestSuppressScroll(bool suppress)
     signal requestRemove(string key)
     signal requestDisplayOfColumnSetting(string key)
 
@@ -836,6 +838,35 @@ ColumnLayout {
                 }
             }
             onCanceled: dragCanceled = true
+            property bool pressedOnPopup: false
+            onGrabChanged: (transition, point) => {
+                // ダイアログなどのポップアップの上で押したときはカラムのドラッグにしない
+                // ポップアップの下にあるヘッダーにも押下が届くため、そのままだとポップアップの
+                // ドラッグやボタンの操作を奪ってしまう。離すまでドラッグを開始しないようにする
+                // (ヘッダーに届いた操作はカラムの表示領域のスクロールにも渡るので、それも止める)
+                if(transition === PointerDevice.GrabPassive){
+                    if(isOnPopup(point.scenePosition)){
+                        pressedOnPopup = true
+                        dragThreshold = 32767   // 設定できる最大値
+                        columnView.requestSuppressScroll(true)
+                    }
+                }else if(transition === PointerDevice.UngrabPassive
+                         || transition === PointerDevice.CancelGrabPassive){
+                    if(pressedOnPopup){
+                        pressedOnPopup = false
+                        dragThreshold = undefined
+                        columnView.requestSuppressScroll(false)
+                    }
+                }
+            }
+            function isOnPopup(scene_pos) {
+                var overlay = columnView.Overlay.overlay
+                if(!overlay){
+                    return false
+                }
+                var p = overlay.mapFromItem(null, scene_pos.x, scene_pos.y)
+                return overlay.childAt(p.x, p.y) !== null
+            }
             onCentroidChanged: {
                 if(active){
                     lastScenePos = centroid.scenePosition

@@ -242,6 +242,8 @@ Item {
                     id: dragArea
                     anchors.fill: parent
                     cursorShape: Qt.SizeAllCursor
+                    // 下に重なっているカラムのヘッダーなどにドラッグを奪われないようにする
+                    preventStealing: true
                     drag.target: postDialogPosition
                     drag.minimumX: 0
                     drag.minimumY: 0
@@ -428,6 +430,8 @@ Item {
                     MouseArea {
                         anchors.fill: parent
                         cursorShape: Qt.SizeAllCursor
+                        // 下に重なっているカラムのヘッダーなどにドラッグを奪われないようにする
+                        preventStealing: true
                         drag.target: postDialogPosition
                         drag.minimumX: 0
                         drag.minimumY: 0
