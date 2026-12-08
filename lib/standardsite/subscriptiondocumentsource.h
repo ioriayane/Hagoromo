@@ -34,9 +34,13 @@ public:
 private:
     struct Owner
     {
+        Owner() : loaded(false) { }
         QSet<QString> publications; // 購読しているpublicationのat-uri
         QString serviceEndpoint; // 解決済みのPDS(空は未解決)
         QString cursor;
+        // 先頭のページから続きの取得位置を得られたか
+        // (得られていない所有者は取得し直すときに先頭から取得して続きの取得位置を得る)
+        bool loaded;
     };
 
     void startSubscriptions(bool refreshing, Callback callback);

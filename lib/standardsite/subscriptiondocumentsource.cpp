@@ -132,7 +132,11 @@ void SubscriptionDocumentSource::finishSubscriptions(bool refreshing, Callback c
         Owner owner;
         if (refreshing && m_owners.contains(did)) {
             owner = m_owners.value(did);
-            head_only_dids.insert(did);
+            if (owner.loaded) {
+                head_only_dids.insert(did);
+            } else {
+                owner.cursor.clear();
+            }
         }
         owner.publications = m_pendingPublications.value(did);
         owners.insert(did, owner);
@@ -205,9 +209,9 @@ void SubscriptionDocumentSource::listDocuments(const QString &did, const QString
         }
         Owner &owner = m_owners[did];
         const bool head_only = m_headOnlyDids.contains(did);
-        // 取得元のPDSはアカウントに依存しないように実際のURLで保持する
-        owner.serviceEndpoint = list->service();
         if (success) {
+            // 取得元のPDSはアカウントに依存しないように実際のURLで保持する
+            owner.serviceEndpoint = list->service();
             for (const auto &r : list->recordsList()) {
                 if (!r.value.canConvert<SiteStandardDocument::Main>())
                     continue;
@@ -225,10 +229,18 @@ void SubscriptionDocumentSource::listDocuments(const QString &did, const QString
             }
             if (!head_only) {
                 owner.cursor = list->recordsList().isEmpty() ? QString() : list->cursor();
+                owner.loaded = true;
             }
-        } else if (!head_only) {
-            // 取得できない所有者は続きを取得しない(他の所有者の取得は続ける)
-            owner.cursor.clear();
+        } else {
+            // PDSを移行した所有者は以前のPDSから取得できなくなるので、次回はDIDから解決し直す
+            owner.serviceEndpoint.clear();
+            m_serviceEndpointResolver.clearResolved(did);
+            if (!head_only) {
+                // 続きは取得せず、次回の更新で先頭から取得し直して続きの取得位置を得る
+                // (他の所有者の取得は続ける)
+                owner.cursor.clear();
+                owner.loaded = false;
+            }
         }
         finishOwner(did, items, generation);
     });

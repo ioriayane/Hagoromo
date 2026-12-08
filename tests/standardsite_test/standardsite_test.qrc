@@ -1,6 +1,7 @@
 <RCC>
     <qresource prefix="/">
         <file>response/plc/did_plc_standardsite_author</file>
+        <file>response/plc/moved/did_plc_standardsite_author</file>
         <file>response/plc/did_plc_standardsite_other</file>
         <file>response/plc/did_plc_standardsite_scheduled</file>
         <file>response/repo/author/xrpc/com.atproto.repo.getRecord</file>
