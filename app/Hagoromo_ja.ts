@@ -822,124 +822,124 @@ Please recreate AppPassword in the official application.</source>
 <context>
     <name>ColumnView</name>
     <message>
-        <location filename="qml/view/ColumnView.qml" line="213"/>
+        <location filename="qml/view/ColumnView.qml" line="215"/>
         <source>Post thread</source>
         <translation>ポストスレッド</translation>
     </message>
     <message>
-        <location filename="qml/view/ColumnView.qml" line="260"/>
+        <location filename="qml/view/ColumnView.qml" line="262"/>
         <source>Quotes</source>
         <translation>引用ポスト</translation>
     </message>
     <message>
-        <location filename="qml/view/ColumnView.qml" line="861"/>
+        <location filename="qml/view/ColumnView.qml" line="892"/>
         <source>Back to first</source>
         <translation>最初に戻る</translation>
     </message>
     <message>
-        <location filename="qml/view/ColumnView.qml" line="891"/>
+        <location filename="qml/view/ColumnView.qml" line="922"/>
         <source>Home</source>
         <translation>ホーム</translation>
     </message>
     <message>
-        <location filename="qml/view/ColumnView.qml" line="892"/>
+        <location filename="qml/view/ColumnView.qml" line="923"/>
         <source>Notifications</source>
         <translation>通知</translation>
     </message>
     <message>
-        <location filename="qml/view/ColumnView.qml" line="893"/>
+        <location filename="qml/view/ColumnView.qml" line="924"/>
         <source>Search posts</source>
         <translation>検索(ポスト)</translation>
     </message>
     <message>
-        <location filename="qml/view/ColumnView.qml" line="894"/>
+        <location filename="qml/view/ColumnView.qml" line="925"/>
         <source>Search users</source>
         <translation>検索(ユーザー)</translation>
     </message>
     <message>
-        <location filename="qml/view/ColumnView.qml" line="895"/>
-        <location filename="qml/view/ColumnView.qml" line="961"/>
+        <location filename="qml/view/ColumnView.qml" line="926"/>
+        <location filename="qml/view/ColumnView.qml" line="992"/>
         <source>Feed</source>
         <translation>フィード</translation>
     </message>
     <message>
-        <location filename="qml/view/ColumnView.qml" line="896"/>
+        <location filename="qml/view/ColumnView.qml" line="927"/>
         <source>User</source>
         <translation>ユーザー</translation>
     </message>
     <message>
-        <location filename="qml/view/ColumnView.qml" line="897"/>
+        <location filename="qml/view/ColumnView.qml" line="928"/>
         <source>List</source>
         <translation>リスト</translation>
     </message>
     <message>
-        <location filename="qml/view/ColumnView.qml" line="898"/>
-        <location filename="qml/view/ColumnView.qml" line="899"/>
+        <location filename="qml/view/ColumnView.qml" line="929"/>
+        <location filename="qml/view/ColumnView.qml" line="930"/>
         <source>Chat</source>
         <translation>チャット</translation>
     </message>
     <message>
-        <location filename="qml/view/ColumnView.qml" line="900"/>
+        <location filename="qml/view/ColumnView.qml" line="931"/>
         <source>Realtime</source>
         <translation>リアルタイム</translation>
     </message>
     <message>
-        <location filename="qml/view/ColumnView.qml" line="901"/>
+        <location filename="qml/view/ColumnView.qml" line="932"/>
         <source>Saved posts</source>
         <translation>ブックマーク</translation>
     </message>
     <message>
-        <location filename="qml/view/ColumnView.qml" line="902"/>
+        <location filename="qml/view/ColumnView.qml" line="933"/>
         <source>Subscribed articles</source>
         <translation>購読中の記事</translation>
     </message>
     <message>
-        <location filename="qml/view/ColumnView.qml" line="903"/>
+        <location filename="qml/view/ColumnView.qml" line="934"/>
         <source>Unknown</source>
         <translation>不明</translation>
     </message>
     <message>
-        <location filename="qml/view/ColumnView.qml" line="938"/>
+        <location filename="qml/view/ColumnView.qml" line="969"/>
         <source>Column settings</source>
         <translation>カラムの設定</translation>
     </message>
     <message>
-        <location filename="qml/view/ColumnView.qml" line="945"/>
+        <location filename="qml/view/ColumnView.qml" line="976"/>
         <source>Move to left</source>
         <translation>左へ移動</translation>
     </message>
     <message>
-        <location filename="qml/view/ColumnView.qml" line="950"/>
+        <location filename="qml/view/ColumnView.qml" line="981"/>
         <source>Move to right</source>
         <translation>右へ移動</translation>
     </message>
     <message>
-        <location filename="qml/view/ColumnView.qml" line="955"/>
+        <location filename="qml/view/ColumnView.qml" line="986"/>
         <source>Delete column</source>
         <translation>削除</translation>
     </message>
     <message>
-        <location filename="qml/view/ColumnView.qml" line="965"/>
+        <location filename="qml/view/ColumnView.qml" line="996"/>
         <source>Copy url</source>
         <translation>URLをコピー</translation>
     </message>
     <message>
-        <location filename="qml/view/ColumnView.qml" line="974"/>
+        <location filename="qml/view/ColumnView.qml" line="1005"/>
         <source>Open in Official</source>
         <translation>公式で開く</translation>
     </message>
     <message>
-        <location filename="qml/view/ColumnView.qml" line="985"/>
+        <location filename="qml/view/ColumnView.qml" line="1016"/>
         <source>Drop</source>
         <translation>解除</translation>
     </message>
     <message>
-        <location filename="qml/view/ColumnView.qml" line="985"/>
+        <location filename="qml/view/ColumnView.qml" line="1016"/>
         <source>Save</source>
         <translation>保存</translation>
     </message>
     <message>
-        <location filename="qml/view/ColumnView.qml" line="1003"/>
+        <location filename="qml/view/ColumnView.qml" line="1034"/>
         <source>Settings</source>
         <translation>設定</translation>
     </message>
@@ -3336,7 +3336,7 @@ Please recreate AppPassword in the official application.</source>
         <translation type="vanished">リンクカード</translation>
     </message>
     <message>
-        <location filename="qml/dialogs/PostDialog.qml" line="717"/>
+        <location filename="qml/dialogs/PostDialog.qml" line="721"/>
         <source>Link card URL</source>
         <translation>リンクカードのURL</translation>
     </message>
@@ -3359,92 +3359,92 @@ Please recreate AppPassword in the official application.</source>
         <translation>もっと見る</translation>
     </message>
     <message>
-        <location filename="qml/dialogs/PostDialog.qml" line="328"/>
+        <location filename="qml/dialogs/PostDialog.qml" line="330"/>
         <source>Could not get the page to link your account with mochott.</source>
         <translation>mochottと連携するページを取得できませんでした。</translation>
     </message>
     <message>
-        <location filename="qml/dialogs/PostDialog.qml" line="537"/>
+        <location filename="qml/dialogs/PostDialog.qml" line="541"/>
         <source>Who can reply</source>
         <translation>リプライできるユーザー</translation>
     </message>
     <message>
-        <location filename="qml/dialogs/PostDialog.qml" line="558"/>
+        <location filename="qml/dialogs/PostDialog.qml" line="562"/>
         <source>Post languages</source>
         <translation>ポストの言語</translation>
     </message>
     <message>
-        <location filename="qml/dialogs/PostDialog.qml" line="716"/>
+        <location filename="qml/dialogs/PostDialog.qml" line="720"/>
         <source>Link card URL, Custom feed URL, List URL, Post URL</source>
         <translation>リンクカード/フィードカード/リストカード/ポストのURL</translation>
     </message>
     <message>
-        <location filename="qml/dialogs/PostDialog.qml" line="723"/>
+        <location filename="qml/dialogs/PostDialog.qml" line="727"/>
         <source>Add attachment</source>
         <translation>添付を追加</translation>
     </message>
     <message>
-        <location filename="qml/dialogs/PostDialog.qml" line="764"/>
+        <location filename="qml/dialogs/PostDialog.qml" line="768"/>
         <source>Remove attachment</source>
         <translation>添付を削除</translation>
     </message>
     <message>
-        <location filename="qml/dialogs/PostDialog.qml" line="880"/>
+        <location filename="qml/dialogs/PostDialog.qml" line="884"/>
         <source>Remove image</source>
         <translation>画像を削除</translation>
     </message>
     <message>
-        <location filename="qml/dialogs/PostDialog.qml" line="932"/>
+        <location filename="qml/dialogs/PostDialog.qml" line="936"/>
         <source>A long post cannot be combined with a poll or more than 10 images, and must be within 100,000 bytes.</source>
         <translation>長文投稿は投票や11枚以上の画像と組み合わせられません。また、100,000バイト以内にしてください。</translation>
     </message>
     <message>
-        <location filename="qml/dialogs/PostDialog.qml" line="934"/>
+        <location filename="qml/dialogs/PostDialog.qml" line="938"/>
         <source>After linking your account with mochott in your browser, press Long post again.</source>
         <translation>ブラウザでmochottとの連携が済んだら、もう一度「長文ポスト」を押してください。</translation>
     </message>
     <message>
-        <location filename="qml/dialogs/PostDialog.qml" line="935"/>
+        <location filename="qml/dialogs/PostDialog.qml" line="939"/>
         <source>Posts over 300 characters are posted as a long post with mochott. To post normally, shorten it to 300 characters or less.</source>
         <translation>300文字を超えるとmochottの長文ポストになります。通常のポストにするには300文字以内にしてください。</translation>
     </message>
     <message>
-        <location filename="qml/dialogs/PostDialog.qml" line="944"/>
+        <location filename="qml/dialogs/PostDialog.qml" line="948"/>
         <source>Cancel</source>
         <translation>キャンセル</translation>
     </message>
     <message>
-        <location filename="qml/dialogs/PostDialog.qml" line="962"/>
+        <location filename="qml/dialogs/PostDialog.qml" line="966"/>
         <source>Self labels</source>
         <translation>セルフラベル</translation>
     </message>
     <message>
-        <location filename="qml/dialogs/PostDialog.qml" line="990"/>
+        <location filename="qml/dialogs/PostDialog.qml" line="994"/>
         <source>Add images</source>
         <translation>画像を追加</translation>
     </message>
     <message>
-        <location filename="qml/dialogs/PostDialog.qml" line="1008"/>
+        <location filename="qml/dialogs/PostDialog.qml" line="1012"/>
         <source>Add poll</source>
         <translation>アンケートを追加</translation>
     </message>
     <message>
-        <location filename="qml/dialogs/PostDialog.qml" line="1044"/>
+        <location filename="qml/dialogs/PostDialog.qml" line="1048"/>
         <source>Long post</source>
         <translation>長文ポスト</translation>
     </message>
     <message>
-        <location filename="qml/dialogs/PostDialog.qml" line="1044"/>
+        <location filename="qml/dialogs/PostDialog.qml" line="1048"/>
         <source>Post</source>
         <translation>ポスト</translation>
     </message>
     <message>
-        <location filename="qml/dialogs/PostDialog.qml" line="1061"/>
+        <location filename="qml/dialogs/PostDialog.qml" line="1065"/>
         <source>Drafts</source>
         <translation>下書き</translation>
     </message>
     <message>
-        <location filename="qml/dialogs/PostDialog.qml" line="1085"/>
+        <location filename="qml/dialogs/PostDialog.qml" line="1089"/>
         <source>Select contents</source>
         <translation>コンテンツの選択</translation>
     </message>
@@ -5573,22 +5573,22 @@ Link: %1</source>
 <context>
     <name>StandardDocumentDialog</name>
     <message>
-        <location filename="qml/dialogs/StandardDocumentDialog.qml" line="288"/>
+        <location filename="qml/dialogs/StandardDocumentDialog.qml" line="296"/>
         <source>Unavailable</source>
         <translation>読み込めません</translation>
     </message>
     <message>
-        <location filename="qml/dialogs/StandardDocumentDialog.qml" line="288"/>
+        <location filename="qml/dialogs/StandardDocumentDialog.qml" line="296"/>
         <source>Loading...</source>
         <translation>読み込み中...</translation>
     </message>
     <message>
-        <location filename="qml/dialogs/StandardDocumentDialog.qml" line="296"/>
+        <location filename="qml/dialogs/StandardDocumentDialog.qml" line="304"/>
         <source>Close</source>
         <translation>閉じる</translation>
     </message>
     <message>
-        <location filename="qml/dialogs/StandardDocumentDialog.qml" line="323"/>
+        <location filename="qml/dialogs/StandardDocumentDialog.qml" line="333"/>
         <source>Close all</source>
         <translation>すべて閉じる</translation>
     </message>
@@ -5832,12 +5832,12 @@ Who do you want to enable this for?</source>
         <translation>チャット</translation>
     </message>
     <message>
-        <location filename="qml/main.qml" line="1327"/>
+        <location filename="qml/main.qml" line="1344"/>
         <source>Chat list</source>
         <translation>チャット一覧</translation>
     </message>
     <message>
-        <location filename="qml/main.qml" line="1419"/>
+        <location filename="qml/main.qml" line="1436"/>
         <source>Loading account(s) ...</source>
         <translation>アカウント情報の読み込み中 ...</translation>
     </message>
