@@ -227,6 +227,8 @@ Item {
                     anchors.fill: parent
                     cursorShape: Qt.SizeAllCursor
                     hoverEnabled: true
+                    // 下に重なっているカラムのヘッダーのDragHandlerにドラッグを奪われないようにする
+                    preventStealing: true
                     drag.target: dialogPosition
                     drag.minimumX: 0
                     drag.minimumY: 0
@@ -306,6 +308,8 @@ Item {
                         Layout.fillHeight: true
                         cursorShape: Qt.SizeAllCursor
                         hoverEnabled: true
+                        // 下に重なっているカラムのヘッダーのDragHandlerにドラッグを奪われないようにする
+                        preventStealing: true
                         drag.target: dialogPosition
                         drag.minimumX: 0
                         drag.minimumY: 0
