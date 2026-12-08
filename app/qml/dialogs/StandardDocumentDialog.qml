@@ -265,7 +265,11 @@ Item {
                     TabBar {
                         id: tabBar
                         Layout.preferredWidth: Math.min(headerLayout.tabWidth * documentListModel.count, headerLayout.availableTabWidth)
+                        Layout.preferredHeight: AdjustedValues.b30
                         Layout.alignment: Qt.AlignBottom
+                        // 高さを固定しないとTabButtonの暗黙の高さ(Materialのタッチターゲット)に合わせて
+                        // TabBarが伸び、ダイアログからはみ出したり下線が文字に重なったりする
+                        contentHeight: AdjustedValues.b30
                         Repeater {
                             model: documentListModel
                             TabButton {
@@ -277,6 +281,8 @@ Item {
                                 height: AdjustedValues.b30
                                 leftPadding: 8
                                 rightPadding: 2
+                                topPadding: 0
+                                bottomPadding: 0
                                 contentItem: RowLayout {
                                     spacing: 2
                                     Label {
