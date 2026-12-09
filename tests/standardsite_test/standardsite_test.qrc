@@ -1,12 +1,15 @@
 <RCC>
     <qresource prefix="/">
         <file>response/plc/did_plc_standardsite_author</file>
+        <file>response/plc/moved/did_plc_standardsite_author</file>
         <file>response/plc/did_plc_standardsite_other</file>
         <file>response/plc/did_plc_standardsite_scheduled</file>
         <file>response/repo/author/xrpc/com.atproto.repo.getRecord</file>
         <file>response/repo/author/xrpc/com.atproto.repo.listRecords</file>
         <file>response/repo/author/xrpc/com.atproto.repo.listRecords_3mbdoc000002</file>
         <file>response/repo/other/xrpc/com.atproto.repo.getRecord</file>
+        <file>response/repo/other/xrpc/com.atproto.repo.listRecords</file>
+        <file>response/repo/viewer/xrpc/com.atproto.repo.listRecords</file>
         <file>response/repo/scheduled/xrpc/com.atproto.repo.getRecord</file>
         <file>response/repo/scheduled/xrpc/com.atproto.repo.listRecords</file>
         <file>response/repo/scheduled/xrpc/com.atproto.repo.listRecords_3mbsch000003</file>

@@ -17,6 +17,7 @@ enum class FeedComponentType : int {
     ChatMessageList = 8,
     RealtimeFeed = 9,
     Bookmark = 10,
+    StandardDocuments = 11,
 
     PostThread = 100,
     DiscoverFeeds = 101,

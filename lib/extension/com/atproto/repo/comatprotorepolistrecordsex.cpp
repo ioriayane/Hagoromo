@@ -38,9 +38,10 @@ void ComAtprotoRepoListRecordsEx::listProfileLinks(const QString &repo, const QS
     listRecords(repo, "app.bsky.actor.link", 100, cursor, false);
 }
 
-void ComAtprotoRepoListRecordsEx::listStandardDocuments(const QString &repo, const QString &cursor)
+void ComAtprotoRepoListRecordsEx::listStandardDocuments(const QString &repo, const QString &cursor,
+                                                        int limit)
 {
-    listRecords(repo, "site.standard.document", 50, cursor, false);
+    listRecords(repo, "site.standard.document", limit, cursor, false);
 }
 
 void ComAtprotoRepoListRecordsEx::listStandardSubscriptions(const QString &repo,

@@ -1,0 +1,49 @@
+{
+    "records": [
+        {
+            "uri": "at://did:plc:standardsite_viewer/site.standard.graph.subscription/3mbsub000001",
+            "cid": "bafyreisub3mbsub000001",
+            "value": {
+                "$type": "site.standard.graph.subscription",
+                "publication": "at://did:plc:standardsite_author/site.standard.publication/3mbpub000001",
+                "createdAt": "2026-11-01T00:00:00.000Z"
+            }
+        },
+        {
+            "uri": "at://did:plc:standardsite_viewer/site.standard.graph.subscription/3mbsub000002",
+            "cid": "bafyreisub3mbsub000002",
+            "value": {
+                "$type": "site.standard.graph.subscription",
+                "publication": "at://did:plc:standardsite_author/site.standard.publication/3mbpub000001",
+                "createdAt": "2026-11-01T00:00:00.000Z"
+            }
+        },
+        {
+            "uri": "at://did:plc:standardsite_viewer/site.standard.graph.subscription/3mbsub000003",
+            "cid": "bafyreisub3mbsub000003",
+            "value": {
+                "$type": "site.standard.graph.subscription",
+                "publication": "at://did:plc:standardsite_other/site.standard.publication/3mbpub000002",
+                "createdAt": "2026-11-01T00:00:00.000Z"
+            }
+        },
+        {
+            "uri": "at://did:plc:standardsite_viewer/site.standard.graph.subscription/3mbsub000004",
+            "cid": "bafyreisub3mbsub000004",
+            "value": {
+                "$type": "site.standard.graph.subscription",
+                "publication": "at://did:plc:standardsite_notfound/site.standard.publication/3mbpub000009",
+                "createdAt": "2026-11-01T00:00:00.000Z"
+            }
+        },
+        {
+            "uri": "at://did:plc:standardsite_viewer/site.standard.graph.subscription/3mbsub000005",
+            "cid": "bafyreisub3mbsub000005",
+            "value": {
+                "$type": "site.standard.graph.subscription",
+                "publication": "https://example.com/not-a-publication",
+                "createdAt": "2026-11-01T00:00:00.000Z"
+            }
+        }
+    ]
+}

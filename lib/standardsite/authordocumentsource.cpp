@@ -60,6 +60,10 @@ void AuthorDocumentSource::listDocuments(const QString &service_endpoint, const 
                 if (!r.value.canConvert<SiteStandardDocument::Main>()) {
                     continue;
                 }
+                // 対象アカウント以外のドキュメントを名乗るレコードは取り込まない
+                if (!isDocumentUriOf(r.uri, targetDid())) {
+                    continue;
+                }
                 StandardDocumentItem item;
                 item.uri = r.uri;
                 item.cid = r.cid;

@@ -40,6 +40,14 @@ void ServiceEndpointResolver::resolve(
     resolver->resolvePdsEndpoint(target_did);
 }
 
+void ServiceEndpointResolver::clearResolved(const QString &target_did)
+{
+    if (!target_did.isEmpty() && target_did == m_resolvedDid) {
+        m_resolvedDid.clear();
+        m_resolvedServiceEndpoint.clear();
+    }
+}
+
 QString ServiceEndpointResolver::plcDirectory() const
 {
     return m_plcDirectory;

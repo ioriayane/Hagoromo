@@ -147,6 +147,8 @@ add_library(HagoromoGuiLib STATIC
     standardsite/standarddocumentlistmodel.h
     standardsite/standarddocumentmodel.cpp
     standardsite/standarddocumentmodel.h
+    standardsite/subscriptiondocumentlistmodel.cpp
+    standardsite/subscriptiondocumentlistmodel.h
     systemtool.cpp
     systemtool.h
     thumbnailprovider.h

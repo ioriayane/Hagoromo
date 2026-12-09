@@ -131,6 +131,13 @@ Dialog {
                 PropertyChanges { target: autoLoadingIntervalLayout; visible: true }
                 PropertyChanges { target: imageLayoutLabel; visible: true }
                 PropertyChanges { target: imageLayoutCombobox; visible: true }
+            },
+            State { // StandardDocuments
+                when: columnSettingDialog.componentType === 11
+                PropertyChanges { target: autoLoadingCheckbox; visible: true }
+                PropertyChanges { target: autoLoadingIntervalLayout; visible: true }
+                PropertyChanges { target: imageLayoutLabel; visible: false }
+                PropertyChanges { target: imageLayoutCombobox; visible: false }
             }
         ]
 

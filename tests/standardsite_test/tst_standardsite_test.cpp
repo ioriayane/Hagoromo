@@ -8,6 +8,7 @@
 #include "standardsite/publicationresolver.h"
 #include "standardsite/standarddocumentlistmodel.h"
 #include "standardsite/standarddocumentmodel.h"
+#include "standardsite/subscriptiondocumentlistmodel.h"
 
 #define AUTHOR_DID QStringLiteral("did:plc:standardsite_author")
 #define DOC_URI(rkey) QString("at://did:plc:standardsite_author/site.standard.document/" rkey)
@@ -34,6 +35,8 @@ private slots:
     void test_StandardDocumentListModel_notFound();
     void test_StandardDocumentListModel_scheduledOnlyPage();
     void test_StandardDocumentModel();
+    void test_SubscriptionDocumentListModel();
+    void test_SubscriptionDocumentListModel_recovery();
     void test_PublicationResolver();
     void test_PublicationResolver_serviceEndpoint();
 
@@ -43,6 +46,8 @@ private:
     QString m_service;
     // 認証情報付きで受けたGETリクエストのパス
     QStringList m_authorizedGetPaths;
+    // 受けたGETリクエストのパスとクエリ
+    QStringList m_getRequests;
 
     void verifyDocuments(const QString &uuid, const QString &target_service);
     QString blobUrl(const QString &repo, const QString &did, const QString &cid) const;
@@ -57,6 +62,7 @@ standardsite_test::standardsite_test()
     m_service = QString("http://127.0.0.1:%1/response").arg(m_listenPort);
 
     connect(&m_mockServer, &WebServer::receivedGet, [=](const QHttpServerRequest &request) {
+        m_getRequests.append(request.url().path() + "?" + request.url().query());
         for (const auto &header : request.headers().toListOfPairs()) {
             const QByteArray name = header.first.toLower();
             if (name == "authorization" || name == "dpop") {
@@ -218,6 +224,153 @@ void standardsite_test::test_StandardDocumentModel()
 
     // 他のアカウントのPDSに認証情報を送らない
     QCOMPARE(m_authorizedGetPaths, QStringList());
+
+    AccountManager::getInstance()->removeAccount(uuid);
+}
+
+void standardsite_test::test_SubscriptionDocumentListModel()
+{
+    // 自分の購読情報にあるpublicationのドキュメントを所有者ごとに取得する
+    m_authorizedGetPaths.clear();
+    const QString uuid = AccountManager::getInstance()->updateAccount(
+            QString(), m_service + "/repo/viewer", "id", "pass", "did:plc:standardsite_viewer",
+            "viewer.example.com", "email", "accessJwt", "refreshJwt", true);
+
+    SubscriptionDocumentListModel model;
+    model.setAccount(uuid);
+    model.setPlcDirectory(m_service + "/plc");
+
+    QSignalSpy spy(&model, SIGNAL(runningChanged()));
+    QSignalSpy spy_error(&model, SIGNAL(errorOccurred(const QString &, const QString &)));
+    QVERIFY(model.getLatest());
+    QTRY_VERIFY(!model.running());
+    QCOMPARE(spy.count(), 2);
+    // 所有者を解決できないpublicationや不正な購読情報は飛ばす(エラーにしない)
+    QCOMPARE(spy_error.count(), 0);
+
+    // 購読しているpublicationの公開済みのドキュメントだけ
+    // (所有者のリポジトリにあっても別のpublicationを名乗るものは含めない)
+    QCOMPARE(model.rowCount(), 2);
+    // (他の所有者のドキュメントのURIや別のコレクションのURIを返すレコードも含めない)
+    QCOMPARE(model.item(0, StandardDocumentListModel::UriRole).toString(), DOC_URI("3mbdoc000003"));
+    QCOMPARE(model.item(0, StandardDocumentListModel::DidRole).toString(),
+             "did:plc:standardsite_author");
+    QCOMPARE(model.item(0, StandardDocumentListModel::TitleRole).toString(), "Updated document");
+    QCOMPARE(model.item(1, StandardDocumentListModel::UriRole).toString(),
+             "at://did:plc:standardsite_other/site.standard.document/3mbodoc00001");
+    QCOMPARE(model.item(1, StandardDocumentListModel::DidRole).toString(),
+             "did:plc:standardsite_other");
+
+    // 自動更新は表示中の一覧を消さず、続きの取得位置も変えない
+    // (新しいドキュメントがなくても続きのページを取得しにいかない)
+    const auto refresh = [&]() {
+        m_getRequests.clear();
+        spy.clear();
+        model.setLoadingInterval(100);
+        model.setAutoLoading(true);
+        QTRY_VERIFY(spy.count() >= 1);
+        model.setAutoLoading(false);
+        QTRY_VERIFY(!model.running());
+        QVERIFY(!m_getRequests.isEmpty());
+        for (const auto &request : qAsConst(m_getRequests)) {
+            QVERIFY2(!request.contains("cursor="), qPrintable(request));
+        }
+    };
+    refresh();
+    if (QTest::currentTestFailed())
+        return;
+    QCOMPARE(model.loadingInterval(), 100);
+    QCOMPARE(model.rowCount(), 2);
+    QCOMPARE(spy_error.count(), 0);
+
+    // 続きは続きのある所有者だけ取得する(続きのページには購読中のpublicationのものがない)
+    m_getRequests.clear();
+    spy.clear();
+    QVERIFY(model.getNext());
+    QTRY_VERIFY(!model.running());
+    QCOMPARE(spy.count(), 2);
+    QCOMPARE(model.rowCount(), 2);
+    QCOMPARE(m_getRequests.filter("/repo/author/xrpc/com.atproto.repo.listRecords").size(), 1);
+    QVERIFY(m_getRequests.filter("/repo/author/xrpc/com.atproto.repo.listRecords")
+                    .first()
+                    .contains("cursor=3mbdoc000002"));
+    QCOMPARE(m_getRequests.filter("/repo/other/").size(), 0);
+    QVERIFY(!model.getNext());
+
+    // 最後まで読み込んだ後に自動更新しても、読み込み済みのページを取得し直さない
+    refresh();
+    if (QTest::currentTestFailed())
+        return;
+    QCOMPARE(model.rowCount(), 2);
+    QVERIFY(!model.getNext());
+
+    // 他のアカウントのPDSに認証情報を送らない
+    QCOMPARE(m_authorizedGetPaths, QStringList());
+
+    AccountManager::getInstance()->removeAccount(uuid);
+}
+
+void standardsite_test::test_SubscriptionDocumentListModel_recovery()
+{
+    // 取得に失敗した所有者は、次の自動更新で取得し直せる
+    const QString uuid = AccountManager::getInstance()->updateAccount(
+            QString(), m_service + "/repo/viewer", "id", "pass", "did:plc:standardsite_viewer",
+            "viewer.example.com", "email", "accessJwt", "refreshJwt", true);
+
+    const auto refresh = [&](SubscriptionDocumentListModel &model) {
+        m_getRequests.clear();
+        QSignalSpy spy(&model, SIGNAL(runningChanged()));
+        model.setLoadingInterval(100);
+        model.setAutoLoading(true);
+        QTRY_VERIFY(spy.count() >= 1);
+        model.setAutoLoading(false);
+        QTRY_VERIFY(!model.running());
+    };
+
+    {
+        // 初回にPDSを解決できなかった所有者も、復旧後は続きを取得できる
+        SubscriptionDocumentListModel model;
+        model.setAccount(uuid);
+        model.setPlcDirectory(m_service + "/plc/none");
+        QVERIFY(model.getLatest());
+        QTRY_VERIFY(!model.running());
+        QCOMPARE(model.rowCount(), 0);
+        QVERIFY(!model.getNext());
+
+        model.setPlcDirectory(m_service + "/plc");
+        refresh(model);
+        if (QTest::currentTestFailed())
+            return;
+        QCOMPARE(model.rowCount(), 2);
+
+        m_getRequests.clear();
+        QVERIFY(model.getNext());
+        QTRY_VERIFY(!model.running());
+        QCOMPARE(m_getRequests.filter("/repo/author/xrpc/com.atproto.repo.listRecords").size(), 1);
+        QVERIFY(m_getRequests.filter("/repo/author/xrpc/com.atproto.repo.listRecords")
+                        .first()
+                        .contains("cursor=3mbdoc000002"));
+    }
+    {
+        // PDSを移行した所有者は、以前のPDSに取得できなくなったらDIDから解決し直す
+        SubscriptionDocumentListModel model;
+        model.setAccount(uuid);
+        model.setPlcDirectory(m_service + "/plc/moved");
+        m_getRequests.clear();
+        QVERIFY(model.getLatest());
+        QTRY_VERIFY(!model.running());
+        QCOMPARE(model.rowCount(), 0);
+        QCOMPARE(m_getRequests.filter("/repo/moved/xrpc/com.atproto.repo.listRecords").size(), 1);
+
+        model.setPlcDirectory(m_service + "/plc");
+        refresh(model);
+        if (QTest::currentTestFailed())
+            return;
+        QCOMPARE(m_getRequests.filter("/repo/moved/").size(), 0);
+        QCOMPARE(model.rowCount(), 2);
+        QCOMPARE(model.item(0, StandardDocumentListModel::UriRole).toString(),
+                 DOC_URI("3mbdoc000003"));
+    }
 
     AccountManager::getInstance()->removeAccount(uuid);
 }
