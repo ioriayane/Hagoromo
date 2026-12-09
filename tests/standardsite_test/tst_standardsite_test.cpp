@@ -251,7 +251,11 @@ void standardsite_test::test_SubscriptionDocumentListModel()
     // 購読しているpublicationの公開済みのドキュメントだけ
     // (所有者のリポジトリにあっても別のpublicationを名乗るものは含めない)
     QCOMPARE(model.rowCount(), 2);
+    // (他の所有者のドキュメントのURIや別のコレクションのURIを返すレコードも含めない)
     QCOMPARE(model.item(0, StandardDocumentListModel::UriRole).toString(), DOC_URI("3mbdoc000003"));
+    QCOMPARE(model.item(0, StandardDocumentListModel::DidRole).toString(),
+             "did:plc:standardsite_author");
+    QCOMPARE(model.item(0, StandardDocumentListModel::TitleRole).toString(), "Updated document");
     QCOMPARE(model.item(1, StandardDocumentListModel::UriRole).toString(),
              "at://did:plc:standardsite_other/site.standard.document/3mbodoc00001");
     QCOMPARE(model.item(1, StandardDocumentListModel::DidRole).toString(),

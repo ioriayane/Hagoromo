@@ -31,6 +31,10 @@ public:
     QString plcDirectory() const;
     void setPlcDirectory(const QString &newPlcDirectory);
 
+    // uriが指定したDIDのリポジトリのsite.standard.documentのレコードを指しているか
+    // (取得元のPDSが他の所有者のドキュメントを名乗るレコードを返しても取り込まないため)
+    static bool isDocumentUriOf(const QString &uri, const QString &did);
+
 signals:
     void errorOccurred(const QString &code, const QString &message);
 

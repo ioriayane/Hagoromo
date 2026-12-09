@@ -215,6 +215,9 @@ void SubscriptionDocumentSource::listDocuments(const QString &did, const QString
             for (const auto &r : list->recordsList()) {
                 if (!r.value.canConvert<SiteStandardDocument::Main>())
                     continue;
+                // 他の所有者のドキュメントを名乗るレコードで一覧を書き換えられないようにする
+                if (!isDocumentUriOf(r.uri, did))
+                    continue;
                 StandardDocumentItem item;
                 item.uri = r.uri;
                 item.cid = r.cid;

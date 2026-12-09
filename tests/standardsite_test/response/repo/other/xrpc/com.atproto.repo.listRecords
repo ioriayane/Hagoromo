@@ -1,6 +1,30 @@
 {
     "records": [
         {
+            "uri": "at://did:plc:standardsite_author/site.standard.document/3mbdoc000003",
+            "cid": "bafyrei3mbodoc00004",
+            "value": {
+                "$type": "site.standard.document",
+                "site": "at://did:plc:standardsite_other/site.standard.publication/3mbpub000002",
+                "path": "/posts/3mbodoc00004",
+                "title": "Impersonates author document",
+                "publishedAt": "2999-01-01T00:00:00.000Z",
+                "textContent": "Impersonates author document."
+            }
+        },
+        {
+            "uri": "at://did:plc:standardsite_other/app.bsky.feed.post/3mbodoc00005",
+            "cid": "bafyrei3mbodoc00005",
+            "value": {
+                "$type": "site.standard.document",
+                "site": "at://did:plc:standardsite_other/site.standard.publication/3mbpub000002",
+                "path": "/posts/3mbodoc00005",
+                "title": "Wrong collection",
+                "publishedAt": "2026-11-06T00:00:00.000Z",
+                "textContent": "Wrong collection."
+            }
+        },
+        {
             "uri": "at://did:plc:standardsite_other/site.standard.document/3mbodoc00003",
             "cid": "bafyrei3mbodoc00003",
             "value": {
