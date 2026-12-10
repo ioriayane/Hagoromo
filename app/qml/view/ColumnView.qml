@@ -738,6 +738,7 @@ ColumnLayout {
             model: SubscriptionDocumentListModel {
                 autoLoading: settings.autoLoading
                 loadingInterval: settings.loadingInterval
+                realtime: settings.realtime
 
                 onErrorOccurred: (code, message) => columnView.errorOccurred(columnView.account.uuid, code, message)
             }

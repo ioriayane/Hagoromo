@@ -5,6 +5,7 @@
 
 #include <QTimer>
 
+class DocumentStreamSource;
 class SubscriptionDocumentSource;
 
 // 購読しているStandard.siteのpublicationのドキュメントの一覧(カラム用)
@@ -14,6 +15,8 @@ class SubscriptionDocumentListModel : public StandardDocumentListModel
     Q_PROPERTY(bool autoLoading READ autoLoading WRITE setAutoLoading NOTIFY autoLoadingChanged)
     Q_PROPERTY(int loadingInterval READ loadingInterval WRITE setLoadingInterval NOTIFY
                        loadingIntervalChanged)
+    // Jetstreamで新しいドキュメントや更新、削除をリアルタイムに反映する
+    Q_PROPERTY(bool realtime READ realtime WRITE setRealtime NOTIFY realtimeChanged)
 public:
     explicit SubscriptionDocumentListModel(QObject *parent = nullptr);
 
@@ -21,14 +24,27 @@ public:
     void setAutoLoading(bool newAutoLoading);
     int loadingInterval() const;
     void setLoadingInterval(int newLoadingInterval);
+    bool realtime() const;
+    void setRealtime(bool newRealtime);
+
+#ifdef QT_DEBUG // HAGOROMO_UNIT_TEST
+    DocumentStreamSource *testStreamSource() const;
+#endif
 
 signals:
     void autoLoadingChanged();
     void loadingIntervalChanged();
+    void realtimeChanged();
 
 private:
+    void updateStreamTargets();
+
     SubscriptionDocumentSource *m_subscriptionSource;
+    DocumentStreamSource *m_streamSource;
     QTimer m_timer;
+    bool m_realtime;
+    // 購読情報から一度でも取得し終えたか(受信対象が決まったか)
+    bool m_ownersReady;
 };
 
 #endif // SUBSCRIPTIONDOCUMENTLISTMODEL_H

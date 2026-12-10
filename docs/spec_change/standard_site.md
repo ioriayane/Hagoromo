@@ -150,10 +150,10 @@ RSSリーダーのようなイメージです。
 
 ### プランBへの見通し
 
-- アイデア1は、Jetstreamの `wantedDids` で受信するDIDを絞り込めるため、負荷をかなり抑えられる見込み。
+- アイデア1は、Jetstreamの `dids` で受信するDIDを絞り込めるため、負荷をかなり抑えられる見込み。
   1. 購読レコードから publication の所有者DIDを集める。
   2. 所有者ごとに最新の数件だけを、同時実行数を制限して listRecords で取得する。
-  3. 以降は Jetstream（`collections=site.standard.document` と `wantedDids`）で補完する。
+  3. 以降は Jetstream（`network.bsky.jetstream.subscribeEvents` の `collections=site.standard.document` と `dids`）で補完する。
   4. 受け取ったドキュメントのうち、`site` が購読中の publication と一致するものだけを残す。
   - 既存の `FirehoseReceiver` はポスト用のselectorが前提のため、別の受信経路か拡張が必要。
 - アイデア2: Bluesky AppViewはStandard.siteを取り込み始めている（`subscriptionCount` など）。ただし、購読ベースでドキュメント一覧を返すエンドポイントは現時点のlexiconにはない。
@@ -191,3 +191,59 @@ RSSリーダーのようなイメージです。
   - `FeedComponentType::StandardDocuments`（11）を追加し、カラムの追加ダイアログの「Standard.site」グループから追加できる。
   - 一覧の表示は `StandardDocumentListView` を再利用し、ドキュメントを選ぶと全文表示ダイアログを開く。
   - カラムの設定では自動更新の有無と間隔を変更できる（画像のレイアウトは対象外）。
+
+### プランBの実装（作業分割6-2）
+
+Jetstreamで購読先のドキュメントの作成・更新・削除を受信し、カラムの一覧にリアルタイムで反映する。
+
+- 接続
+  - 既存の `FirehoseReceiver` は拡張せず、カラムごとに専用の接続を持つ。
+    - `FirehoseReceiver` は全体で1本の接続を共有するシングルトンで、購読するコレクションもポスト用に固定されているため。
+    - `ComAtprotoSyncSubscribeReposEx`（JetStreamモード）をそのまま使う。
+  - 接続先はリアルタイムフィードと同じ設定（`realtimeServiceEndpoint`、`FirehoseReceiver` の接続先）を使い、`network.bsky.jetstream.subscribeEvents` に以下の条件で接続する。
+    - `collections=site.standard.document`
+    - `kinds=commit`
+    - `dids`（購読中のpublicationの所有者DID）
+  - 所有者DIDが多くURLが長くなりすぎる場合（目安200件超）は `dids` を付けずに接続し、受信側で所有者DIDを絞り込む。
+    - `site.standard.document` は全体でも流量が少ないため。
+  - 受信量が少ないため、別スレッドにはせずメインスレッドで処理する。
+  - 接続の確立や受信の失敗はカラムのエラーとしては通知しない（定期の自動更新で補えるため）。
+- 受信位置
+  - 初回の接続では、listRecordsでの取得を開始した時刻（マイクロ秒）を `cursor` に指定し、取得から接続までの間のドキュメントを取りこぼさないようにする。
+  - 再接続では、最後に受信した `seq` を `cursor` に指定する。
+    - 指定した位置のイベントも再送されるため、uriで重複を除く。
+  - 切断されたときは間隔をあけて再接続する（5秒から倍々で最大5分）。
+  - 購読先のドキュメントは流量が少なく、受信がないこと自体は異常ではないため、定期的にpingを送り、応答がなければ接続し直す。
+  - 受信位置を指定した接続が確立しなかった場合は、受信位置が古すぎて拒否された可能性があるため、次は受信位置を指定せずに接続する（取りこぼしは定期の自動更新で補う）。
+  - 接続先を変更したときはseqを引き継げないため、受信位置を指定せずに接続し直す。
+- `DocumentStreamSource`（`lib/standardsite/`、新規）
+  - 一覧を取得する `AbstractDocumentSource` とは異なり受信データが届く形のため、別のクラスとする。
+  - `setTargets()` で所有者DIDごとの購読中のpublicationを受け取る。所有者DIDの集合が変わったときだけ接続し直す。
+  - 作成・更新イベントは `StandardDocumentItem` に変換し、次をすべて満たすものだけを通知する（`documentReceived`）。
+    - `site` が購読中のpublicationと一致する。
+    - uriが所有者DIDの `site.standard.document` を指している（`isDocumentUriOf`）。
+  - 更新で `site` が購読外のpublicationに変わったドキュメントは削除として扱う。
+  - 削除イベントはuriを通知する（`documentRemoved`）。
+- `SubscriptionDocumentSource`
+  - 購読情報から取得し直し終えるたびに通知する（`ownersUpdated`）。所有者DIDごとの購読中のpublicationとPDSは `streamTargets()` で取得する。
+    - PDSは受信したドキュメントの画像の取得に使うため、所有者のドキュメントを取得し終えてから通知する。
+- `SubscriptionDocumentListModel`
+  - `realtime` プロパティを追加し、上記のSourceをつなぐ。
+    - `ownersUpdated` を受けて `setTargets()` を呼ぶ。最初の通知で受信を開始する。
+    - 受信したドキュメントは既存の追加処理に流す（並び順どおりの挿入、公開前のドキュメントの除外、publicationの解決を共用する）。
+    - 削除は一覧から除く（基底クラスに `removeItem(uri)` を切り出す）。
+  - 定期の自動更新（6-1）は残し、以下を補う。
+    - 購読の追加・解除による所有者の変化
+    - 切断中に取りこぼしたドキュメント
+    - 公開日時を迎えた予約投稿
+  - 自分の購読情報（`site.standard.graph.subscription`）の変化はリアルタイムでは受信せず、定期の自動更新で反映する。
+- UI
+  - カラムの設定に「リアルタイム更新」を追加する。外部のJetstreamに常時接続するため、既定は無効とする。
+  - 文言は `update_translations` で更新する。
+- テスト（`tests/standardsite_test/`）
+  - ネットワークには接続せず、`QT_DEBUG` 時のみの入口から受信データを直接投入して確認する。
+  - 購読中のpublicationの作成イベントで一覧に追加される。購読外のpublicationや他の所有者のuriのレコードは無視される。
+  - 更新イベントで置き換わって並び直される。公開日時が未来に変わったドキュメントは一覧から除かれる。
+  - 削除イベントで一覧から除かれる。
+  - 接続URLの組み立て（`dids` の列挙、`cursor`、所有者DIDが多い場合に `dids` を付けないこと）。
+  - 所有者DIDの集合が変わったときだけ接続し直す。

@@ -360,6 +360,8 @@ add_library(HagoromoLib STATIC
     standardsite/abstractdocumentsource.h
     standardsite/authordocumentsource.cpp
     standardsite/authordocumentsource.h
+    standardsite/documentstreamsource.cpp
+    standardsite/documentstreamsource.h
     standardsite/publicationresolver.cpp
     standardsite/publicationresolver.h
     standardsite/singledocumentsource.cpp

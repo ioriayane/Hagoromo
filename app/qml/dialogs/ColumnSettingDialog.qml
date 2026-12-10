@@ -21,6 +21,7 @@ Dialog {
 
     property alias autoLoadingCheckbox: autoLoadingCheckbox
     property alias autoLoadingIntervalCombo: autoLoadingIntervalCombo
+    property alias realtimeCheckBox: realtimeCheckBox
     property alias columnWidthSlider: columnWidthSlider
     property alias imageLayoutCombobox: imageLayoutCombobox
     property alias visibleLikeCheckBox: visibleLikeCheckBox
@@ -136,6 +137,7 @@ Dialog {
                 when: columnSettingDialog.componentType === 11
                 PropertyChanges { target: autoLoadingCheckbox; visible: true }
                 PropertyChanges { target: autoLoadingIntervalLayout; visible: true }
+                PropertyChanges { target: realtimeCheckBox; visible: true }
                 PropertyChanges { target: imageLayoutLabel; visible: false }
                 PropertyChanges { target: imageLayoutCombobox; visible: false }
             }
@@ -173,6 +175,14 @@ Dialog {
                             ListElement { value: 1200000; text: qsTr("20 min.") }
                         }
                     }
+                }
+                CheckBox {
+                    id: realtimeCheckBox
+                    topPadding: 10
+                    bottomPadding: 10
+                    visible: false
+                    font.pointSize: AdjustedValues.f10
+                    text: qsTr("Realtime update")
                 }
 
 

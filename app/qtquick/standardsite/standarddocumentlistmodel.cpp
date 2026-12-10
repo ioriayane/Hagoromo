@@ -273,17 +273,22 @@ int StandardDocumentListModel::appendItems(const QList<StandardDocumentItem> &it
             appended.append(item);
         } else {
             // 公開日時が未来に変更された場合などは一覧から除く
-            const int row = findRow(item.uri);
-            if (row >= 0) {
-                beginRemoveRows(QModelIndex(), row, row);
-                m_sortDateTime.remove(item.uri);
-                m_documentList.removeAt(row);
-                endRemoveRows();
-            }
+            removeItem(item.uri);
         }
     }
     resolvePublications(appended);
     return appended.count();
+}
+
+void StandardDocumentListModel::removeItem(const QString &uri)
+{
+    const int row = findRow(uri);
+    if (row < 0)
+        return;
+    beginRemoveRows(QModelIndex(), row, row);
+    m_sortDateTime.remove(uri);
+    m_documentList.removeAt(row);
+    endRemoveRows();
 }
 
 void StandardDocumentListModel::clear()

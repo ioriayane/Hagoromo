@@ -5,6 +5,7 @@
 #include "unittest_common.h"
 #include "account/accountmanager.h"
 #include "atprotocol/lexicons_func_unknown.h"
+#include "standardsite/documentstreamsource.h"
 #include "standardsite/publicationresolver.h"
 #include "standardsite/standarddocumentlistmodel.h"
 #include "standardsite/standarddocumentmodel.h"
@@ -39,6 +40,9 @@ private slots:
     void test_SubscriptionDocumentListModel_recovery();
     void test_PublicationResolver();
     void test_PublicationResolver_serviceEndpoint();
+    void test_DocumentStreamSource_url();
+    void test_DocumentStreamSource_targets();
+    void test_SubscriptionDocumentListModel_realtime();
 
 private:
     WebServer m_mockServer;
@@ -51,6 +55,12 @@ private:
 
     void verifyDocuments(const QString &uuid, const QString &target_service);
     QString blobUrl(const QString &repo, const QString &did, const QString &cid) const;
+    // JetstreamでStandard.siteのドキュメントを受信したときのデータ
+    QByteArray
+    makeDocumentEvent(const QString &did, const QString &rkey, const QString &operation,
+                      const QString &site, const QString &title, const QString &published_at,
+                      qint64 seq,
+                      const QString &collection = QStringLiteral("site.standard.document")) const;
 };
 
 standardsite_test::standardsite_test()
@@ -683,6 +693,221 @@ QString standardsite_test::blobUrl(const QString &repo, const QString &did,
                                    const QString &cid) const
 {
     return QString("%1/xrpc/com.atproto.sync.getBlob?did=%2&cid=%3").arg(repo, did, cid);
+}
+
+void standardsite_test::test_DocumentStreamSource_url()
+{
+    const QStringList dids = QStringList() << "did:plc:b"
+                                           << "did:plc:a";
+    QUrl url = DocumentStreamSource::makeUrl("wss://jetstream.example.com/", dids, 0);
+    QCOMPARE(url.toString(QUrl::FullyDecoded),
+             "wss://jetstream.example.com/xrpc/network.bsky.jetstream.subscribeEvents"
+             "?collections=site.standard.document&kinds=commit&dids=did:plc:a&dids=did:plc:b");
+
+    // 受信位置の指定
+    url = DocumentStreamSource::makeUrl("wss://jetstream.example.com", dids, 1765000000000000);
+    QCOMPARE(QUrlQuery(url).queryItemValue("cursor"), "1765000000000000");
+
+    // DIDが多すぎるときはdidsを付けない(受信側で絞り込む)
+    QStringList many_dids;
+    for (int i = 0; i <= DocumentStreamSource::MAX_URL_DIDS; i++) {
+        many_dids.append(QString("did:plc:owner%1").arg(i));
+    }
+    url = DocumentStreamSource::makeUrl("wss://jetstream.example.com", many_dids, 0);
+    QVERIFY(!QUrlQuery(url).hasQueryItem("dids"));
+    QCOMPARE(QUrlQuery(url).queryItemValue("collections"), "site.standard.document");
+    many_dids.removeLast();
+    url = DocumentStreamSource::makeUrl("wss://jetstream.example.com", many_dids, 0);
+    QCOMPARE(QUrlQuery(url).allQueryItemValues("dids").length(),
+             DocumentStreamSource::MAX_URL_DIDS);
+}
+
+void standardsite_test::test_DocumentStreamSource_targets()
+{
+    DocumentStreamSource source;
+    source.forUnittest = true;
+    source.setServiceEndpoint("wss://jetstream.example.com");
+
+    QHash<QString, DocumentStreamSource::Target> targets;
+    DocumentStreamSource::Target target;
+    target.publications.insert(PUB1_URI);
+    targets.insert(AUTHOR_DID, target);
+
+    // 開始するまでは接続しない
+    source.setTargets(targets);
+    QCOMPARE(source.testConnectCount(), 0);
+    source.start(1765000000000000);
+    QCOMPARE(source.testConnectCount(), 1);
+    QCOMPARE(QUrlQuery(source.testLastUrl()).queryItemValue("cursor"), "1765000000000000");
+
+    // 所有者が同じならpublicationが変わっても接続し直さない
+    targets[AUTHOR_DID].publications.insert(PUB1_URI + "x");
+    source.setTargets(targets);
+    QCOMPARE(source.testConnectCount(), 1);
+
+    // 受信した位置から続きを受信する
+    source.testReceived(makeDocumentEvent(AUTHOR_DID, "3mbrt0000001", "create", PUB1_URI,
+                                          "Realtime", "2026-12-01T00:00:00.000Z", 12345));
+
+    // 所有者が変わったら接続し直す
+    targets.insert("did:plc:standardsite_other", target);
+    source.setTargets(targets);
+    QCOMPARE(source.testConnectCount(), 2);
+    QCOMPARE(QUrlQuery(source.testLastUrl()).allQueryItemValues("dids"),
+             QStringList() << AUTHOR_DID << "did:plc:standardsite_other");
+    QCOMPARE(QUrlQuery(source.testLastUrl()).queryItemValue("cursor"), "12345");
+
+    // 接続先が変わったら接続した時点から受信する
+    source.setServiceEndpoint("wss://jetstream2.example.com");
+    QCOMPARE(source.testConnectCount(), 3);
+    QCOMPARE(source.testLastUrl().host(), "jetstream2.example.com");
+    QVERIFY(!QUrlQuery(source.testLastUrl()).hasQueryItem("cursor"));
+
+    // 停止中は接続しない
+    source.stop();
+    targets.remove(AUTHOR_DID);
+    source.setTargets(targets);
+    QCOMPARE(source.testConnectCount(), 3);
+}
+
+void standardsite_test::test_SubscriptionDocumentListModel_realtime()
+{
+    const QString uuid = AccountManager::getInstance()->updateAccount(
+            QString(), m_service + "/repo/viewer", "id", "pass", "did:plc:standardsite_viewer",
+            "viewer.example.com", "email", "accessJwt", "refreshJwt", true);
+
+    SubscriptionDocumentListModel model;
+    model.setAccount(uuid);
+    model.setPlcDirectory(m_service + "/plc");
+    DocumentStreamSource *stream = model.testStreamSource();
+    stream->forUnittest = true;
+    stream->setServiceEndpoint("wss://jetstream.example.com");
+
+    // 購読情報から取得し終えるまでは接続しない
+    model.setRealtime(true);
+    QCOMPARE(stream->testConnectCount(), 0);
+
+    const qint64 started_us = QDateTime::currentMSecsSinceEpoch() * 1000;
+    QVERIFY(model.getLatest());
+    QTRY_VERIFY(!model.running());
+    QCOMPARE(model.rowCount(), 2);
+
+    // 購読しているpublicationの所有者だけを受信し、一覧を取得し始めた時刻から受信する
+    QCOMPARE(stream->testConnectCount(), 1);
+    const QUrlQuery query(stream->testLastUrl());
+    QCOMPARE(query.queryItemValue("collections"), "site.standard.document");
+    QCOMPARE(query.queryItemValue("kinds"), "commit");
+    const QStringList dids = query.allQueryItemValues("dids");
+    QVERIFY(dids.contains(AUTHOR_DID));
+    QVERIFY(dids.contains("did:plc:standardsite_other"));
+    QVERIFY(!dids.contains("did:plc:standardsite_viewer"));
+    QVERIFY(query.queryItemValue("cursor").toLongLong() >= started_us);
+
+    const QString new_uri = DOC_URI("3mbrt0000001");
+
+    // 作成されたドキュメントを並び順どおりに追加する
+    stream->testReceived(makeDocumentEvent(AUTHOR_DID, "3mbrt0000001", "create", PUB1_URI,
+                                           "Realtime post", "2026-12-01T00:00:00.000Z", 101));
+    QCOMPARE(model.rowCount(), 3);
+    QCOMPARE(model.item(0, StandardDocumentListModel::UriRole).toString(), new_uri);
+    QCOMPARE(model.item(0, StandardDocumentListModel::TitleRole).toString(), "Realtime post");
+    QCOMPARE(model.item(1, StandardDocumentListModel::UriRole).toString(), DOC_URI("3mbdoc000003"));
+
+    // 購読していないpublication、他の所有者のpublicationを名乗るもの、
+    // 購読していない所有者、ドキュメント以外のコレクションは無視する
+    stream->testReceived(makeDocumentEvent(AUTHOR_DID, "3mbrt0000002", "create",
+                                           "at://did:plc:standardsite_author/"
+                                           "site.standard.publication/3mbpub000099",
+                                           "Not subscribed", "2026-12-01T00:00:00.000Z", 102));
+    stream->testReceived(makeDocumentEvent("did:plc:standardsite_other", "3mbrt0000003", "create",
+                                           PUB1_URI, "Claims author publication",
+                                           "2026-12-01T00:00:00.000Z", 103));
+    stream->testReceived(makeDocumentEvent("did:plc:standardsite_unknown", "3mbrt0000004", "create",
+                                           PUB1_URI, "Unknown owner", "2026-12-01T00:00:00.000Z",
+                                           104));
+    stream->testReceived(makeDocumentEvent(AUTHOR_DID, "3mbrt0000005", "create", PUB1_URI,
+                                           "Other collection", "2026-12-01T00:00:00.000Z", 105,
+                                           "site.standard.publication"));
+    QCOMPARE(model.rowCount(), 3);
+
+    // 更新されたドキュメントを置き換える
+    stream->testReceived(makeDocumentEvent(AUTHOR_DID, "3mbrt0000001", "update", PUB1_URI,
+                                           "Realtime post (edited)", "2026-12-01T00:00:00.000Z",
+                                           106));
+    QCOMPARE(model.rowCount(), 3);
+    QCOMPARE(model.item(0, StandardDocumentListModel::TitleRole).toString(),
+             "Realtime post (edited)");
+
+    // 公開日時が未来に変わったものは一覧から除く
+    stream->testReceived(makeDocumentEvent(AUTHOR_DID, "3mbrt0000001", "update", PUB1_URI,
+                                           "Realtime post (scheduled)", "2999-01-01T00:00:00.000Z",
+                                           107));
+    QCOMPARE(model.rowCount(), 2);
+
+    // 削除されたドキュメントを一覧から除く
+    stream->testReceived(makeDocumentEvent(AUTHOR_DID, "3mbrt0000001", "create", PUB1_URI,
+                                           "Realtime post", "2026-12-01T00:00:00.000Z", 108));
+    QCOMPARE(model.rowCount(), 3);
+    stream->testReceived(makeDocumentEvent(AUTHOR_DID, "3mbrt0000001", "delete", QString(),
+                                           QString(), QString(), 109));
+    QCOMPARE(model.rowCount(), 2);
+    QCOMPARE(model.item(0, StandardDocumentListModel::UriRole).toString(), DOC_URI("3mbdoc000003"));
+
+    // 購読していないpublicationへ変更されたものは一覧から除く
+    stream->testReceived(makeDocumentEvent(AUTHOR_DID, "3mbdoc000003", "update",
+                                           "at://did:plc:standardsite_author/"
+                                           "site.standard.publication/3mbpub000099",
+                                           "Moved", "2026-12-01T00:00:00.000Z", 110));
+    QCOMPARE(model.rowCount(), 1);
+
+    // 所有者が変わらなければ自動更新で接続し直さない
+    QSignalSpy spy(&model, SIGNAL(runningChanged()));
+    model.setLoadingInterval(100);
+    model.setAutoLoading(true);
+    QTRY_VERIFY(spy.count() >= 2);
+    model.setAutoLoading(false);
+    QTRY_VERIFY(!model.running());
+    QCOMPARE(stream->testConnectCount(), 1);
+
+    // 止めたら受信しない
+    model.setRealtime(false);
+    QVERIFY(!stream->running());
+    QCOMPARE(model.rowCount(), 2);
+    stream->testReceived(makeDocumentEvent(AUTHOR_DID, "3mbrt0000006", "create", PUB1_URI,
+                                           "After stop", "2026-12-01T00:00:00.000Z", 111));
+    QCOMPARE(model.rowCount(), 2);
+
+    AccountManager::getInstance()->removeAccount(uuid);
+}
+
+QByteArray standardsite_test::makeDocumentEvent(const QString &did, const QString &rkey,
+                                                const QString &operation, const QString &site,
+                                                const QString &title, const QString &published_at,
+                                                qint64 seq, const QString &collection) const
+{
+    QJsonObject payload;
+    payload.insert("$type", "network.bsky.jetstream.subscribeEvents#commit");
+    payload.insert("did", did);
+    payload.insert("seq", seq);
+    payload.insert("time", "2026-12-01T00:00:00.000Z");
+    payload.insert("operation", operation);
+    payload.insert("collection", collection);
+    payload.insert("rkey", rkey);
+    payload.insert("rev", "3msx2efqjtc27");
+    if (operation != "delete") {
+        QJsonObject record;
+        record.insert("$type", collection);
+        record.insert("site", site);
+        record.insert("path", "/posts/" + rkey);
+        record.insert("title", title);
+        record.insert("publishedAt", published_at);
+        payload.insert("cid", "bafyrei" + rkey);
+        payload.insert("record", record);
+    }
+    QJsonObject json;
+    json.insert("$type", "message");
+    json.insert("payload", payload);
+    return QJsonDocument(json).toJson(QJsonDocument::Compact);
 }
 
 QTEST_MAIN(standardsite_test)
