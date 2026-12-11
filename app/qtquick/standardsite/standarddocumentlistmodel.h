@@ -100,6 +100,9 @@ protected:
     int appendItems(const QList<StandardDocumentItem> &items);
     // 一覧から取り除く(見つからなければ何もしない)
     void removeItem(const QString &uri);
+    // 取得したドキュメントを一覧に反映する前に取捨する(既定ではすべて反映する)
+    virtual QList<StandardDocumentItem>
+    filterFetchedItems(const QList<StandardDocumentItem> &items);
 
 private:
     void receiveItems(bool success, const QList<StandardDocumentItem> &items, int remaining_pages);

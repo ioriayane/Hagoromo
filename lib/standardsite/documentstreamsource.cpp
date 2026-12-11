@@ -75,12 +75,43 @@ DocumentStreamSource::DocumentStreamSource(QObject *parent)
             });
 }
 
-void DocumentStreamSource::setTargets(const QHash<QString, Target> &targets)
+void DocumentStreamSource::setTargets(const QHash<QString, Target> &targets, qint64 replay_since_us)
 {
-    const QSet<QString> current_dids(m_targets.keyBegin(), m_targets.keyEnd());
-    const QSet<QString> new_dids(targets.keyBegin(), targets.keyEnd());
-    m_targets = targets;
-    if (m_running && current_dids != new_dids) {
+    bool added = false;
+    bool removed = false;
+    QHash<QString, Target> new_targets = targets;
+    for (auto it = new_targets.begin(); it != new_targets.end(); ++it) {
+        if (!m_targets.contains(it.key())) {
+            added = true;
+            continue;
+        }
+        const Target &current = m_targets[it.key()];
+        if (!current.publications.contains(it.value().publications)) {
+            added = true;
+        }
+        if (it.value().serviceEndpoint.isEmpty()) {
+            // 一時的に取得できなかったときは解決済みのPDSを使い続ける
+            // (空のままだと画像を取得できない)
+            it.value().serviceEndpoint = current.serviceEndpoint;
+        }
+    }
+    for (auto it = m_targets.cbegin(); it != m_targets.cend(); ++it) {
+        if (!new_targets.contains(it.key())) {
+            removed = true;
+            break;
+        }
+    }
+    m_targets = new_targets;
+    if (!m_running)
+        return;
+    if (added) {
+        // 以前の受信対象に絞った受信位置では、追加した対象の変更を飛ばしている可能性がある
+        if (replay_since_us > 0) {
+            m_lastSeq = 0;
+            m_sinceUs = replay_since_us;
+        }
+        reconnect();
+    } else if (removed) {
         reconnect();
     }
 }

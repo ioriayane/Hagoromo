@@ -31,8 +31,10 @@ public:
     explicit DocumentStreamSource(QObject *parent = nullptr);
 
     // 受信対象(所有者DIDごとの購読しているpublication)
-    // 所有者DIDの集合が変わったときだけ接続し直す
-    void setTargets(const QHash<QString, Target> &targets);
+    // 受信対象が増えたとき(所有者やpublicationの追加)は、追加した対象の取得中の変更を
+    // 取りこぼさないようにreplay_since_us(unix時間のマイクロ秒)から受信し直す
+    // 所有者が減っただけのときは続きから受信し直し、publicationが減っただけのときは接続し直さない
+    void setTargets(const QHash<QString, Target> &targets, qint64 replay_since_us = 0);
     QHash<QString, Target> targets() const;
 
     // 受信を開始する

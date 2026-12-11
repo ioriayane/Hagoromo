@@ -740,26 +740,52 @@ void standardsite_test::test_DocumentStreamSource_targets()
     QCOMPARE(source.testConnectCount(), 1);
     QCOMPARE(QUrlQuery(source.testLastUrl()).queryItemValue("cursor"), "1765000000000000");
 
-    // 所有者が同じならpublicationが変わっても接続し直さない
-    targets[AUTHOR_DID].publications.insert(PUB1_URI + "x");
-    source.setTargets(targets);
-    QCOMPARE(source.testConnectCount(), 1);
-
     // 受信した位置から続きを受信する
     source.testReceived(makeDocumentEvent(AUTHOR_DID, "3mbrt0000001", "create", PUB1_URI,
                                           "Realtime", "2026-12-01T00:00:00.000Z", 12345));
 
-    // 所有者が変わったら接続し直す
-    targets.insert("did:plc:standardsite_other", target);
-    source.setTargets(targets);
+    // publicationが減っただけなら接続し直さない
+    targets[AUTHOR_DID].publications.clear();
+    source.setTargets(targets, 1765000100000000);
+    QCOMPARE(source.testConnectCount(), 1);
+
+    // publicationが増えたら、増えた分の取得中の変更を取りこぼさないように指定した時刻から受信し直す
+    targets[AUTHOR_DID].publications.insert(PUB1_URI);
+    source.setTargets(targets, 1765000200000000);
     QCOMPARE(source.testConnectCount(), 2);
+    QCOMPARE(QUrlQuery(source.testLastUrl()).queryItemValue("cursor"), "1765000200000000");
+
+    // 所有者が増えたときも同じ
+    source.testReceived(makeDocumentEvent(AUTHOR_DID, "3mbrt0000001", "update", PUB1_URI,
+                                          "Realtime", "2026-12-01T00:00:00.000Z", 12346));
+    targets.insert("did:plc:standardsite_other", target);
+    source.setTargets(targets, 1765000300000000);
+    QCOMPARE(source.testConnectCount(), 3);
     QCOMPARE(QUrlQuery(source.testLastUrl()).allQueryItemValues("dids"),
              QStringList() << AUTHOR_DID << "did:plc:standardsite_other");
-    QCOMPARE(QUrlQuery(source.testLastUrl()).queryItemValue("cursor"), "12345");
+    QCOMPARE(QUrlQuery(source.testLastUrl()).queryItemValue("cursor"), "1765000300000000");
+
+    // 所有者が減っただけなら受信した位置から続きを受信する
+    source.testReceived(makeDocumentEvent(AUTHOR_DID, "3mbrt0000001", "update", PUB1_URI,
+                                          "Realtime", "2026-12-01T00:00:00.000Z", 12347));
+    targets.remove("did:plc:standardsite_other");
+    source.setTargets(targets, 1765000400000000);
+    QCOMPARE(source.testConnectCount(), 4);
+    QCOMPARE(QUrlQuery(source.testLastUrl()).allQueryItemValues("dids"),
+             QStringList() << AUTHOR_DID);
+    QCOMPARE(QUrlQuery(source.testLastUrl()).queryItemValue("cursor"), "12347");
+
+    // PDSを一時的に取得できなかったときは解決済みのPDSを使い続ける
+    targets[AUTHOR_DID].serviceEndpoint = "https://pds.example.com";
+    source.setTargets(targets);
+    targets[AUTHOR_DID].serviceEndpoint.clear();
+    source.setTargets(targets);
+    QCOMPARE(source.targets().value(AUTHOR_DID).serviceEndpoint, "https://pds.example.com");
+    QCOMPARE(source.testConnectCount(), 4);
 
     // 接続先が変わったら接続した時点から受信する
     source.setServiceEndpoint("wss://jetstream2.example.com");
-    QCOMPARE(source.testConnectCount(), 3);
+    QCOMPARE(source.testConnectCount(), 5);
     QCOMPARE(source.testLastUrl().host(), "jetstream2.example.com");
     QVERIFY(!QUrlQuery(source.testLastUrl()).hasQueryItem("cursor"));
 
@@ -767,7 +793,7 @@ void standardsite_test::test_DocumentStreamSource_targets()
     source.stop();
     targets.remove(AUTHOR_DID);
     source.setTargets(targets);
-    QCOMPARE(source.testConnectCount(), 3);
+    QCOMPARE(source.testConnectCount(), 5);
 }
 
 void standardsite_test::test_SubscriptionDocumentListModel_realtime()
@@ -868,6 +894,60 @@ void standardsite_test::test_SubscriptionDocumentListModel_realtime()
     model.setAutoLoading(false);
     QTRY_VERIFY(!model.running());
     QCOMPARE(stream->testConnectCount(), 1);
+
+    // 取得中に受信した変更を、それより古い可能性のある取得結果で上書きしない
+    // (削除したものを戻したり、編集を戻したりしない)
+    QVERIFY(model.getLatest());
+    QVERIFY(model.running());
+    stream->testReceived(makeDocumentEvent(AUTHOR_DID, "3mbdoc000003", "delete", QString(),
+                                           QString(), QString(), 112));
+    stream->testReceived(makeDocumentEvent("did:plc:standardsite_other", "3mbodoc00001", "update",
+                                           PUB2_URI, "Edited while fetching",
+                                           "2026-11-05T00:00:00.000Z", 113));
+    QTRY_VERIFY(!model.running());
+    QCOMPARE(model.rowCount(), 1);
+    QCOMPARE(model.item(0, StandardDocumentListModel::TitleRole).toString(),
+             "Edited while fetching");
+    // 取得し終えたあとは取得結果を反映する
+    QVERIFY(model.getLatest());
+    QTRY_VERIFY(!model.running());
+    QCOMPARE(model.rowCount(), 2);
+
+    // PDSを解決できていない所有者のドキュメントの画像は自分のPDSへ問い合わせない
+    // (解決できている所有者はそのPDSから取得する)
+    const auto add_cover = [](const QByteArray &message) {
+        QJsonObject json = QJsonDocument::fromJson(message).object();
+        QJsonObject payload = json.value("payload").toObject();
+        QJsonObject record = payload.value("record").toObject();
+        QJsonObject ref;
+        ref.insert("$link", "bafkreicover");
+        QJsonObject blob;
+        blob.insert("$type", "blob");
+        blob.insert("ref", ref);
+        blob.insert("mimeType", "image/png");
+        blob.insert("size", 1);
+        record.insert("coverImage", blob);
+        payload.insert("record", record);
+        json.insert("payload", payload);
+        return QJsonDocument(json).toJson(QJsonDocument::Compact);
+    };
+    stream->testReceived(add_cover(
+            makeDocumentEvent("did:plc:standardsite_notfound", "3mbrt0000007", "create", PUBN_URI,
+                              "Unresolved owner", "2026-12-02T00:00:00.000Z", 114)));
+    stream->testReceived(
+            add_cover(makeDocumentEvent(AUTHOR_DID, "3mbrt0000008", "create", PUB1_URI,
+                                        "Resolved owner", "2026-12-01T00:00:00.000Z", 115)));
+    QCOMPARE(model.rowCount(), 4);
+    QCOMPARE(model.item(0, StandardDocumentListModel::TitleRole).toString(), "Unresolved owner");
+    QCOMPARE(model.item(0, StandardDocumentListModel::CoverImageRole).toString(), QString());
+    QCOMPARE(model.item(1, StandardDocumentListModel::TitleRole).toString(), "Resolved owner");
+    QCOMPARE(model.item(1, StandardDocumentListModel::CoverImageRole).toString(),
+             blobUrl(m_service + "/repo/author", AUTHOR_DID, "bafkreicover"));
+    stream->testReceived(makeDocumentEvent("did:plc:standardsite_notfound", "3mbrt0000007",
+                                           "delete", QString(), QString(), QString(), 116));
+    stream->testReceived(makeDocumentEvent(AUTHOR_DID, "3mbrt0000008", "delete", QString(),
+                                           QString(), QString(), 117));
+    QCOMPARE(model.rowCount(), 2);
 
     // 止めたら受信しない
     model.setRealtime(false);

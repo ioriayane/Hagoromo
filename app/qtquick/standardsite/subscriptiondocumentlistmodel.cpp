@@ -26,11 +26,23 @@ SubscriptionDocumentListModel::SubscriptionDocumentListModel(QObject *parent)
     });
     connect(m_streamSource, &DocumentStreamSource::documentReceived, this,
             [=](const StandardDocumentItem &item) {
+                if (running()) {
+                    m_streamChangedUris.insert(item.uri);
+                }
                 // 並び順、公開前のドキュメントの除外、publicationの解決は取得したときと同じ
                 appendItems(QList<StandardDocumentItem>() << item);
             });
-    connect(m_streamSource, &DocumentStreamSource::documentRemoved, this,
-            [=](const QString &uri) { removeItem(uri); });
+    connect(m_streamSource, &DocumentStreamSource::documentRemoved, this, [=](const QString &uri) {
+        if (running()) {
+            m_streamChangedUris.insert(uri);
+        }
+        removeItem(uri);
+    });
+    connect(this, &StandardDocumentListModel::runningChanged, this, [=]() {
+        if (!running()) {
+            m_streamChangedUris.clear();
+        }
+    });
 
     // 接続先はリアルタイムフィードと同じ設定を使う
     FirehoseReceiver *receiver = FirehoseReceiver::getInstance();
@@ -87,6 +99,22 @@ void SubscriptionDocumentListModel::setRealtime(bool newRealtime)
     emit realtimeChanged();
 }
 
+QList<StandardDocumentItem>
+SubscriptionDocumentListModel::filterFetchedItems(const QList<StandardDocumentItem> &items)
+{
+    if (m_streamChangedUris.isEmpty())
+        return items;
+    // 取得中に受信した変更の方が新しいので、取得結果で上書きしたり削除したものを戻したりしない
+    // (受信が取得結果より古いときは、取得結果と同じかそれ以降の変更も順に受信している)
+    QList<StandardDocumentItem> filtered;
+    for (const auto &item : items) {
+        if (!m_streamChangedUris.contains(item.uri)) {
+            filtered.append(item);
+        }
+    }
+    return filtered;
+}
+
 #ifdef QT_DEBUG // HAGOROMO_UNIT_TEST
 DocumentStreamSource *SubscriptionDocumentListModel::testStreamSource() const
 {
@@ -99,7 +127,8 @@ void SubscriptionDocumentListModel::updateStreamTargets()
     // 受信対象は購読情報から取得し終えるまで決まらない
     if (!m_ownersReady)
         return;
-    m_streamSource->setTargets(m_subscriptionSource->streamTargets());
+    m_streamSource->setTargets(m_subscriptionSource->streamTargets(),
+                               m_subscriptionSource->fetchStartedUs());
     if (m_realtime && !m_streamSource->running()) {
         // 一覧を取得し始めた時刻から受信して、取得中に作成されたドキュメントも取りこぼさない
         m_streamSource->start(m_subscriptionSource->fetchStartedUs());

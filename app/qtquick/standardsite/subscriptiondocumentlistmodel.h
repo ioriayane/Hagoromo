@@ -3,6 +3,7 @@
 
 #include "standarddocumentlistmodel.h"
 
+#include <QSet>
 #include <QTimer>
 
 class DocumentStreamSource;
@@ -31,6 +32,10 @@ public:
     DocumentStreamSource *testStreamSource() const;
 #endif
 
+protected:
+    QList<StandardDocumentItem>
+    filterFetchedItems(const QList<StandardDocumentItem> &items) override;
+
 signals:
     void autoLoadingChanged();
     void loadingIntervalChanged();
@@ -45,6 +50,9 @@ private:
     bool m_realtime;
     // 購読情報から一度でも取得し終えたか(受信対象が決まったか)
     bool m_ownersReady;
+    // 取得中にリアルタイムで変更を受信したドキュメント
+    // (取得結果はそれより古い可能性があるので反映しない)
+    QSet<QString> m_streamChangedUris;
 };
 
 #endif // SUBSCRIPTIONDOCUMENTLISTMODEL_H
