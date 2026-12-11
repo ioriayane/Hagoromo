@@ -37,6 +37,11 @@ public:
     void setTargets(const QHash<QString, Target> &targets, qint64 replay_since_us = 0);
     QHash<QString, Target> targets() const;
 
+    // 購読情報から取得し直し始めたときに呼び、その時点の受信位置を覚えておく
+    // 受信対象が増えたときは、この位置まで戻って受信し直す
+    // (保留中の変更と、追加した対象の取得中の変更の両方を取りこぼさないため)
+    void markReplayPoint();
+
     // 受信を開始する
     // since_usは最初の接続で受信を始める時刻(unix時間のマイクロ秒。0は接続した時点から)
     void start(qint64 since_us);
@@ -64,6 +69,10 @@ public:
     void testReceived(const QByteArray &message);
     int testConnectCount() const;
     QUrl testLastUrl() const;
+    qint64 testCursor() const;
+    void testConnected();
+    void testDisconnected();
+    void testError(const QString &code, const QString &message, const QString &error_string);
 #endif
 
 signals:
@@ -76,7 +85,11 @@ private:
     void connectToService();
     void reconnect();
     void scheduleReconnect();
+    void onConnected();
     void onSocketStateChanged(QAbstractSocket::SocketState state);
+    void onClientError(const QString &code, const QString &message, const QString &error_string);
+    // 受信位置を捨てて、次は接続した時点から受信する
+    void dropCursor();
     void onReceived(const QString &type, const QJsonObject &json);
     qint64 cursor() const;
 
@@ -87,7 +100,11 @@ private:
     qint64 m_sinceUs; // 最初の接続で受信を始める時刻
     qint64 m_lastSeq; // 最後に受信したseq(再接続で続きから受信する)
     bool m_connected; // 今回の接続が確立したか
-    bool m_usedCursor; // 今回の接続で受信位置を指定したか
+    bool m_usedSeqCursor; // 今回の接続で受信位置をseqで指定したか
+    // 購読情報から取得し直し始めた時点の受信位置
+    bool m_replayMarked;
+    qint64 m_replaySeq;
+    qint64 m_replaySinceUs;
     bool m_reconnectRequested; // 切断し終えたらすぐに接続し直す
     int m_reconnectInterval;
     bool m_waitingPong;

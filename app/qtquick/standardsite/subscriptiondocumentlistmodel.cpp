@@ -39,7 +39,10 @@ SubscriptionDocumentListModel::SubscriptionDocumentListModel(QObject *parent)
         removeItem(uri);
     });
     connect(this, &StandardDocumentListModel::runningChanged, this, [=]() {
-        if (!running()) {
+        if (running()) {
+            // 取得し直したあとに受信対象が増えたときは、ここから受信し直す
+            m_streamSource->markReplayPoint();
+        } else {
             m_streamChangedUris.clear();
         }
     });

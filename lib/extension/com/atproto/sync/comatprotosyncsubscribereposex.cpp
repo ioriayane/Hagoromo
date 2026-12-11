@@ -92,6 +92,11 @@ void ComAtprotoSyncSubscribeReposEx::ping()
     }
 }
 
+QString ComAtprotoSyncSubscribeReposEx::errorString() const
+{
+    return m_webSocket.errorString();
+}
+
 QAbstractSocket::SocketState ComAtprotoSyncSubscribeReposEx::state() const
 {
     return m_webSocket.state();

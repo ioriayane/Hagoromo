@@ -42,6 +42,8 @@ private slots:
     void test_PublicationResolver_serviceEndpoint();
     void test_DocumentStreamSource_url();
     void test_DocumentStreamSource_targets();
+    void test_DocumentStreamSource_cursor();
+    void test_DocumentStreamSource_replay();
     void test_SubscriptionDocumentListModel_realtime();
 
 private:
@@ -794,6 +796,113 @@ void standardsite_test::test_DocumentStreamSource_targets()
     targets.remove(AUTHOR_DID);
     source.setTargets(targets);
     QCOMPARE(source.testConnectCount(), 5);
+}
+
+void standardsite_test::test_DocumentStreamSource_cursor()
+{
+    DocumentStreamSource source;
+    source.forUnittest = true;
+    source.setServiceEndpoint("wss://jetstream.example.com");
+    QHash<QString, DocumentStreamSource::Target> targets;
+    DocumentStreamSource::Target target;
+    target.publications.insert(PUB1_URI);
+    targets.insert(AUTHOR_DID, target);
+    targets.insert("did:plc:standardsite_other", target);
+    source.setTargets(targets);
+
+    // 受信位置を指定せずに接続したときは接続した時刻を受信位置にする
+    source.start(0);
+    QCOMPARE(source.testCursor(), 0);
+    const qint64 before_us = QDateTime::currentMSecsSinceEpoch() * 1000;
+    source.testConnected();
+    QVERIFY(source.testCursor() >= before_us);
+
+    // 受信したらseqを受信位置にする
+    source.testReceived(makeDocumentEvent(AUTHOR_DID, "3mbrt0000001", "create", PUB1_URI,
+                                          "Realtime", "2026-12-01T00:00:00.000Z", 500));
+    QCOMPARE(source.testCursor(), 500);
+
+    // seqを指定して接続し直す
+    targets.remove("did:plc:standardsite_other");
+    source.setTargets(targets);
+    QCOMPARE(QUrlQuery(source.testLastUrl()).queryItemValue("cursor"), "500");
+
+    // DNSやTCPの失敗では受信位置を残す
+    source.testError("SocketError", "HostNotFoundError", "Host not found");
+    QCOMPARE(source.testCursor(), 500);
+    source.testError("SocketError", "ConnectionRefusedError", "Connection refused");
+    QCOMPARE(source.testCursor(), 500);
+    source.testDisconnected();
+    QCOMPARE(source.testCursor(), 500);
+
+    // HTTPの段階で拒否されたとき(CursorTooOld)は受信位置を捨てる
+    source.testError("SocketError", "ConnectionRefusedError",
+                     "QWebSocketPrivate::processHandshake: Unknown error condition encountered. "
+                     "Aborting connection.");
+    QCOMPARE(source.testCursor(), 0);
+
+    // 接続したあとでも受信位置が原因で切断されたときは受信位置を捨てる
+    source.testConnected();
+    source.testReceived(makeDocumentEvent(AUTHOR_DID, "3mbrt0000001", "update", PUB1_URI,
+                                          "Realtime", "2026-12-01T00:00:00.000Z", 600));
+    QCOMPARE(source.testCursor(), 600);
+    source.testError("ConsumerTooSlow", "too slow", QString());
+    QCOMPARE(source.testCursor(), 0);
+}
+
+void standardsite_test::test_DocumentStreamSource_replay()
+{
+    QHash<QString, DocumentStreamSource::Target> targets;
+    DocumentStreamSource::Target target;
+    target.publications.insert(PUB1_URI);
+    targets.insert(AUTHOR_DID, target);
+    QHash<QString, DocumentStreamSource::Target> added_targets = targets;
+    added_targets.insert("did:plc:standardsite_other", target);
+    const qint64 start_us = 1765000000000000;
+    const qint64 fetch_us = 1765000500000000;
+
+    {
+        // 取得を始めた時点の受信位置(seq)まで戻す
+        // (まだ受信していない既存の対象の変更も、追加した対象の取得中の変更も飛ばさない)
+        DocumentStreamSource source;
+        source.forUnittest = true;
+        source.setServiceEndpoint("wss://jetstream.example.com");
+        source.setTargets(targets);
+        source.start(start_us);
+        source.testConnected();
+        source.testReceived(makeDocumentEvent(AUTHOR_DID, "3mbrt0000001", "create", PUB1_URI,
+                                              "Realtime", "2026-12-01T00:00:00.000Z", 100));
+        source.markReplayPoint();
+        source.testReceived(makeDocumentEvent(AUTHOR_DID, "3mbrt0000001", "update", PUB1_URI,
+                                              "Realtime", "2026-12-01T00:00:00.000Z", 200));
+        source.setTargets(added_targets, fetch_us);
+        QCOMPARE(QUrlQuery(source.testLastUrl()).queryItemValue("cursor"), "100");
+    }
+    {
+        // 取得を始めた時点でまだ受信していなかったときは、その時点の受信位置(時刻)まで戻す
+        DocumentStreamSource source;
+        source.forUnittest = true;
+        source.setServiceEndpoint("wss://jetstream.example.com");
+        source.setTargets(targets);
+        source.start(start_us);
+        source.markReplayPoint();
+        source.testReceived(makeDocumentEvent(AUTHOR_DID, "3mbrt0000001", "create", PUB1_URI,
+                                              "Realtime", "2026-12-01T00:00:00.000Z", 100));
+        source.setTargets(added_targets, fetch_us);
+        QCOMPARE(QUrlQuery(source.testLastUrl()).queryItemValue("cursor"),
+                 QString::number(start_us));
+    }
+    {
+        // まだ受信していない受信位置(時刻)より後には進めない
+        DocumentStreamSource source;
+        source.forUnittest = true;
+        source.setServiceEndpoint("wss://jetstream.example.com");
+        source.setTargets(targets);
+        source.start(start_us);
+        source.setTargets(added_targets, fetch_us);
+        QCOMPARE(QUrlQuery(source.testLastUrl()).queryItemValue("cursor"),
+                 QString::number(start_us));
+    }
 }
 
 void standardsite_test::test_SubscriptionDocumentListModel_realtime()
