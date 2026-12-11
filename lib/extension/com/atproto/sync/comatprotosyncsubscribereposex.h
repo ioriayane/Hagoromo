@@ -24,8 +24,6 @@ public:
     // 接続が生きているか確認する(応答はpongReceived)
     void ping();
     QAbstractSocket::SocketState state() const;
-    // WebSocketの直近のエラーの説明
-    QString errorString() const;
 
     static QJsonObject convertJetStreamMessage(const QByteArray &message);
 

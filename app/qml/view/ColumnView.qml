@@ -34,6 +34,8 @@ ColumnLayout {
 
     property string columnKey: ""
     property int componentType: 0
+    // Standard.siteのカラムでJetstreamに接続できているか(ヘッダーのアイコンの表示用)
+    property bool standardDocumentReceiving: false
     property bool selected: false
     readonly property string headerTitle: componentTypeLabel.text
 
@@ -739,6 +741,7 @@ ColumnLayout {
                 autoLoading: settings.autoLoading
                 loadingInterval: settings.loadingInterval
                 realtime: settings.realtime
+                onReceivingChanged: columnView.standardDocumentReceiving = receiving
 
                 onErrorOccurred: (code, message) => columnView.errorOccurred(columnView.account.uuid, code, message)
             }
@@ -954,13 +957,19 @@ ColumnLayout {
                 Layout.preferredHeight: AdjustedValues.i16
                 Layout.rightMargin: 3
                 Layout.alignment: Qt.AlignVCenter
-                enabled: settings.autoLoading
+                // Standard.siteは自動更新とリアルタイム更新の排他(リアルタイム更新を優先)
+                // リアルタイム更新のときはリアルタイムフィードと同じく、接続中は緑、切断中は灰色にする
+                // (リアルタイムフィードは受信状態に合わせてenabledとiconColorを直接変更する)
+                enabled: columnView.componentType === 11
+                         ? (settings.realtime ? columnView.standardDocumentReceiving : settings.autoLoading)
+                         : settings.autoLoading
                 source: "../images/auto.png"
                 layer.enabled: true
                 layer.effect: ColorOverlayC {
                     color: autoIconImage.enabled ? autoIconImage.iconColor : Material.color(Material.Grey)
                 }
-                property color iconColor: Material.accentColor
+                property color iconColor: (columnView.componentType === 11 && settings.realtime)
+                                          ? Material.color(Material.Green) : Material.accentColor
             }
             IconButton {
                 id: settingButton

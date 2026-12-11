@@ -17,18 +17,14 @@ const int DocumentStreamSource::MAX_URL_DIDS = 200;
 const int DocumentStreamSource::RECONNECT_INTERVAL = 5000;
 const int DocumentStreamSource::MAX_RECONNECT_INTERVAL = 300000;
 const int DocumentStreamSource::PING_INTERVAL = 60000;
+const qint64 DocumentStreamSource::CLOCK_MARGIN_US = 5LL * 60 * 1000 * 1000;
 
 DocumentStreamSource::DocumentStreamSource(QObject *parent)
     : QObject { parent },
       m_client(new ComAtprotoSyncSubscribeReposEx(this)),
       m_running(false),
-      m_sinceUs(0),
-      m_lastSeq(0),
       m_connected(false),
-      m_usedSeqCursor(false),
-      m_replayMarked(false),
-      m_replaySeq(0),
-      m_replaySinceUs(0),
+      m_cursorUs(0),
       m_reconnectRequested(false),
       m_reconnectInterval(RECONNECT_INTERVAL),
       m_waitingPong(false)
@@ -62,9 +58,7 @@ DocumentStreamSource::DocumentStreamSource(QObject *parent)
     connect(m_client, &ComAtprotoSyncSubscribeReposEx::socketStateChanged, this,
             &DocumentStreamSource::onSocketStateChanged);
     connect(m_client, &ComAtprotoSyncSubscribeReposEx::errorOccurred, this,
-            [=](const QString &code, const QString &message) {
-                onClientError(code, message, m_client->errorString());
-            });
+            &DocumentStreamSource::onClientError);
     connect(m_client, &ComAtprotoSyncSubscribeReposEx::received, this,
             [=](const QString &type, const QJsonObject &json, const qsizetype size,
                 const QByteArray &message) {
@@ -74,86 +68,14 @@ DocumentStreamSource::DocumentStreamSource(QObject *parent)
             });
 }
 
-void DocumentStreamSource::setTargets(const QHash<QString, Target> &targets, qint64 replay_since_us)
+void DocumentStreamSource::start(const QHash<QString, Target> &targets, qint64 since_us)
 {
-    bool added = false;
-    bool removed = false;
-    QHash<QString, Target> new_targets = targets;
-    for (auto it = new_targets.begin(); it != new_targets.end(); ++it) {
-        if (!m_targets.contains(it.key())) {
-            added = true;
-            continue;
-        }
-        const Target &current = m_targets[it.key()];
-        if (!current.publications.contains(it.value().publications)) {
-            added = true;
-        }
-        if (it.value().serviceEndpoint.isEmpty()) {
-            // 一時的に取得できなかったときは解決済みのPDSを使い続ける
-            // (空のままだと画像を取得できない)
-            it.value().serviceEndpoint = current.serviceEndpoint;
-        }
+    m_targets = targets;
+    m_cursorUs = since_us;
+    if (!m_running) {
+        m_running = true;
+        m_reconnectInterval = RECONNECT_INTERVAL;
     }
-    for (auto it = m_targets.cbegin(); it != m_targets.cend(); ++it) {
-        if (!new_targets.contains(it.key())) {
-            removed = true;
-            break;
-        }
-    }
-    m_targets = new_targets;
-    if (!m_running)
-        return;
-    if (added) {
-        // 以前の受信対象に絞った受信位置では、追加した対象の変更を飛ばしている可能性がある
-        // 取得を始めた時点の受信位置まで戻す(まだ受信していない既存の対象の変更も飛ばさない)
-        if (m_replayMarked && m_replaySeq > 0 && m_lastSeq >= m_replaySeq) {
-            m_lastSeq = m_replaySeq;
-        } else {
-            // seqで戻せないときは時刻で戻す(候補のうち最も古い時刻にする)
-            qint64 since = replay_since_us;
-            const auto older = [&since](qint64 value) {
-                if (value > 0 && (since <= 0 || value < since)) {
-                    since = value;
-                }
-            };
-            if (m_replayMarked) {
-                older(m_replaySinceUs);
-            }
-            if (m_lastSeq == 0) {
-                older(m_sinceUs);
-            }
-            if (since > 0) {
-                m_lastSeq = 0;
-                m_sinceUs = since;
-            }
-        }
-        reconnect();
-    } else if (removed) {
-        reconnect();
-    }
-}
-
-QHash<QString, DocumentStreamSource::Target> DocumentStreamSource::targets() const
-{
-    return m_targets;
-}
-
-void DocumentStreamSource::markReplayPoint()
-{
-    m_replayMarked = true;
-    m_replaySeq = m_lastSeq;
-    m_replaySinceUs = m_sinceUs;
-}
-
-void DocumentStreamSource::start(qint64 since_us)
-{
-    if (m_running)
-        return;
-    m_running = true;
-    m_sinceUs = since_us;
-    m_lastSeq = 0;
-    m_replayMarked = false;
-    m_reconnectInterval = RECONNECT_INTERVAL;
     reconnect();
 }
 
@@ -165,6 +87,7 @@ void DocumentStreamSource::stop()
     m_reconnectRequested = false;
     m_reconnectTimer.stop();
     m_pingTimer.stop();
+    setConnected(false);
     if (m_client->state() != QAbstractSocket::UnconnectedState) {
         m_client->close();
     }
@@ -173,6 +96,16 @@ void DocumentStreamSource::stop()
 bool DocumentStreamSource::running() const
 {
     return m_running;
+}
+
+bool DocumentStreamSource::connected() const
+{
+    return m_connected;
+}
+
+QHash<QString, DocumentStreamSource::Target> DocumentStreamSource::targets() const
+{
+    return m_targets;
 }
 
 QString DocumentStreamSource::serviceEndpoint() const
@@ -186,8 +119,7 @@ void DocumentStreamSource::setServiceEndpoint(const QString &newServiceEndpoint)
         return;
     m_serviceEndpoint = newServiceEndpoint;
     if (m_running) {
-        // 接続先が変わるとseqは引き継げないので接続した時点から受信する
-        dropCursor();
+        // 受信位置は時刻なので接続先が変わってもそのまま使える
         reconnect();
     }
 }
@@ -235,7 +167,7 @@ QUrl DocumentStreamSource::testLastUrl() const
 
 qint64 DocumentStreamSource::testCursor() const
 {
-    return cursor();
+    return m_cursorUs;
 }
 
 void DocumentStreamSource::testConnected()
@@ -248,10 +180,9 @@ void DocumentStreamSource::testDisconnected()
     onSocketStateChanged(QAbstractSocket::UnconnectedState);
 }
 
-void DocumentStreamSource::testError(const QString &code, const QString &message,
-                                     const QString &error_string)
+void DocumentStreamSource::testError(const QString &code, const QString &message)
 {
-    onClientError(code, message, error_string);
+    onClientError(code, message);
 }
 #endif
 
@@ -261,10 +192,7 @@ void DocumentStreamSource::connectToService()
     if (!m_running || m_serviceEndpoint.isEmpty() || m_targets.isEmpty())
         return;
 
-    const qint64 cursor_value = cursor();
-    const QUrl url = makeUrl(m_serviceEndpoint, m_targets.keys(), cursor_value);
-    m_connected = false;
-    m_usedSeqCursor = (m_lastSeq > 0);
+    const QUrl url = makeUrl(m_serviceEndpoint, m_targets.keys(), m_cursorUs);
     m_waitingPong = false;
 #ifdef QT_DEBUG // HAGOROMO_UNIT_TEST
     if (forUnittest) {
@@ -274,7 +202,7 @@ void DocumentStreamSource::connectToService()
     }
 #endif
     qDebug().noquote() << "DocumentStreamSource: connect" << m_targets.count() << "owners"
-                       << "cursor" << cursor_value;
+                       << "cursor" << m_cursorUs;
     m_client->open(url, ComAtprotoSyncSubscribeReposEx::SubScribeMode::JetStream);
 }
 
@@ -304,13 +232,13 @@ void DocumentStreamSource::scheduleReconnect()
 
 void DocumentStreamSource::onConnected()
 {
-    m_connected = true;
+    setConnected(true);
     m_reconnectInterval = RECONNECT_INTERVAL;
     m_waitingPong = false;
-    if (m_lastSeq == 0 && m_sinceUs == 0) {
+    if (m_cursorUs == 0) {
         // 受信位置を指定せずに接続したときは接続した時刻を受信位置にする
         // (受信がないまま切れても、再接続でその間の変更を受信できるようにする)
-        m_sinceUs = QDateTime::currentMSecsSinceEpoch() * 1000;
+        m_cursorUs = QDateTime::currentMSecsSinceEpoch() * 1000 - CLOCK_MARGIN_US;
     }
 #ifdef QT_DEBUG // HAGOROMO_UNIT_TEST
     if (forUnittest)
@@ -323,6 +251,7 @@ void DocumentStreamSource::onSocketStateChanged(QAbstractSocket::SocketState sta
 {
     if (state != QAbstractSocket::UnconnectedState)
         return;
+    setConnected(false);
     m_pingTimer.stop();
     if (!m_running)
         return;
@@ -331,7 +260,18 @@ void DocumentStreamSource::onSocketStateChanged(QAbstractSocket::SocketState sta
         connectToService();
         return;
     }
+    // 受信位置は残したまま、続きから受信する
     scheduleReconnect();
+}
+
+void DocumentStreamSource::onClientError(const QString &code, const QString &message)
+{
+    // 受信できなくてもカラムの再読み込みで補えるので、カラムのエラーとしては通知しない
+    qDebug().noquote() << "DocumentStreamSource:" << code << message;
+    if (code == QStringLiteral("ConsumerTooSlow")) {
+        // 受信が遅れていることが原因で切断されたので、同じ受信位置では繰り返すだけになる
+        m_cursorUs = 0;
+    }
 }
 
 void DocumentStreamSource::onReceived(const QString &type, const QJsonObject &json)
@@ -339,9 +279,14 @@ void DocumentStreamSource::onReceived(const QString &type, const QJsonObject &js
     // 停止したあとに届いたものは使わない
     if (!m_running || type != "#commit")
         return;
-    const qint64 seq = json.value("seq").toVariant().toLongLong();
-    if (seq > m_lastSeq) {
-        m_lastSeq = seq;
+    // Jetstreamが受け取った時刻(時刻の受信位置と同じ基準)で受信位置を進める
+    // 再接続ではこのイベントから受信し直す(同じuriは置き換えるので重複しても問題ない)
+    const QDateTime time = QDateTime::fromString(json.value("time").toString(), Qt::ISODateWithMs);
+    if (time.isValid()) {
+        const qint64 time_us = time.toMSecsSinceEpoch() * 1000;
+        if (time_us > m_cursorUs) {
+            m_cursorUs = time_us;
+        }
     }
 
     const QString did = json.value("repo").toString();
@@ -386,34 +331,10 @@ void DocumentStreamSource::onReceived(const QString &type, const QJsonObject &js
     }
 }
 
-void DocumentStreamSource::onClientError(const QString &code, const QString &message,
-                                         const QString &error_string)
+void DocumentStreamSource::setConnected(bool connected)
 {
-    // 受信できなくても定期の更新で補えるので、カラムのエラーとしては通知しない
-    qDebug().noquote() << "DocumentStreamSource:" << code << message;
-    if (code == QStringLiteral("ConsumerTooSlow") || code == QStringLiteral("CursorTooOld")) {
-        // 受信位置が原因で切断されたので、同じ受信位置で接続し直しても繰り返すだけになる
-        dropCursor();
-    } else if (code == QStringLiteral("SocketError")
-               && message == QStringLiteral("ConnectionRefusedError") && !m_connected
-               && m_usedSeqCursor && error_string.contains(QStringLiteral("processHandshake"))) {
-        // seqが古すぎるとHTTPの段階(CursorTooOld)で拒否される
-        // DNSやTCP、TLSの失敗では受信位置を残し、再接続したときに続きから受信する
-        dropCursor();
-    }
-}
-
-void DocumentStreamSource::dropCursor()
-{
-    // 取りこぼしは定期の更新で補う
-    m_lastSeq = 0;
-    m_sinceUs = 0;
-    m_replayMarked = false;
-}
-
-qint64 DocumentStreamSource::cursor() const
-{
-    if (m_lastSeq > 0)
-        return m_lastSeq;
-    return m_sinceUs;
+    if (m_connected == connected)
+        return;
+    m_connected = connected;
+    emit connectedChanged(m_connected);
 }

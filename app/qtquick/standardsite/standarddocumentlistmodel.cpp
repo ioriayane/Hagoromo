@@ -252,8 +252,7 @@ void StandardDocumentListModel::setSource(AbstractDocumentSource *source)
 void StandardDocumentListModel::receiveItems(bool success, const QList<StandardDocumentItem> &items,
                                              int remaining_pages)
 {
-    if (success && appendItems(filterFetchedItems(items)) == 0 && remaining_pages > 0
-        && m_source->hasNext()) {
+    if (success && appendItems(items) == 0 && remaining_pages > 0 && m_source->hasNext()) {
         // 公開前のドキュメントだけのページだったときは表示できるものが見つかるまで続きを取得する
         // (空のページが続くリポジトリで取得し続けないように回数を制限する)
         m_source->getNext([=](bool success, const QList<StandardDocumentItem> &items) {
@@ -290,12 +289,6 @@ void StandardDocumentListModel::removeItem(const QString &uri)
     m_sortDateTime.remove(uri);
     m_documentList.removeAt(row);
     endRemoveRows();
-}
-
-QList<StandardDocumentItem>
-StandardDocumentListModel::filterFetchedItems(const QList<StandardDocumentItem> &items)
-{
-    return items;
 }
 
 void StandardDocumentListModel::clear()

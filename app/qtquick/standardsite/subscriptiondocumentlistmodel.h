@@ -3,13 +3,14 @@
 
 #include "standarddocumentlistmodel.h"
 
-#include <QSet>
 #include <QTimer>
 
 class DocumentStreamSource;
 class SubscriptionDocumentSource;
 
 // 購読しているStandard.siteのpublicationのドキュメントの一覧(カラム用)
+// 更新方法は自動更新(定期的な取得)とリアルタイム更新(Jetstream)の排他とする
+// (両方を指定したときはリアルタイム更新を優先する)
 class SubscriptionDocumentListModel : public StandardDocumentListModel
 {
     Q_OBJECT
@@ -18,6 +19,8 @@ class SubscriptionDocumentListModel : public StandardDocumentListModel
                        loadingIntervalChanged)
     // Jetstreamで新しいドキュメントや更新、削除をリアルタイムに反映する
     Q_PROPERTY(bool realtime READ realtime WRITE setRealtime NOTIFY realtimeChanged)
+    // リアルタイム更新でJetstreamに接続できているか
+    Q_PROPERTY(bool receiving READ receiving NOTIFY receivingChanged)
 public:
     explicit SubscriptionDocumentListModel(QObject *parent = nullptr);
 
@@ -27,32 +30,31 @@ public:
     void setLoadingInterval(int newLoadingInterval);
     bool realtime() const;
     void setRealtime(bool newRealtime);
+    bool receiving() const;
 
 #ifdef QT_DEBUG // HAGOROMO_UNIT_TEST
     DocumentStreamSource *testStreamSource() const;
+    bool testTimerActive() const;
 #endif
-
-protected:
-    QList<StandardDocumentItem>
-    filterFetchedItems(const QList<StandardDocumentItem> &items) override;
 
 signals:
     void autoLoadingChanged();
     void loadingIntervalChanged();
     void realtimeChanged();
+    void receivingChanged();
 
 private:
-    void updateStreamTargets();
+    // 更新方法の指定に合わせて定期的な取得とリアルタイムの受信を切り替える
+    void updateLoadingMode();
+    void startStream();
 
     SubscriptionDocumentSource *m_subscriptionSource;
     DocumentStreamSource *m_streamSource;
     QTimer m_timer;
+    bool m_autoLoading;
     bool m_realtime;
     // 購読情報から一度でも取得し終えたか(受信対象が決まったか)
     bool m_ownersReady;
-    // 取得中にリアルタイムで変更を受信したドキュメント
-    // (取得結果はそれより古い可能性があるので反映しない)
-    QSet<QString> m_streamChangedUris;
 };
 
 #endif // SUBSCRIPTIONDOCUMENTLISTMODEL_H

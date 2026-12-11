@@ -41,9 +41,7 @@ private slots:
     void test_PublicationResolver();
     void test_PublicationResolver_serviceEndpoint();
     void test_DocumentStreamSource_url();
-    void test_DocumentStreamSource_targets();
-    void test_DocumentStreamSource_cursor();
-    void test_DocumentStreamSource_replay();
+    void test_DocumentStreamSource_connection();
     void test_SubscriptionDocumentListModel_realtime();
 
 private:
@@ -724,7 +722,7 @@ void standardsite_test::test_DocumentStreamSource_url()
              DocumentStreamSource::MAX_URL_DIDS);
 }
 
-void standardsite_test::test_DocumentStreamSource_targets()
+void standardsite_test::test_DocumentStreamSource_connection()
 {
     DocumentStreamSource source;
     source.forUnittest = true;
@@ -734,175 +732,77 @@ void standardsite_test::test_DocumentStreamSource_targets()
     DocumentStreamSource::Target target;
     target.publications.insert(PUB1_URI);
     targets.insert(AUTHOR_DID, target);
-
-    // 開始するまでは接続しない
-    source.setTargets(targets);
-    QCOMPARE(source.testConnectCount(), 0);
-    source.start(1765000000000000);
-    QCOMPARE(source.testConnectCount(), 1);
-    QCOMPARE(QUrlQuery(source.testLastUrl()).queryItemValue("cursor"), "1765000000000000");
-
-    // 受信した位置から続きを受信する
-    source.testReceived(makeDocumentEvent(AUTHOR_DID, "3mbrt0000001", "create", PUB1_URI,
-                                          "Realtime", "2026-12-01T00:00:00.000Z", 12345));
-
-    // publicationが減っただけなら接続し直さない
-    targets[AUTHOR_DID].publications.clear();
-    source.setTargets(targets, 1765000100000000);
-    QCOMPARE(source.testConnectCount(), 1);
-
-    // publicationが増えたら、増えた分の取得中の変更を取りこぼさないように指定した時刻から受信し直す
-    targets[AUTHOR_DID].publications.insert(PUB1_URI);
-    source.setTargets(targets, 1765000200000000);
-    QCOMPARE(source.testConnectCount(), 2);
-    QCOMPARE(QUrlQuery(source.testLastUrl()).queryItemValue("cursor"), "1765000200000000");
-
-    // 所有者が増えたときも同じ
-    source.testReceived(makeDocumentEvent(AUTHOR_DID, "3mbrt0000001", "update", PUB1_URI,
-                                          "Realtime", "2026-12-01T00:00:00.000Z", 12346));
     targets.insert("did:plc:standardsite_other", target);
-    source.setTargets(targets, 1765000300000000);
-    QCOMPARE(source.testConnectCount(), 3);
+
+    // 指定した時刻から受信する
+    const qint64 start_us = 1764500000000000;
+    source.start(targets, start_us);
+    QVERIFY(source.running());
+    QCOMPARE(source.testConnectCount(), 1);
     QCOMPARE(QUrlQuery(source.testLastUrl()).allQueryItemValues("dids"),
              QStringList() << AUTHOR_DID << "did:plc:standardsite_other");
-    QCOMPARE(QUrlQuery(source.testLastUrl()).queryItemValue("cursor"), "1765000300000000");
+    QCOMPARE(QUrlQuery(source.testLastUrl()).queryItemValue("cursor"), QString::number(start_us));
 
-    // 所有者が減っただけなら受信した位置から続きを受信する
-    source.testReceived(makeDocumentEvent(AUTHOR_DID, "3mbrt0000001", "update", PUB1_URI,
-                                          "Realtime", "2026-12-01T00:00:00.000Z", 12347));
+    // 受信したイベントの時刻(Jetstreamが受け取った時刻)で受信位置を進める
+    const qint64 event_us =
+            QDateTime::fromString("2026-12-01T00:00:00.000Z", Qt::ISODateWithMs).toMSecsSinceEpoch()
+            * 1000;
+    source.testReceived(makeDocumentEvent(AUTHOR_DID, "3mbrt0000001", "create", PUB1_URI,
+                                          "Realtime", "2026-12-01T00:00:00.000Z", 1));
+    QCOMPARE(source.testCursor(), event_us);
+    // 古い時刻のイベントを受信しても戻らない
+    QJsonObject json = QJsonDocument::fromJson(makeDocumentEvent(AUTHOR_DID, "3mbrt0000001",
+                                                                 "update", PUB1_URI, "Realtime",
+                                                                 "2026-12-01T00:00:00.000Z", 2))
+                               .object();
+    QJsonObject payload = json.value("payload").toObject();
+    payload.insert("time", "2026-11-30T00:00:00.000Z");
+    json.insert("payload", payload);
+    source.testReceived(QJsonDocument(json).toJson(QJsonDocument::Compact));
+    QCOMPARE(source.testCursor(), event_us);
+
+    // 接続状態を通知する
+    QSignalSpy spy_connected(&source, SIGNAL(connectedChanged(bool)));
+    QVERIFY(!source.connected());
+    source.testConnected();
+    QVERIFY(source.connected());
+    QCOMPARE(spy_connected.count(), 1);
+
+    // 切断やDNSなどの失敗では受信位置を残し、続きから受信する
+    source.testError("SocketError", "HostNotFoundError");
+    source.testDisconnected();
+    QVERIFY(!source.connected());
+    QCOMPARE(spy_connected.count(), 2);
+    QCOMPARE(source.testCursor(), event_us);
+
+    // 接続先を変えても受信位置(時刻)はそのまま使う
+    source.setServiceEndpoint("wss://jetstream2.example.com");
+    QCOMPARE(source.testConnectCount(), 2);
+    QCOMPARE(source.testLastUrl().host(), "jetstream2.example.com");
+    QCOMPARE(QUrlQuery(source.testLastUrl()).queryItemValue("cursor"), QString::number(event_us));
+
+    // 受信の遅れが原因で切断されたときは受信位置を捨てる
+    source.testError("ConsumerTooSlow", "too slow");
+    QCOMPARE(source.testCursor(), 0);
+    // 受信位置を指定せずに接続したときは、接続した時刻から少し戻した時刻を受信位置にする
+    const qint64 before_us = QDateTime::currentMSecsSinceEpoch() * 1000;
+    source.testConnected();
+    QVERIFY(source.testCursor() >= before_us - DocumentStreamSource::CLOCK_MARGIN_US);
+    QVERIFY(source.testCursor() < before_us);
+
+    // 開始し直すと受信対象と受信位置を置き換える
     targets.remove("did:plc:standardsite_other");
-    source.setTargets(targets, 1765000400000000);
-    QCOMPARE(source.testConnectCount(), 4);
+    source.start(targets, start_us);
+    QCOMPARE(source.testConnectCount(), 3);
     QCOMPARE(QUrlQuery(source.testLastUrl()).allQueryItemValues("dids"),
              QStringList() << AUTHOR_DID);
-    QCOMPARE(QUrlQuery(source.testLastUrl()).queryItemValue("cursor"), "12347");
-
-    // PDSを一時的に取得できなかったときは解決済みのPDSを使い続ける
-    targets[AUTHOR_DID].serviceEndpoint = "https://pds.example.com";
-    source.setTargets(targets);
-    targets[AUTHOR_DID].serviceEndpoint.clear();
-    source.setTargets(targets);
-    QCOMPARE(source.targets().value(AUTHOR_DID).serviceEndpoint, "https://pds.example.com");
-    QCOMPARE(source.testConnectCount(), 4);
-
-    // 接続先が変わったら接続した時点から受信する
-    source.setServiceEndpoint("wss://jetstream2.example.com");
-    QCOMPARE(source.testConnectCount(), 5);
-    QCOMPARE(source.testLastUrl().host(), "jetstream2.example.com");
-    QVERIFY(!QUrlQuery(source.testLastUrl()).hasQueryItem("cursor"));
+    QCOMPARE(QUrlQuery(source.testLastUrl()).queryItemValue("cursor"), QString::number(start_us));
 
     // 停止中は接続しない
     source.stop();
-    targets.remove(AUTHOR_DID);
-    source.setTargets(targets);
-    QCOMPARE(source.testConnectCount(), 5);
-}
-
-void standardsite_test::test_DocumentStreamSource_cursor()
-{
-    DocumentStreamSource source;
-    source.forUnittest = true;
+    QVERIFY(!source.running());
     source.setServiceEndpoint("wss://jetstream.example.com");
-    QHash<QString, DocumentStreamSource::Target> targets;
-    DocumentStreamSource::Target target;
-    target.publications.insert(PUB1_URI);
-    targets.insert(AUTHOR_DID, target);
-    targets.insert("did:plc:standardsite_other", target);
-    source.setTargets(targets);
-
-    // 受信位置を指定せずに接続したときは接続した時刻を受信位置にする
-    source.start(0);
-    QCOMPARE(source.testCursor(), 0);
-    const qint64 before_us = QDateTime::currentMSecsSinceEpoch() * 1000;
-    source.testConnected();
-    QVERIFY(source.testCursor() >= before_us);
-
-    // 受信したらseqを受信位置にする
-    source.testReceived(makeDocumentEvent(AUTHOR_DID, "3mbrt0000001", "create", PUB1_URI,
-                                          "Realtime", "2026-12-01T00:00:00.000Z", 500));
-    QCOMPARE(source.testCursor(), 500);
-
-    // seqを指定して接続し直す
-    targets.remove("did:plc:standardsite_other");
-    source.setTargets(targets);
-    QCOMPARE(QUrlQuery(source.testLastUrl()).queryItemValue("cursor"), "500");
-
-    // DNSやTCPの失敗では受信位置を残す
-    source.testError("SocketError", "HostNotFoundError", "Host not found");
-    QCOMPARE(source.testCursor(), 500);
-    source.testError("SocketError", "ConnectionRefusedError", "Connection refused");
-    QCOMPARE(source.testCursor(), 500);
-    source.testDisconnected();
-    QCOMPARE(source.testCursor(), 500);
-
-    // HTTPの段階で拒否されたとき(CursorTooOld)は受信位置を捨てる
-    source.testError("SocketError", "ConnectionRefusedError",
-                     "QWebSocketPrivate::processHandshake: Unknown error condition encountered. "
-                     "Aborting connection.");
-    QCOMPARE(source.testCursor(), 0);
-
-    // 接続したあとでも受信位置が原因で切断されたときは受信位置を捨てる
-    source.testConnected();
-    source.testReceived(makeDocumentEvent(AUTHOR_DID, "3mbrt0000001", "update", PUB1_URI,
-                                          "Realtime", "2026-12-01T00:00:00.000Z", 600));
-    QCOMPARE(source.testCursor(), 600);
-    source.testError("ConsumerTooSlow", "too slow", QString());
-    QCOMPARE(source.testCursor(), 0);
-}
-
-void standardsite_test::test_DocumentStreamSource_replay()
-{
-    QHash<QString, DocumentStreamSource::Target> targets;
-    DocumentStreamSource::Target target;
-    target.publications.insert(PUB1_URI);
-    targets.insert(AUTHOR_DID, target);
-    QHash<QString, DocumentStreamSource::Target> added_targets = targets;
-    added_targets.insert("did:plc:standardsite_other", target);
-    const qint64 start_us = 1765000000000000;
-    const qint64 fetch_us = 1765000500000000;
-
-    {
-        // 取得を始めた時点の受信位置(seq)まで戻す
-        // (まだ受信していない既存の対象の変更も、追加した対象の取得中の変更も飛ばさない)
-        DocumentStreamSource source;
-        source.forUnittest = true;
-        source.setServiceEndpoint("wss://jetstream.example.com");
-        source.setTargets(targets);
-        source.start(start_us);
-        source.testConnected();
-        source.testReceived(makeDocumentEvent(AUTHOR_DID, "3mbrt0000001", "create", PUB1_URI,
-                                              "Realtime", "2026-12-01T00:00:00.000Z", 100));
-        source.markReplayPoint();
-        source.testReceived(makeDocumentEvent(AUTHOR_DID, "3mbrt0000001", "update", PUB1_URI,
-                                              "Realtime", "2026-12-01T00:00:00.000Z", 200));
-        source.setTargets(added_targets, fetch_us);
-        QCOMPARE(QUrlQuery(source.testLastUrl()).queryItemValue("cursor"), "100");
-    }
-    {
-        // 取得を始めた時点でまだ受信していなかったときは、その時点の受信位置(時刻)まで戻す
-        DocumentStreamSource source;
-        source.forUnittest = true;
-        source.setServiceEndpoint("wss://jetstream.example.com");
-        source.setTargets(targets);
-        source.start(start_us);
-        source.markReplayPoint();
-        source.testReceived(makeDocumentEvent(AUTHOR_DID, "3mbrt0000001", "create", PUB1_URI,
-                                              "Realtime", "2026-12-01T00:00:00.000Z", 100));
-        source.setTargets(added_targets, fetch_us);
-        QCOMPARE(QUrlQuery(source.testLastUrl()).queryItemValue("cursor"),
-                 QString::number(start_us));
-    }
-    {
-        // まだ受信していない受信位置(時刻)より後には進めない
-        DocumentStreamSource source;
-        source.forUnittest = true;
-        source.setServiceEndpoint("wss://jetstream.example.com");
-        source.setTargets(targets);
-        source.start(start_us);
-        source.setTargets(added_targets, fetch_us);
-        QCOMPARE(QUrlQuery(source.testLastUrl()).queryItemValue("cursor"),
-                 QString::number(start_us));
-    }
+    QCOMPARE(source.testConnectCount(), 3);
 }
 
 void standardsite_test::test_SubscriptionDocumentListModel_realtime()
@@ -995,32 +895,20 @@ void standardsite_test::test_SubscriptionDocumentListModel_realtime()
                                            "Moved", "2026-12-01T00:00:00.000Z", 110));
     QCOMPARE(model.rowCount(), 1);
 
-    // 所有者が変わらなければ自動更新で接続し直さない
-    QSignalSpy spy(&model, SIGNAL(runningChanged()));
+    // リアルタイム更新中は自動更新(定期的な取得)をしない
     model.setLoadingInterval(100);
     model.setAutoLoading(true);
-    QTRY_VERIFY(spy.count() >= 2);
-    model.setAutoLoading(false);
-    QTRY_VERIFY(!model.running());
-    QCOMPARE(stream->testConnectCount(), 1);
+    QVERIFY(model.autoLoading());
+    QVERIFY(!model.testTimerActive());
 
-    // 取得中に受信した変更を、それより古い可能性のある取得結果で上書きしない
-    // (削除したものを戻したり、編集を戻したりしない)
-    QVERIFY(model.getLatest());
-    QVERIFY(model.running());
-    stream->testReceived(makeDocumentEvent(AUTHOR_DID, "3mbdoc000003", "delete", QString(),
-                                           QString(), QString(), 112));
-    stream->testReceived(makeDocumentEvent("did:plc:standardsite_other", "3mbodoc00001", "update",
-                                           PUB2_URI, "Edited while fetching",
-                                           "2026-11-05T00:00:00.000Z", 113));
-    QTRY_VERIFY(!model.running());
-    QCOMPARE(model.rowCount(), 1);
-    QCOMPARE(model.item(0, StandardDocumentListModel::TitleRole).toString(),
-             "Edited while fetching");
-    // 取得し終えたあとは取得結果を反映する
+    // 一覧を取得し直したら、その受信対象で取得し始めた時刻から受信し直す
+    // (取得中の変更は取得結果を反映したあとに受信し直すので、受信した内容が優先される)
+    const qint64 reload_us = QDateTime::currentMSecsSinceEpoch() * 1000;
     QVERIFY(model.getLatest());
     QTRY_VERIFY(!model.running());
     QCOMPARE(model.rowCount(), 2);
+    QCOMPARE(stream->testConnectCount(), 2);
+    QVERIFY(QUrlQuery(stream->testLastUrl()).queryItemValue("cursor").toLongLong() >= reload_us);
 
     // PDSを解決できていない所有者のドキュメントの画像は自分のPDSへ問い合わせない
     // (解決できている所有者はそのPDSから取得する)
@@ -1058,13 +946,36 @@ void standardsite_test::test_SubscriptionDocumentListModel_realtime()
                                            QString(), QString(), 117));
     QCOMPARE(model.rowCount(), 2);
 
-    // 止めたら受信しない
+    // 止めたら受信せず、自動更新が指定されていれば定期的な取得に切り替える
     model.setRealtime(false);
     QVERIFY(!stream->running());
+    QVERIFY(model.testTimerActive());
+    model.setAutoLoading(false);
+    QVERIFY(!model.testTimerActive());
     QCOMPARE(model.rowCount(), 2);
     stream->testReceived(makeDocumentEvent(AUTHOR_DID, "3mbrt0000006", "create", PUB1_URI,
                                            "After stop", "2026-12-01T00:00:00.000Z", 111));
     QCOMPARE(model.rowCount(), 2);
+
+    // 自動更新中にリアルタイム更新へ切り替えたら、定期的な取得を止めて受信を始める
+    model.setAutoLoading(true);
+    QVERIFY(model.testTimerActive());
+    model.setRealtime(true);
+    QVERIFY(!model.testTimerActive());
+    QVERIFY(stream->running());
+
+    // Jetstreamとの接続状態を通知する(カラムのヘッダーのアイコンの表示用)
+    QSignalSpy spy_receiving(&model, SIGNAL(receivingChanged()));
+    QVERIFY(!model.receiving());
+    stream->testConnected();
+    QVERIFY(model.receiving());
+    stream->testDisconnected();
+    QVERIFY(!model.receiving());
+    stream->testConnected();
+    QVERIFY(model.receiving());
+    model.setRealtime(false);
+    QVERIFY(!model.receiving());
+    QCOMPARE(spy_receiving.count(), 4);
 
     AccountManager::getInstance()->removeAccount(uuid);
 }
