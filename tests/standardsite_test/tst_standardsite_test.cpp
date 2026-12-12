@@ -43,6 +43,7 @@ private slots:
     void test_DocumentStreamSource_url();
     void test_DocumentStreamSource_connection();
     void test_DocumentStreamSource_reconnecting();
+    void test_DocumentStreamSource_backoff();
     void test_SubscriptionDocumentListModel_realtime();
 
 private:
@@ -885,6 +886,56 @@ void standardsite_test::test_DocumentStreamSource_reconnecting()
     source.testReceived(makeDocumentEvent(AUTHOR_DID, "3mbrt0000003", "create", PUB1_URI,
                                           "After restart", "2026-12-01T00:00:00.000Z", 5));
     QCOMPARE(received_count, 3);
+}
+
+void standardsite_test::test_DocumentStreamSource_backoff()
+{
+    DocumentStreamSource source;
+    source.forUnittest = true;
+    source.setServiceEndpoint("wss://jetstream.example.com");
+
+    QHash<QString, DocumentStreamSource::Target> targets;
+    DocumentStreamSource::Target target;
+    target.publications.insert(PUB1_URI);
+    targets.insert(AUTHOR_DID, target);
+
+    const int initial = DocumentStreamSource::RECONNECT_INTERVAL;
+    source.start(targets, 1764500000000000);
+    QCOMPARE(source.testReconnectInterval(), initial);
+
+    // 接続できてもすぐに切断される状況では、再接続の間隔を戻さずに広げていく
+    source.testConnected();
+    source.testDisconnected();
+    QCOMPARE(source.testReconnectInterval(), initial * 2);
+    source.testConnected();
+    source.testDisconnected();
+    QCOMPARE(source.testReconnectInterval(), initial * 4);
+
+    // pingに応答があれば接続が生きているとみなして間隔を戻す
+    source.testConnected();
+    source.testPong();
+    QCOMPARE(source.testReconnectInterval(), initial);
+    source.testDisconnected();
+    QCOMPARE(source.testReconnectInterval(), initial * 2);
+
+    // イベントを受信したときも間隔を戻す
+    source.testConnected();
+    source.testReceived(makeDocumentEvent(AUTHOR_DID, "3mbrt0000001", "create", PUB1_URI,
+                                          "Realtime", "2026-12-01T00:00:00.000Z", 1));
+    QCOMPARE(source.testReconnectInterval(), initial);
+    source.testDisconnected();
+
+    // 上限を超えて広げない
+    for (int i = 0; i < 20; i++) {
+        source.testConnected();
+        source.testDisconnected();
+    }
+    QCOMPARE(source.testReconnectInterval(), DocumentStreamSource::MAX_RECONNECT_INTERVAL);
+
+    // 停止したあとに開始し直したら初期値から始める
+    source.stop();
+    source.start(targets, 1764500000000000);
+    QCOMPARE(source.testReconnectInterval(), initial);
 }
 
 void standardsite_test::test_SubscriptionDocumentListModel_realtime()

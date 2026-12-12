@@ -69,6 +69,8 @@ public:
     void testConnected();
     void testDisconnected();
     void testError(const QString &code, const QString &message);
+    void testPong();
+    int testReconnectInterval() const;
 #endif
 
 signals:
@@ -86,6 +88,9 @@ private:
     void onSocketStateChanged(QAbstractSocket::SocketState state);
     void onClientError(const QString &code, const QString &message);
     void onReceived(const QString &type, const QJsonObject &json);
+    void onPong();
+    // 接続が生きていることを確認できた
+    void markAlive();
     void setConnected(bool connected);
 
     AtProtocolInterface::ComAtprotoSyncSubscribeReposEx *m_client;
@@ -98,6 +103,7 @@ private:
     qint64 m_cursorUs;
     // 切断し終えたらすぐに接続し直す(切断し終えるまでに届いたものは使わない)
     bool m_reconnectRequested;
+    // 次に再接続するまでの間隔(ms)。接続が生きていることを確認できたら初期値に戻す
     int m_reconnectInterval;
     bool m_waitingPong;
     QTimer m_reconnectTimer;

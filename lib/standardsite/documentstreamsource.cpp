@@ -52,7 +52,7 @@ DocumentStreamSource::DocumentStreamSource(QObject *parent)
     });
 
     connect(m_client, &ComAtprotoSyncSubscribeReposEx::pongReceived, this,
-            [=]() { m_waitingPong = false; });
+            &DocumentStreamSource::onPong);
     connect(m_client, &ComAtprotoSyncSubscribeReposEx::connectedToService, this,
             &DocumentStreamSource::onConnected);
     connect(m_client, &ComAtprotoSyncSubscribeReposEx::socketStateChanged, this,
@@ -184,6 +184,16 @@ void DocumentStreamSource::testError(const QString &code, const QString &message
 {
     onClientError(code, message);
 }
+
+void DocumentStreamSource::testPong()
+{
+    onPong();
+}
+
+int DocumentStreamSource::testReconnectInterval() const
+{
+    return m_reconnectInterval;
+}
 #endif
 
 void DocumentStreamSource::connectToService()
@@ -238,7 +248,8 @@ void DocumentStreamSource::scheduleReconnect()
 void DocumentStreamSource::onConnected()
 {
     setConnected(true);
-    m_reconnectInterval = RECONNECT_INTERVAL;
+    // 接続できてもすぐに切断される場合があるので、再接続の間隔はここでは戻さない
+    // (接続が生きていることを確認できたときに戻す。markAlive())
     m_waitingPong = false;
     if (m_cursorUs == 0) {
         // 受信位置を指定せずに接続したときは接続した時刻を受信位置にする
@@ -286,6 +297,7 @@ void DocumentStreamSource::onReceived(const QString &type, const QJsonObject &js
     // (受信位置を巻き戻して接続し直すときに、受信位置が先へ進んで取りこぼさないようにする)
     if (!m_running || m_reconnectRequested || type != "#commit")
         return;
+    markAlive();
     // Jetstreamが受け取った時刻(時刻の受信位置と同じ基準)で受信位置を進める
     // 再接続ではこのイベントから受信し直す(同じuriは置き換えるので重複しても問題ない)
     const QDateTime time = QDateTime::fromString(json.value("time").toString(), Qt::ISODateWithMs);
@@ -336,6 +348,19 @@ void DocumentStreamSource::onReceived(const QString &type, const QJsonObject &js
         // 購読していないpublicationへ変更されたものは一覧から除く
         emit documentRemoved(uri);
     }
+}
+
+void DocumentStreamSource::onPong()
+{
+    m_waitingPong = false;
+    markAlive();
+}
+
+void DocumentStreamSource::markAlive()
+{
+    // 接続してから応答や受信があったので、接続が保たれているとみなして再接続の間隔を戻す
+    // (接続できてもすぐに切断される状況で、短い間隔のまま接続し直し続けないようにする)
+    m_reconnectInterval = RECONNECT_INTERVAL;
 }
 
 void DocumentStreamSource::setConnected(bool connected)
