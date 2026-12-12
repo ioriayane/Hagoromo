@@ -210,7 +210,12 @@ void DocumentStreamSource::reconnect()
 {
 #ifdef QT_DEBUG // HAGOROMO_UNIT_TEST
     if (forUnittest) {
-        connectToService();
+        // 接続中は実際の接続と同じく切断し終える(testDisconnected())まで待つ
+        if (m_connected) {
+            m_reconnectRequested = true;
+        } else {
+            connectToService();
+        }
         return;
     }
 #endif
@@ -277,7 +282,9 @@ void DocumentStreamSource::onClientError(const QString &code, const QString &mes
 void DocumentStreamSource::onReceived(const QString &type, const QJsonObject &json)
 {
     // 停止したあとに届いたものは使わない
-    if (!m_running || type != "#commit")
+    // 接続し直すために切断している途中で前の接続から届いたものも使わない
+    // (受信位置を巻き戻して接続し直すときに、受信位置が先へ進んで取りこぼさないようにする)
+    if (!m_running || m_reconnectRequested || type != "#commit")
         return;
     // Jetstreamが受け取った時刻(時刻の受信位置と同じ基準)で受信位置を進める
     // 再接続ではこのイベントから受信し直す(同じuriは置き換えるので重複しても問題ない)

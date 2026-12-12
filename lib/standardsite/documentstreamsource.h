@@ -96,7 +96,8 @@ private:
     // 次に接続するときの受信位置(unix時間のマイクロ秒。0は接続した時点から)
     // 最後に受信したイベントの時刻(Jetstreamが受け取った時刻)で進める
     qint64 m_cursorUs;
-    bool m_reconnectRequested; // 切断し終えたらすぐに接続し直す
+    // 切断し終えたらすぐに接続し直す(切断し終えるまでに届いたものは使わない)
+    bool m_reconnectRequested;
     int m_reconnectInterval;
     bool m_waitingPong;
     QTimer m_reconnectTimer;

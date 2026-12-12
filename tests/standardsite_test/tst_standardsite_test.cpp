@@ -42,6 +42,7 @@ private slots:
     void test_PublicationResolver_serviceEndpoint();
     void test_DocumentStreamSource_url();
     void test_DocumentStreamSource_connection();
+    void test_DocumentStreamSource_reconnecting();
     void test_SubscriptionDocumentListModel_realtime();
 
 private:
@@ -790,9 +791,11 @@ void standardsite_test::test_DocumentStreamSource_connection()
     QVERIFY(source.testCursor() >= before_us - DocumentStreamSource::CLOCK_MARGIN_US);
     QVERIFY(source.testCursor() < before_us);
 
-    // 開始し直すと受信対象と受信位置を置き換える
+    // 開始し直すと受信対象と受信位置を置き換える(接続中は切断し終えてから接続し直す)
     targets.remove("did:plc:standardsite_other");
     source.start(targets, start_us);
+    QCOMPARE(source.testConnectCount(), 2);
+    source.testDisconnected();
     QCOMPARE(source.testConnectCount(), 3);
     QCOMPARE(QUrlQuery(source.testLastUrl()).allQueryItemValues("dids"),
              QStringList() << AUTHOR_DID);
@@ -803,6 +806,85 @@ void standardsite_test::test_DocumentStreamSource_connection()
     QVERIFY(!source.running());
     source.setServiceEndpoint("wss://jetstream.example.com");
     QCOMPARE(source.testConnectCount(), 3);
+}
+
+void standardsite_test::test_DocumentStreamSource_reconnecting()
+{
+    DocumentStreamSource source;
+    source.forUnittest = true;
+    source.setServiceEndpoint("wss://jetstream.example.com");
+
+    QHash<QString, DocumentStreamSource::Target> targets;
+    DocumentStreamSource::Target target;
+    target.publications.insert(PUB1_URI);
+    targets.insert(AUTHOR_DID, target);
+
+    int received_count = 0;
+    int removed_count = 0;
+    connect(&source, &DocumentStreamSource::documentReceived,
+            [&](const StandardDocumentItem &) { received_count++; });
+    connect(&source, &DocumentStreamSource::documentRemoved,
+            [&](const QString &) { removed_count++; });
+
+    const qint64 start_us = 1764500000000000;
+    const qint64 event_us =
+            QDateTime::fromString("2026-12-01T00:00:00.000Z", Qt::ISODateWithMs).toMSecsSinceEpoch()
+            * 1000;
+    source.start(targets, start_us);
+    QCOMPARE(source.testConnectCount(), 1);
+    source.testConnected();
+    source.testReceived(makeDocumentEvent(AUTHOR_DID, "3mbrt0000001", "create", PUB1_URI,
+                                          "Realtime", "2026-12-01T00:00:00.000Z", 1));
+    QCOMPARE(received_count, 1);
+    QCOMPARE(source.testCursor(), event_us);
+
+    // 一覧を取得し直したときのように、受信位置を巻き戻して開始し直す
+    // 切断し終えるまでに前の接続から届いたものは使わず、受信位置も進めない
+    // (進めると、巻き戻した位置から受信し直すはずの変更を取りこぼす)
+    source.start(targets, start_us);
+    QCOMPARE(source.testConnectCount(), 1);
+    QCOMPARE(source.testCursor(), start_us);
+    source.testReceived(makeDocumentEvent(AUTHOR_DID, "3mbrt0000002", "create", PUB1_URI,
+                                          "While closing", "2026-12-01T00:00:00.000Z", 2));
+    source.testReceived(makeDocumentEvent(AUTHOR_DID, "3mbrt0000001", "delete", QString(),
+                                          QString(), QString(), 3));
+    QCOMPARE(received_count, 1);
+    QCOMPARE(removed_count, 0);
+    QCOMPARE(source.testCursor(), start_us);
+
+    // 切断し終えたら巻き戻した受信位置から接続し直し、そこからは受信したものを使う
+    source.testDisconnected();
+    QCOMPARE(source.testConnectCount(), 2);
+    QCOMPARE(QUrlQuery(source.testLastUrl()).queryItemValue("cursor"), QString::number(start_us));
+    source.testConnected();
+    source.testReceived(makeDocumentEvent(AUTHOR_DID, "3mbrt0000002", "create", PUB1_URI,
+                                          "After reconnect", "2026-12-01T00:00:00.000Z", 2));
+    QCOMPARE(received_count, 2);
+    QCOMPARE(source.testCursor(), event_us);
+
+    // 接続先の変更で接続し直すときも、切断し終えるまでに届いたものは使わない
+    // (受信位置は残したまま続きから受信し直すので、そこで受信できる)
+    source.setServiceEndpoint("wss://jetstream2.example.com");
+    QCOMPARE(source.testConnectCount(), 2);
+    source.testReceived(makeDocumentEvent(AUTHOR_DID, "3mbrt0000003", "create", PUB1_URI,
+                                          "While closing", "2026-12-01T00:00:00.000Z", 4));
+    QCOMPARE(received_count, 2);
+    source.testDisconnected();
+    QCOMPARE(source.testConnectCount(), 3);
+    QCOMPARE(source.testLastUrl().host(), "jetstream2.example.com");
+    QCOMPARE(QUrlQuery(source.testLastUrl()).queryItemValue("cursor"), QString::number(event_us));
+
+    // 切断し終える前に停止したら接続し直さず、停止後に開始すれば受信できる
+    source.testConnected();
+    source.start(targets, start_us);
+    source.stop();
+    source.testDisconnected();
+    QCOMPARE(source.testConnectCount(), 3);
+    source.start(targets, start_us);
+    QCOMPARE(source.testConnectCount(), 4);
+    source.testReceived(makeDocumentEvent(AUTHOR_DID, "3mbrt0000003", "create", PUB1_URI,
+                                          "After restart", "2026-12-01T00:00:00.000Z", 5));
+    QCOMPARE(received_count, 3);
 }
 
 void standardsite_test::test_SubscriptionDocumentListModel_realtime()
