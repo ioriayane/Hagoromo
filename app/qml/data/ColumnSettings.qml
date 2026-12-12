@@ -25,6 +25,7 @@ QtObject {
     property bool visibleRepostOfMine: true
     property bool visibleRepostByMe: true
     property bool aggregateReactions: true
+    property bool realtime: false
 
     // 保存しない全体からの反映
     property bool updateSeenNotification: true

@@ -74,6 +74,8 @@ struct ColumnItem
 
     ColumnPostType type_visibility;
     bool aggregate_reactions = true;
+    // component_type == StandardDocuments : Jetstreamでリアルタイムに反映する
+    bool realtime = false;
 };
 
 class ColumnListModel : public QAbstractListModel
@@ -115,6 +117,7 @@ public:
         VisibleSubscribedPostRole,
 
         AggregateReactionsRole,
+        RealtimeRole,
     };
     Q_ENUM(ColumnListModelRoles)
     Q_ENUM(FeedComponentType)

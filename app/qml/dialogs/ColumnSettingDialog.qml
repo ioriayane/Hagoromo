@@ -14,6 +14,14 @@ Dialog {
     y: (parent.height - height) * 0.5
     title: qsTr("Column settings")
 
+    onOpened: {
+        if(componentType === 11){
+            // 言語を切り替えたときに選択項目を変更しないと初期表示の言語が変わらないのでいったん変更
+            updateMethodCombo.currentIndex = -1
+            updateMethodCombo.setByValue(realtimeCheckBox.checked ? 2 : (autoLoadingCheckbox.checked ? 1 : 0))
+        }
+    }
+
     property int parentWidth: parent.width
 
     property string columnKey: ""
@@ -21,6 +29,7 @@ Dialog {
 
     property alias autoLoadingCheckbox: autoLoadingCheckbox
     property alias autoLoadingIntervalCombo: autoLoadingIntervalCombo
+    property alias realtimeCheckBox: realtimeCheckBox
     property alias columnWidthSlider: columnWidthSlider
     property alias imageLayoutCombobox: imageLayoutCombobox
     property alias visibleLikeCheckBox: visibleLikeCheckBox
@@ -134,8 +143,10 @@ Dialog {
             },
             State { // StandardDocuments
                 when: columnSettingDialog.componentType === 11
-                PropertyChanges { target: autoLoadingCheckbox; visible: true }
-                PropertyChanges { target: autoLoadingIntervalLayout; visible: true }
+                // 自動更新とリアルタイム更新は排他なので、更新方法として1つを選ぶ
+                PropertyChanges { target: autoLoadingCheckbox; visible: false }
+                PropertyChanges { target: updateMethodLayout; visible: true }
+                PropertyChanges { target: autoLoadingIntervalLayout; visible: true; enabled: updateMethodCombo.currentValue === 1 }
                 PropertyChanges { target: imageLayoutLabel; visible: false }
                 PropertyChanges { target: imageLayoutCombobox; visible: false }
             }
@@ -152,6 +163,29 @@ Dialog {
                     bottomPadding: 10
                     font.pointSize: AdjustedValues.f10
                     text: qsTr("Auto loading")
+                }
+                RowLayout {
+                    id: updateMethodLayout
+                    Layout.topMargin: 10
+                    visible: false
+                    Label {
+                        font.pointSize: AdjustedValues.f10
+                        text: qsTr("Update method")
+                    }
+                    ComboBoxEx {
+                        id: updateMethodCombo
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: implicitHeight * AdjustedValues.ratio
+                        model: ListModel {
+                            ListElement { value: 0; text: qsTr("None") }
+                            ListElement { value: 1; text: qsTr("Auto loading") }
+                            ListElement { value: 2; text: qsTr("Realtime update") }
+                        }
+                        onActivated: {
+                            autoLoadingCheckbox.checked = (currentValue === 1)
+                            realtimeCheckBox.checked = (currentValue === 2)
+                        }
+                    }
                 }
                 RowLayout {
                     id: autoLoadingIntervalLayout
@@ -173,6 +207,11 @@ Dialog {
                             ListElement { value: 1200000; text: qsTr("20 min.") }
                         }
                     }
+                }
+                // リアルタイム更新の設定値の保持用(画面には更新方法として表示する)
+                CheckBox {
+                    id: realtimeCheckBox
+                    visible: false
                 }
 
 

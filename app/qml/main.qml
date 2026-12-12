@@ -273,6 +273,7 @@ ApplicationWindow {
                 visibleRepostByMeCheckBox.checked = columnManageModel.item(i, ColumnListModel.VisibleRepostByMeRole)
 
                 aggregateReactionsCheckBox.checked = columnManageModel.item(i, ColumnListModel.AggregateReactionsRole)
+                realtimeCheckBox.checked = columnManageModel.item(i, ColumnListModel.RealtimeRole)
 
                 open()
             }
@@ -303,6 +304,7 @@ ApplicationWindow {
                 columnManageModel.update(i, ColumnListModel.VisibleRepostByMeRole, visibleRepostByMeCheckBox.checked)
 
                 columnManageModel.update(i, ColumnListModel.AggregateReactionsRole, aggregateReactionsCheckBox.checked)
+                columnManageModel.update(i, ColumnListModel.RealtimeRole, realtimeCheckBox.checked)
 
                 repeater.updateSettings(0)
             }
@@ -1158,6 +1160,7 @@ ApplicationWindow {
                     required property bool visibleRepostOfMine
                     required property bool visibleRepostByMe
                     required property bool aggregateReactions
+                    required property bool realtime
 
                     width: column_width * AdjustedValues.ratio
                     sourceComponent: columnView
@@ -1225,6 +1228,7 @@ ApplicationWindow {
                         item.settings.visibleRepostOfMine = visibleRepostOfMine
                         item.settings.visibleRepostByMe = visibleRepostByMe
                         item.settings.aggregateReactions = aggregateReactions
+                        item.settings.realtime = realtime
 
                         item.settings.updateSeenNotification = settingDialog.settings.updateSeenNotification
                         item.settings.sequentialDisplayOfPosts = (settingDialog.settings.displayOfPosts === "sequential")

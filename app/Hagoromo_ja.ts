@@ -614,22 +614,22 @@ Please recreate AppPassword in the official application.</source>
 <context>
     <name>ColumnListModel</name>
     <message>
-        <location filename="qtquick/column/columnlistmodel.cpp" line="597"/>
+        <location filename="qtquick/column/columnlistmodel.cpp" line="603"/>
         <source>Following</source>
         <translation>タイムライン</translation>
     </message>
     <message>
-        <location filename="qtquick/column/columnlistmodel.cpp" line="600"/>
+        <location filename="qtquick/column/columnlistmodel.cpp" line="606"/>
         <source>Notification</source>
         <translation>通知</translation>
     </message>
     <message>
-        <location filename="qtquick/column/columnlistmodel.cpp" line="603"/>
+        <location filename="qtquick/column/columnlistmodel.cpp" line="609"/>
         <source>Search posts</source>
         <translation>検索(ポスト)</translation>
     </message>
     <message>
-        <location filename="qtquick/column/columnlistmodel.cpp" line="606"/>
+        <location filename="qtquick/column/columnlistmodel.cpp" line="612"/>
         <source>Search users</source>
         <translation>検索(ユーザー)</translation>
     </message>
@@ -642,157 +642,173 @@ Please recreate AppPassword in the official application.</source>
         <translation>カラム設定</translation>
     </message>
     <message>
-        <location filename="qml/dialogs/ColumnSettingDialog.qml" line="154"/>
+        <location filename="qml/dialogs/ColumnSettingDialog.qml" line="165"/>
+        <location filename="qml/dialogs/ColumnSettingDialog.qml" line="181"/>
         <source>Auto loading</source>
         <translation>自動更新</translation>
     </message>
     <message>
-        <location filename="qml/dialogs/ColumnSettingDialog.qml" line="161"/>
+        <location filename="qml/dialogs/ColumnSettingDialog.qml" line="195"/>
         <source>Interval</source>
         <translation>間隔</translation>
     </message>
     <message>
-        <location filename="qml/dialogs/ColumnSettingDialog.qml" line="168"/>
+        <location filename="qml/dialogs/ColumnSettingDialog.qml" line="202"/>
         <source>1 min.</source>
         <translation>1分</translation>
     </message>
     <message>
-        <location filename="qml/dialogs/ColumnSettingDialog.qml" line="169"/>
+        <location filename="qml/dialogs/ColumnSettingDialog.qml" line="203"/>
         <source>3 min.</source>
         <translation>3分</translation>
     </message>
     <message>
-        <location filename="qml/dialogs/ColumnSettingDialog.qml" line="170"/>
+        <location filename="qml/dialogs/ColumnSettingDialog.qml" line="204"/>
         <source>5 min.</source>
         <translation>5分</translation>
     </message>
     <message>
-        <location filename="qml/dialogs/ColumnSettingDialog.qml" line="171"/>
+        <location filename="qml/dialogs/ColumnSettingDialog.qml" line="205"/>
         <source>10 min.</source>
         <translation>10分</translation>
     </message>
     <message>
-        <location filename="qml/dialogs/ColumnSettingDialog.qml" line="172"/>
+        <location filename="qml/dialogs/ColumnSettingDialog.qml" line="206"/>
         <source>15 min.</source>
         <translation>15分</translation>
     </message>
     <message>
-        <location filename="qml/dialogs/ColumnSettingDialog.qml" line="173"/>
+        <location filename="qml/dialogs/ColumnSettingDialog.qml" line="207"/>
         <source>20 min.</source>
         <translation>20分</translation>
     </message>
     <message>
         <location filename="qml/dialogs/ColumnSettingDialog.qml" line="182"/>
+        <source>Realtime update</source>
+        <translation>リアルタイム更新</translation>
+    </message>
+    <message>
+        <location filename="qml/dialogs/ColumnSettingDialog.qml" line="173"/>
+        <source>Update method</source>
+        <translation>更新方法</translation>
+    </message>
+    <message>
+        <location filename="qml/dialogs/ColumnSettingDialog.qml" line="180"/>
+        <source>None</source>
+        <translation>なし</translation>
+    </message>
+    <message>
+        <location filename="qml/dialogs/ColumnSettingDialog.qml" line="221"/>
         <source>Column width</source>
         <translation>カラムの幅</translation>
     </message>
     <message>
-        <location filename="qml/dialogs/ColumnSettingDialog.qml" line="205"/>
+        <location filename="qml/dialogs/ColumnSettingDialog.qml" line="244"/>
         <source>Image layout</source>
         <translation>画像のレイアウト</translation>
     </message>
     <message>
-        <location filename="qml/dialogs/ColumnSettingDialog.qml" line="213"/>
+        <location filename="qml/dialogs/ColumnSettingDialog.qml" line="252"/>
         <source>Compact</source>
         <translation>コンパクト</translation>
     </message>
     <message>
-        <location filename="qml/dialogs/ColumnSettingDialog.qml" line="214"/>
+        <location filename="qml/dialogs/ColumnSettingDialog.qml" line="253"/>
         <source>Normal</source>
         <translation>ふつう</translation>
     </message>
     <message>
-        <location filename="qml/dialogs/ColumnSettingDialog.qml" line="215"/>
+        <location filename="qml/dialogs/ColumnSettingDialog.qml" line="254"/>
         <source>When one is whole</source>
         <translation>1枚のときは全体</translation>
     </message>
     <message>
-        <location filename="qml/dialogs/ColumnSettingDialog.qml" line="216"/>
+        <location filename="qml/dialogs/ColumnSettingDialog.qml" line="255"/>
         <source>All whole</source>
         <translation>すべて全体</translation>
     </message>
     <message>
-        <location filename="qml/dialogs/ColumnSettingDialog.qml" line="244"/>
+        <location filename="qml/dialogs/ColumnSettingDialog.qml" line="283"/>
         <source>Display</source>
         <translation>表示</translation>
     </message>
     <message>
-        <location filename="qml/dialogs/ColumnSettingDialog.qml" line="253"/>
+        <location filename="qml/dialogs/ColumnSettingDialog.qml" line="292"/>
         <source>Like</source>
         <translation>いいね</translation>
     </message>
     <message>
-        <location filename="qml/dialogs/ColumnSettingDialog.qml" line="261"/>
+        <location filename="qml/dialogs/ColumnSettingDialog.qml" line="300"/>
         <source>Repost</source>
         <translation>リポスト</translation>
     </message>
     <message>
-        <location filename="qml/dialogs/ColumnSettingDialog.qml" line="269"/>
+        <location filename="qml/dialogs/ColumnSettingDialog.qml" line="308"/>
         <source>Follow</source>
         <translation>フォロー</translation>
     </message>
     <message>
-        <location filename="qml/dialogs/ColumnSettingDialog.qml" line="277"/>
+        <location filename="qml/dialogs/ColumnSettingDialog.qml" line="316"/>
         <source>Mention</source>
         <translation>メンション</translation>
     </message>
     <message>
-        <location filename="qml/dialogs/ColumnSettingDialog.qml" line="285"/>
+        <location filename="qml/dialogs/ColumnSettingDialog.qml" line="324"/>
         <source>Reply</source>
         <translation>リプライ</translation>
     </message>
     <message>
-        <location filename="qml/dialogs/ColumnSettingDialog.qml" line="293"/>
+        <location filename="qml/dialogs/ColumnSettingDialog.qml" line="332"/>
         <source>Quote</source>
         <translation>引用</translation>
     </message>
     <message>
-        <location filename="qml/dialogs/ColumnSettingDialog.qml" line="302"/>
+        <location filename="qml/dialogs/ColumnSettingDialog.qml" line="341"/>
         <source>Like via repost</source>
         <translation>リポストのいいね</translation>
     </message>
     <message>
-        <location filename="qml/dialogs/ColumnSettingDialog.qml" line="310"/>
+        <location filename="qml/dialogs/ColumnSettingDialog.qml" line="349"/>
         <source>Repost via repost</source>
         <translation>リポストのリポスト</translation>
     </message>
     <message>
-        <location filename="qml/dialogs/ColumnSettingDialog.qml" line="318"/>
+        <location filename="qml/dialogs/ColumnSettingDialog.qml" line="357"/>
         <source>Subscribed post</source>
         <translation>投稿の購読</translation>
     </message>
     <message>
-        <location filename="qml/dialogs/ColumnSettingDialog.qml" line="327"/>
+        <location filename="qml/dialogs/ColumnSettingDialog.qml" line="366"/>
         <source>Reply to unfollowed users</source>
         <translation>フォローしていないユーザーへの返信</translation>
     </message>
     <message>
-        <location filename="qml/dialogs/ColumnSettingDialog.qml" line="335"/>
+        <location filename="qml/dialogs/ColumnSettingDialog.qml" line="374"/>
         <source>Reposts by the user</source>
         <translation>本人によるリポスト</translation>
     </message>
     <message>
-        <location filename="qml/dialogs/ColumnSettingDialog.qml" line="343"/>
+        <location filename="qml/dialogs/ColumnSettingDialog.qml" line="382"/>
         <source>Reposts of users followed</source>
         <translation>フォローしているユーザーのポストのリポスト</translation>
     </message>
     <message>
-        <location filename="qml/dialogs/ColumnSettingDialog.qml" line="351"/>
+        <location filename="qml/dialogs/ColumnSettingDialog.qml" line="390"/>
         <source>Reposts of users you do not follow</source>
         <translation>フォローしていないユーザーのポストのリポスト</translation>
     </message>
     <message>
-        <location filename="qml/dialogs/ColumnSettingDialog.qml" line="359"/>
+        <location filename="qml/dialogs/ColumnSettingDialog.qml" line="398"/>
         <source>Reposts of your posts</source>
         <translation>カラムのアカウントのポストのリポスト</translation>
     </message>
     <message>
-        <location filename="qml/dialogs/ColumnSettingDialog.qml" line="367"/>
+        <location filename="qml/dialogs/ColumnSettingDialog.qml" line="406"/>
         <source>Reposts by you</source>
         <translation>カラムのアカウントによるリポスト</translation>
     </message>
     <message>
-        <location filename="qml/dialogs/ColumnSettingDialog.qml" line="375"/>
+        <location filename="qml/dialogs/ColumnSettingDialog.qml" line="414"/>
         <source>Aggregate reactions</source>
         <translation>リアクションを集約する</translation>
     </message>
@@ -809,12 +825,12 @@ Please recreate AppPassword in the official application.</source>
         <translation type="vanished">フォローしていないユーザーのリポスト</translation>
     </message>
     <message>
-        <location filename="qml/dialogs/ColumnSettingDialog.qml" line="386"/>
+        <location filename="qml/dialogs/ColumnSettingDialog.qml" line="425"/>
         <source>Cancel</source>
         <translation>キャンセル</translation>
     </message>
     <message>
-        <location filename="qml/dialogs/ColumnSettingDialog.qml" line="396"/>
+        <location filename="qml/dialogs/ColumnSettingDialog.qml" line="435"/>
         <source>OK</source>
         <translation>OK</translation>
     </message>
@@ -822,124 +838,124 @@ Please recreate AppPassword in the official application.</source>
 <context>
     <name>ColumnView</name>
     <message>
-        <location filename="qml/view/ColumnView.qml" line="215"/>
+        <location filename="qml/view/ColumnView.qml" line="217"/>
         <source>Post thread</source>
         <translation>ポストスレッド</translation>
     </message>
     <message>
-        <location filename="qml/view/ColumnView.qml" line="262"/>
+        <location filename="qml/view/ColumnView.qml" line="264"/>
         <source>Quotes</source>
         <translation>引用ポスト</translation>
     </message>
     <message>
-        <location filename="qml/view/ColumnView.qml" line="892"/>
+        <location filename="qml/view/ColumnView.qml" line="896"/>
         <source>Back to first</source>
         <translation>最初に戻る</translation>
     </message>
     <message>
-        <location filename="qml/view/ColumnView.qml" line="922"/>
+        <location filename="qml/view/ColumnView.qml" line="926"/>
         <source>Home</source>
         <translation>ホーム</translation>
     </message>
     <message>
-        <location filename="qml/view/ColumnView.qml" line="923"/>
+        <location filename="qml/view/ColumnView.qml" line="927"/>
         <source>Notifications</source>
         <translation>通知</translation>
     </message>
     <message>
-        <location filename="qml/view/ColumnView.qml" line="924"/>
+        <location filename="qml/view/ColumnView.qml" line="928"/>
         <source>Search posts</source>
         <translation>検索(ポスト)</translation>
     </message>
     <message>
-        <location filename="qml/view/ColumnView.qml" line="925"/>
+        <location filename="qml/view/ColumnView.qml" line="929"/>
         <source>Search users</source>
         <translation>検索(ユーザー)</translation>
     </message>
     <message>
-        <location filename="qml/view/ColumnView.qml" line="926"/>
-        <location filename="qml/view/ColumnView.qml" line="992"/>
+        <location filename="qml/view/ColumnView.qml" line="930"/>
+        <location filename="qml/view/ColumnView.qml" line="1002"/>
         <source>Feed</source>
         <translation>フィード</translation>
     </message>
     <message>
-        <location filename="qml/view/ColumnView.qml" line="927"/>
+        <location filename="qml/view/ColumnView.qml" line="931"/>
         <source>User</source>
         <translation>ユーザー</translation>
     </message>
     <message>
-        <location filename="qml/view/ColumnView.qml" line="928"/>
+        <location filename="qml/view/ColumnView.qml" line="932"/>
         <source>List</source>
         <translation>リスト</translation>
     </message>
     <message>
-        <location filename="qml/view/ColumnView.qml" line="929"/>
-        <location filename="qml/view/ColumnView.qml" line="930"/>
+        <location filename="qml/view/ColumnView.qml" line="933"/>
+        <location filename="qml/view/ColumnView.qml" line="934"/>
         <source>Chat</source>
         <translation>チャット</translation>
     </message>
     <message>
-        <location filename="qml/view/ColumnView.qml" line="931"/>
+        <location filename="qml/view/ColumnView.qml" line="935"/>
         <source>Realtime</source>
         <translation>リアルタイム</translation>
     </message>
     <message>
-        <location filename="qml/view/ColumnView.qml" line="932"/>
+        <location filename="qml/view/ColumnView.qml" line="936"/>
         <source>Saved posts</source>
         <translation>ブックマーク</translation>
     </message>
     <message>
-        <location filename="qml/view/ColumnView.qml" line="933"/>
+        <location filename="qml/view/ColumnView.qml" line="937"/>
         <source>Subscribed articles</source>
         <translation>購読中の記事</translation>
     </message>
     <message>
-        <location filename="qml/view/ColumnView.qml" line="934"/>
+        <location filename="qml/view/ColumnView.qml" line="938"/>
         <source>Unknown</source>
         <translation>不明</translation>
     </message>
     <message>
-        <location filename="qml/view/ColumnView.qml" line="969"/>
+        <location filename="qml/view/ColumnView.qml" line="979"/>
         <source>Column settings</source>
         <translation>カラムの設定</translation>
     </message>
     <message>
-        <location filename="qml/view/ColumnView.qml" line="976"/>
+        <location filename="qml/view/ColumnView.qml" line="986"/>
         <source>Move to left</source>
         <translation>左へ移動</translation>
     </message>
     <message>
-        <location filename="qml/view/ColumnView.qml" line="981"/>
+        <location filename="qml/view/ColumnView.qml" line="991"/>
         <source>Move to right</source>
         <translation>右へ移動</translation>
     </message>
     <message>
-        <location filename="qml/view/ColumnView.qml" line="986"/>
+        <location filename="qml/view/ColumnView.qml" line="996"/>
         <source>Delete column</source>
         <translation>削除</translation>
     </message>
     <message>
-        <location filename="qml/view/ColumnView.qml" line="996"/>
+        <location filename="qml/view/ColumnView.qml" line="1006"/>
         <source>Copy url</source>
         <translation>URLをコピー</translation>
     </message>
     <message>
-        <location filename="qml/view/ColumnView.qml" line="1005"/>
+        <location filename="qml/view/ColumnView.qml" line="1015"/>
         <source>Open in Official</source>
         <translation>公式で開く</translation>
     </message>
     <message>
-        <location filename="qml/view/ColumnView.qml" line="1016"/>
+        <location filename="qml/view/ColumnView.qml" line="1026"/>
         <source>Drop</source>
         <translation>解除</translation>
     </message>
     <message>
-        <location filename="qml/view/ColumnView.qml" line="1016"/>
+        <location filename="qml/view/ColumnView.qml" line="1026"/>
         <source>Save</source>
         <translation>保存</translation>
     </message>
     <message>
-        <location filename="qml/view/ColumnView.qml" line="1034"/>
+        <location filename="qml/view/ColumnView.qml" line="1044"/>
         <source>Settings</source>
         <translation>設定</translation>
     </message>
@@ -5787,7 +5803,7 @@ Who do you want to enable this for?</source>
     </message>
     <message>
         <location filename="qml/main.qml" line="136"/>
-        <location filename="qml/main.qml" line="635"/>
+        <location filename="qml/main.qml" line="637"/>
         <source>Search posts</source>
         <translation>検索(ポスト)</translation>
     </message>
@@ -5816,28 +5832,28 @@ Who do you want to enable this for?</source>
         <translation>いくつかのアカウントでログインが必要です。</translation>
     </message>
     <message>
-        <location filename="qml/main.qml" line="402"/>
-        <location filename="qml/main.qml" line="407"/>
+        <location filename="qml/main.qml" line="404"/>
+        <location filename="qml/main.qml" line="409"/>
         <source>Updating &apos;Edit interaction settings&apos; ...</source>
         <translation>投稿への反応の設定を更新中 ...</translation>
     </message>
     <message>
-        <location filename="qml/main.qml" line="569"/>
+        <location filename="qml/main.qml" line="571"/>
         <source>Loading lists</source>
         <translation>リストの読み込み中</translation>
     </message>
     <message>
-        <location filename="qml/main.qml" line="615"/>
+        <location filename="qml/main.qml" line="617"/>
         <source>Chat</source>
         <translation>チャット</translation>
     </message>
     <message>
-        <location filename="qml/main.qml" line="1344"/>
+        <location filename="qml/main.qml" line="1348"/>
         <source>Chat list</source>
         <translation>チャット一覧</translation>
     </message>
     <message>
-        <location filename="qml/main.qml" line="1436"/>
+        <location filename="qml/main.qml" line="1440"/>
         <source>Loading account(s) ...</source>
         <translation>アカウント情報の読み込み中 ...</translation>
     </message>
