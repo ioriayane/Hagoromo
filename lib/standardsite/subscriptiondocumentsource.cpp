@@ -2,6 +2,8 @@
 #include "atprotocol/lexicons_func_unknown.h"
 #include "extension/com/atproto/repo/comatprotorepolistrecordsex.h"
 
+#include <QDateTime>
+
 using AtProtocolInterface::ComAtprotoRepoListRecordsEx;
 using namespace AtProtocolType;
 
@@ -12,7 +14,11 @@ const int SubscriptionDocumentSource::DOCUMENTS_PER_OWNER = 10;
 const int SubscriptionDocumentSource::MAX_CONCURRENT_OWNERS = 4;
 
 SubscriptionDocumentSource::SubscriptionDocumentSource(QObject *parent)
-    : AbstractDocumentSource { parent }, m_generation(0), m_active(0)
+    : AbstractDocumentSource { parent },
+      m_generation(0),
+      m_fetchStartedUs(0),
+      m_active(0),
+      m_batchUpdatesOwners(false)
 {
     // 所有者ごとのPDSの解決の失敗はその所有者を飛ばすだけにする(エラーとして通知しない)
 }
@@ -34,9 +40,28 @@ void SubscriptionDocumentSource::refresh(Callback callback)
     startSubscriptions(true, callback);
 }
 
+QHash<QString, DocumentStreamSource::Target> SubscriptionDocumentSource::streamTargets() const
+{
+    QHash<QString, DocumentStreamSource::Target> targets;
+    for (auto it = m_owners.cbegin(); it != m_owners.cend(); ++it) {
+        DocumentStreamSource::Target target;
+        target.publications = it.value().publications;
+        target.serviceEndpoint = it.value().serviceEndpoint;
+        targets.insert(it.key(), target);
+    }
+    return targets;
+}
+
+qint64 SubscriptionDocumentSource::fetchStartedUs() const
+{
+    return m_fetchStartedUs;
+}
+
 void SubscriptionDocumentSource::startSubscriptions(bool refreshing, Callback callback)
 {
     m_generation++;
+    // リアルタイムの受信はこの時刻から始めれば取得中に作成されたドキュメントも取りこぼさない
+    m_fetchStartedUs = QDateTime::currentMSecsSinceEpoch() * 1000;
     m_pendingPublications.clear();
     m_pendingOrder.clear();
     m_queue.clear();
@@ -44,6 +69,7 @@ void SubscriptionDocumentSource::startSubscriptions(bool refreshing, Callback ca
     m_active = 0;
     m_batchItems.clear();
     m_batchCallback = nullptr;
+    m_batchUpdatesOwners = false;
 
     if (account().did.isEmpty()) {
         callback(false, QList<StandardDocumentItem>());
@@ -65,7 +91,7 @@ void SubscriptionDocumentSource::getNext(Callback callback)
         callback(true, QList<StandardDocumentItem>());
         return;
     }
-    fetchOwners(dids, QSet<QString>(), callback);
+    fetchOwners(dids, QSet<QString>(), false, callback);
 }
 
 bool SubscriptionDocumentSource::hasNext() const
@@ -147,20 +173,23 @@ void SubscriptionDocumentSource::finishSubscriptions(bool refreshing, Callback c
     m_pendingOrder.clear();
 
     if (m_ownerOrder.isEmpty()) {
+        emit ownersUpdated();
         callback(true, QList<StandardDocumentItem>());
     } else {
-        fetchOwners(m_ownerOrder, head_only_dids, callback);
+        fetchOwners(m_ownerOrder, head_only_dids, true, callback);
     }
 }
 
 void SubscriptionDocumentSource::fetchOwners(const QStringList &dids,
-                                             const QSet<QString> &head_only_dids, Callback callback)
+                                             const QSet<QString> &head_only_dids,
+                                             bool updating_owners, Callback callback)
 {
     m_queue = dids;
     m_headOnlyDids = head_only_dids;
     m_active = 0;
     m_batchItems.clear();
     m_batchCallback = callback;
+    m_batchUpdatesOwners = updating_owners;
     startNextOwners();
 }
 
@@ -271,6 +300,11 @@ void SubscriptionDocumentSource::finishOwner(const QString &did,
         m_batchCallback = nullptr;
         m_batchItems.clear();
         m_active = 0;
+        if (m_batchUpdatesOwners) {
+            // 所有者のPDSが解決できてから通知する(受信したドキュメントの画像の取得に使う)
+            m_batchUpdatesOwners = false;
+            emit ownersUpdated();
+        }
         if (callback) {
             callback(true, batch_items);
         }

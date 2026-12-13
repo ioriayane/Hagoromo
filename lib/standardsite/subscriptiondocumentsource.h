@@ -2,6 +2,7 @@
 #define SUBSCRIPTIONDOCUMENTSOURCE_H
 
 #include "standardsite/abstractdocumentsource.h"
+#include "standardsite/documentstreamsource.h"
 #include "account/serviceendpointresolver.h"
 
 #include <QHash>
@@ -24,12 +25,21 @@ public:
     // 取得済みの所有者の続きの取得位置は変えない(新しく購読した所有者は続きを取得できるようにする)
     void refresh(Callback callback) override;
 
+    // リアルタイムで受信する対象(所有者DIDごとの購読しているpublicationとPDS)
+    QHash<QString, DocumentStreamSource::Target> streamTargets() const;
+    // 最後に購読情報から取得し直し始めた時刻(unix時間のマイクロ秒)
+    qint64 fetchStartedUs() const;
+
     // 購読情報を取得するページ数の上限(1ページ100件)
     static const int MAX_SUBSCRIPTION_PAGES;
     // 所有者ごとに1回で取得するドキュメントの件数
     static const int DOCUMENTS_PER_OWNER;
     // 同時に取得する所有者の数
     static const int MAX_CONCURRENT_OWNERS;
+
+signals:
+    // 購読情報から取得し直し終えた(streamTargets()が更新された)
+    void ownersUpdated();
 
 private:
     struct Owner
@@ -48,7 +58,7 @@ private:
                            Callback callback);
     void finishSubscriptions(bool refreshing, Callback callback);
     void fetchOwners(const QStringList &dids, const QSet<QString> &head_only_dids,
-                     Callback callback);
+                     bool updating_owners, Callback callback);
     void startNextOwners();
     void fetchOwner(const QString &did, quint64 generation);
     void listDocuments(const QString &did, const QString &service_endpoint, quint64 generation);
@@ -57,6 +67,7 @@ private:
 
     // 取得し直したときに前回の取得結果を捨てるための世代
     quint64 m_generation;
+    qint64 m_fetchStartedUs;
     QHash<QString, Owner> m_owners; // [did]
     QStringList m_ownerOrder; // 購読情報に出てきた順のdid
     // 取得中の購読情報(取得し終えてからm_ownersへ反映する)
@@ -70,6 +81,8 @@ private:
     int m_active;
     QList<StandardDocumentItem> m_batchItems;
     Callback m_batchCallback;
+    // 取得中の処理が購読情報から取得し直したものか(終わったらownersUpdatedを通知する)
+    bool m_batchUpdatesOwners;
 
     ServiceEndpointResolver m_serviceEndpointResolver;
 };

@@ -37,6 +37,12 @@ ComAtprotoSyncSubscribeReposEx::ComAtprotoSyncSubscribeReposEx(QObject *parent)
             &ComAtprotoSyncSubscribeReposEx::onTextMessageReceived);
     connect(&m_webSocket, &QWebSocket::disconnected, this,
             &ComAtprotoSyncSubscribeReposEx::onDisconnected);
+    connect(&m_webSocket, &QWebSocket::pong, this,
+            [this](quint64 elapsedTime, const QByteArray &payload) {
+                Q_UNUSED(elapsedTime)
+                Q_UNUSED(payload)
+                emit pongReceived();
+            });
 
     connect(&m_webSocket, QOverload<const QList<QSslError> &>::of(&QWebSocket::sslErrors), this,
             [this](const QList<QSslError> &errors) {
@@ -73,6 +79,17 @@ void ComAtprotoSyncSubscribeReposEx::open(const QUrl &url, SubScribeMode mode)
 void ComAtprotoSyncSubscribeReposEx::close()
 {
     closeWebSocket();
+}
+
+void ComAtprotoSyncSubscribeReposEx::ping()
+{
+    // closeWebSocket()と同じく所属スレッド以外からは直接操作しない
+    if (QThread::currentThread() == m_webSocket.thread()) {
+        m_webSocket.ping();
+    } else {
+        QMetaObject::invokeMethod(
+                &m_webSocket, [this]() { m_webSocket.ping(); }, Qt::QueuedConnection);
+    }
 }
 
 QAbstractSocket::SocketState ComAtprotoSyncSubscribeReposEx::state() const

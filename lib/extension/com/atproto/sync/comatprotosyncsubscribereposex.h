@@ -21,6 +21,8 @@ public:
 
     void open(const QUrl &url, SubScribeMode mode = SubScribeMode::Firehose);
     void close();
+    // 接続が生きているか確認する(応答はpongReceived)
+    void ping();
     QAbstractSocket::SocketState state() const;
 
     static QJsonObject convertJetStreamMessage(const QByteArray &message);
@@ -37,6 +39,7 @@ signals:
     void connectedToService();
     void disconnectFromService();
     void socketStateChanged(QAbstractSocket::SocketState state);
+    void pongReceived();
 
 public slots:
     void onConnected();

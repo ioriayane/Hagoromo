@@ -86,6 +86,8 @@ QVariant ColumnListModel::item(int row, ColumnListModelRoles role) const
         return m_columnList.at(row).type_visibility.subscribed_post;
     else if (role == AggregateReactionsRole)
         return m_columnList.at(row).aggregate_reactions;
+    else if (role == RealtimeRole)
+        return m_columnList.at(row).realtime;
 
     return QVariant();
 }
@@ -148,6 +150,8 @@ void ColumnListModel::update(int row, ColumnListModelRoles role, const QVariant 
         m_columnList[row].type_visibility.subscribed_post = value.toBool();
     else if (role == AggregateReactionsRole)
         m_columnList[row].aggregate_reactions = value.toBool();
+    else if (role == RealtimeRole)
+        m_columnList[row].realtime = value.toBool();
 
     emit dataChanged(index(row), index(row));
 
@@ -482,6 +486,7 @@ void ColumnListModel::save() const
         column_item["value"] = item.value;
         column_item["value_list"] = QJsonArray::fromStringList(item.value_list);
         column_item["aggregate_reactions"] = item.aggregate_reactions;
+        column_item["realtime"] = item.realtime;
 
         QJsonObject notification;
         notification["like"] = item.type_visibility.like;
@@ -540,6 +545,7 @@ void ColumnListModel::load()
                     item.value_list.append(v.toString());
                 }
                 item.aggregate_reactions = obj.value("aggregate_reactions").toBool(true);
+                item.realtime = obj.value("realtime").toBool(false);
 
                 item.type_visibility.like =
                         obj.value("type_visibility").toObject().value("like").toBool(true);
@@ -661,6 +667,7 @@ QHash<int, QByteArray> ColumnListModel::roleNames() const
     roles[VisibleSubscribedPostRole] = "visibleSubscribedPost";
 
     roles[AggregateReactionsRole] = "aggregateReactions";
+    roles[RealtimeRole] = "realtime";
 
     return roles;
 }

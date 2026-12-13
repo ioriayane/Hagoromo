@@ -10,6 +10,9 @@ description: This is a multi-column Bluesky client.
 
 - Add
   - Add the ability to change the position of a column by dragging and dropping its header
+  - Add a feature to display articles compatible with Standard.site that the user subscribes to in a column
+  - Add a tab to the profile that displays the Standard.site articles owned by that user
+  - Add a feature to display a simplified version of Standard.site-compatible articles within Hagoromo
 - Update
   - Add a tooltip to the icon button
   - Strengthen connection security (login credentials are no longer passed on when a server redirects a request to a different server)

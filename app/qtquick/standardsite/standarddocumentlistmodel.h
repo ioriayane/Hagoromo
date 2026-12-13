@@ -98,6 +98,8 @@ protected:
     // 取得したドキュメントを並び順を保って追加する(同じuriは置き換える)
     // 戻り値は一覧に追加(置き換え)した件数
     int appendItems(const QList<StandardDocumentItem> &items);
+    // 一覧から取り除く(見つからなければ何もしない)
+    void removeItem(const QString &uri);
 
 private:
     void receiveItems(bool success, const QList<StandardDocumentItem> &items, int remaining_pages);
