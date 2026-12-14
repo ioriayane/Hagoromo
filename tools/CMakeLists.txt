@@ -1,2 +1,3 @@
 add_subdirectory(decodecar)
 add_subdirectory(firehosereader)
+add_subdirectory(standardsitewriter)

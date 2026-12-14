@@ -1,0 +1,16 @@
+{
+    "uri": "at://did:plc:blog/tech.relog.test.blog.entry/e1",
+    "cid": "bafyreie1",
+    "value": {
+        "$type": "tech.relog.test.blog.entry",
+        "publication": "at://did:plc:blog/site.standard.publication/pub1",
+        "title": "Entry <1>",
+        "path": "/entries/e1",
+        "content": "Body",
+        "contentFormat": "markdown",
+        "status": "published",
+        "tags": ["a"],
+        "createdAt": "2026-12-01T00:00:00.000Z",
+        "publishedAt": "2026-12-01T01:00:00.000Z"
+    }
+}

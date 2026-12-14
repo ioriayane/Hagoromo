@@ -1,0 +1,13 @@
+{
+    "records": [
+        {
+            "uri": "at://did:plc:blog/site.standard.publication/pub1",
+            "cid": "bafyreipub1",
+            "value": {
+                "$type": "site.standard.publication",
+                "name": "Test Blog",
+                "url": "https://example.com/test_blog"
+            }
+        }
+    ]
+}

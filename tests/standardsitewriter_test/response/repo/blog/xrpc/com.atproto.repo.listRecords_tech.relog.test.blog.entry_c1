@@ -1,0 +1,18 @@
+{
+    "records": [
+        {
+            "uri": "at://did:plc:blog/tech.relog.test.blog.entry/e2",
+            "cid": "bafyreie2",
+            "value": {
+                "$type": "tech.relog.test.blog.entry",
+                "publication": "at://did:plc:blog/site.standard.publication/pub1",
+                "title": "Draft entry",
+                "path": "/entries/e2",
+                "content": "Draft",
+                "contentFormat": "markdown",
+                "status": "draft",
+                "createdAt": "2026-12-02T00:00:00.000Z"
+            }
+        }
+    ]
+}
