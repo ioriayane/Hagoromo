@@ -3,18 +3,18 @@
 ## 背景と目的
 
 - Standard.site対応の動作確認には、実際に記事のあるブログが必要である。
-- 実働しているブログでテストデータを作ると、無意味な記事が購読している他のユーザーにも表示されてしまう。
+- 運用中のブログでテストデータを作ると、無意味な記事が購読している他のユーザーにも表示されてしまう。
 - そのため、Web画面のない簡易的なテスト用ブログシステムを、`tools/` 配下のコマンドラインツールとして作る。
 
 ## 基本方針
 
 - 通常のブログシステムと同じ構成にする。
-  - ブログ独自の記事レコード（フルスペック）を `tech.relog.test.blog.entry` に保存する。
+  - 記事のすべての項目を、ブログ独自のレコード `tech.relog.test.blog.entry` に保存する。
   - 同時に、その簡易版を `site.standard.document` として作成する。
-  - ブログ独自のレコードにすることで、Standard.siteの表現力の制約を受けない。
+  - ブログ独自のレコードには、Standard.siteのLexiconにない項目（下書きの状態や本文の形式など）も保存できる。
   - Hagoromoの長文投稿（`site.mochott.article` と `site.standard.document` を同じrkeyで作成）と同じ構成である。
 - `site.standard.*` のレコードは本物を操作する。
-  - AppViewなどに流れても問題ない。
+  - AppViewなどに配信されても問題ない。
   - テスト専用のpublicationを作るため、購読しない限り他のユーザーのカラムには表示されない。
 - Hagoromoの修正は不要とする。
   - Hagoromoが読むのは `site.standard.*` だけのため、現在の実装のまま一覧、全文表示、カラム、リアルタイム受信を確認できる。
@@ -77,7 +77,7 @@
 ## コマンド
 
 ツール（実行ファイル）は `StandardSiteWriter`（`tools/standardsitewriter/`）とする。既存のツールと同じくC++（Qt）で作成し、HagoromoLibを利用する。
-ツールはDebugビルドのときだけビルドされる（`tests` と `tools` はDebugビルドのときだけ追加される）。
+`tests` と `tools` はDebugビルドのときだけCMakeに追加されるため、ツールもDebugビルドのときだけビルドされる。
 
 ```
 StandardSiteWriter --account blog login --handle test-blog.example.com [--service https://bsky.social]
@@ -95,18 +95,18 @@ StandardSiteWriter --account blog export --out dir [--blog <rkey|at-uri>]
 StandardSiteWriter --account reader subscribe|unsubscribe <publication at-uri>
 ```
 
-- `--account` で使用するアカウント（保存したセッションの名前）を指定する。省略時は `default` とする。
-  - ファイル名に使うため、英数字と `-` `_` だけ（64文字まで）とする。
-- 通信の詳細なログ（HagoromoLibのログ）は出力しない。`--verbose` を付けたときだけ出力する。
+- `--account` で、使うアカウント（保存したセッションの名前）を指定する。省略すると `default` が使われる。
+  - アカウント名はファイル名に使うため、英数字と `-` `_` の64文字までとする。
+- 通信の詳細なログ（HagoromoLibのログ）は、`--verbose` を付けたときだけ出力される。
 
 | コマンド | 内容 |
 |---|---|
 | `login` | アプリパスワードでログインし、セッションを保存する |
 | `logout` | 保存したセッションを削除する |
 | `blog create` | `site.standard.publication` を作成する |
-| `blog list` / `delete` | 自分の `site.standard.publication` の一覧の表示、削除 |
-| `entry create` | 記事を作成する（`--draft` なしなら公開まで行う）。`--count` で一括作成する |
-| `entry publish` / `update` / `delete` | 記事の公開、更新、削除 |
+| `blog list` / `delete` | 自分の `site.standard.publication` の一覧を表示する、削除する |
+| `entry create` | 記事を作成する（`--draft` を付けなければ公開もする）。`--count` で一括作成する |
+| `entry publish` / `update` / `delete` | 記事を公開する、更新する、削除する |
 | `list` | テスト用ブログの記事の一覧を表示する |
 | `subscribe` / `unsubscribe` | 読む側のアカウントでpublicationを購読する、購読を解除する |
 | `clean` | テスト用ブログの記事をすべて削除する |
@@ -114,38 +114,45 @@ StandardSiteWriter --account reader subscribe|unsubscribe <publication at-uri>
 
 ### `entry create`
 
-- 記事を書くpublicationは `--blog`（rkeyかat-uri）で指定する。省略時はアカウントにpublicationが1つだけならそれを使う。
-- 本文は `--text`（ファイル）か `--body` で指定する。省略時は作成日時を入れた定型文にする。
-- `path` の省略時は `/entries/<rkey>` とする。`..` を含むパスは使えない。
-- `--count` で一括作成するときは、タイトルに `(1/30)` のように番号を付け、`--published-at` の日時から1秒ずつさかのぼらせる（最後の記事が指定した日時になる）。
-- 1記事ごとに1回の `applyWrites` で書く。
+- 記事を書くpublicationは `--blog`（rkeyかat-uri）で指定する。
+  - 省略すると、アカウントにあるpublicationが使われる。publicationがないときや2つ以上あるときはエラーになる。
+- 本文は `--text`（ファイル）か `--body` で指定する。省略すると、作成日時を入れた定型文が使われる。
+- `--path` を省略すると、`/entries/<rkey>` が使われる。`..` を含むパスはエラーになる。
+- `--count` で一括作成すると、タイトルに `(1/30)` のような番号が付けられる。
+  - `publishedAt` は1秒ずつずらされ、最後の記事が `--published-at` の日時になる。
+- 1記事ごとに1回の `applyWrites` で書き込まれる。
 
 ### `entry publish` / `update` / `delete`
 
-- `publish`: 下書きの `entry` を `published` にし、`site.standard.document` を作成する。`publishedAt` は `--published-at`（省略時は現在）。`site.standard.document` がすでにあればエラーにする。
-- `update`: 指定した項目（`--title` / `--text` / `--body` / `--path` / `--tags` / `--cover` / `--published-at`）を置き換え、`updatedAt` を `--updated-at`（省略時は現在）にする。公開済みなら `site.standard.document` も更新する（なければ作成する）。
-- `delete`: `entry` と同じrkeyの `site.standard.document` のうち、存在するものを削除する。
+- `publish`: 下書きの `entry` を `published` にし、`site.standard.document` を作成する。`publishedAt` には `--published-at` の日時（省略すると現在の日時）が入る。`site.standard.document` がすでにあるときはエラーになる。
+- `update`: 指定した項目（`--title` / `--text` / `--body` / `--path` / `--tags` / `--cover` / `--published-at`）を置き換える。`updatedAt` には `--updated-at` の日時（省略すると現在の日時）が入る。公開済みの記事は `site.standard.document` も更新される（なければ作成される）。
+- `delete`: `entry` と同じrkeyの `site.standard.document` のうち、存在するものが削除される。
 
 ### `list`
 
-- `entry` と `site.standard.document` をrkeyで突き合わせ、rkeyの順（作成順）に表示する。
-- 状態は `draft` / `published` / `scheduled`（`publishedAt` が未来） / `no-document`（公開済みなのに `site.standard.document` がない） / `document-only`（`entry` のない `site.standard.document`。`site` も表示する）とする。
+- `entry` と `site.standard.document` はrkeyで突き合わされ、rkeyの順（作成順）に表示される。
+- 表示する状態は次のとおり。
+  - `draft`: 下書き
+  - `published`: 公開済み
+  - `scheduled`: `publishedAt` が未来の日時
+  - `no-document`: 公開済みなのに `site.standard.document` がない
+  - `document-only`: `entry` のない `site.standard.document`（`site` も表示する）
 
 ### `clean`
 
-- 以下を削除する（`applyWrites` は1回100件まで）。
+- 次のレコードが削除される（`applyWrites` は1回100件まで）。
   - すべての `entry`
   - `entry` と同じrkeyの `site.standard.document`
   - `site` が自分のpublicationの `site.standard.document`（`--document-only` で作成した記事など）
-- `--all-documents` を付けると、他のサービスで作成したものも含めて `site.standard.document` をすべて削除する。
-- publicationと購読は削除しない（`blog delete` / `unsubscribe` で削除する）。
+- `--all-documents` を付けると、他のサービスで作成したものも含めて `site.standard.document` がすべて削除される。
+- publicationと購読は削除されない。削除するときは `blog delete` / `unsubscribe` を使う。
 
 ### `export`
 
-- `--out` のフォルダを公開するWebサーバーのドキュメントルートとみなして書き出す。
+- `--out` のフォルダをWebサーバーのドキュメントルートとみなして、次のファイルが書き出される。
   - `<out>/.well-known/site.standard.publication/<publicationのパス>`
   - `<out>/<publicationのパス>/<entry.path>/index.html`（公開済みの `entry` のみ）
-- `--blog` を省略したときは、urlがhttpsの自分のpublicationをすべて書き出す。
+- `--blog` を省略すると、urlがhttpsの自分のpublicationがすべて書き出される。
 
 ### 異常系のテストデータ
 
@@ -164,16 +171,17 @@ Hagoromoの確認に使うため、`entry create` のオプションで以下を
 - 毎回 `createSession` を呼ぶとレートリミットにかかりやすいため、ログインで得たセッション（`accessJwt` / `refreshJwt`）を保存して使い回す。
   - ログイン後は、`createSession` の応答の `didDoc` にあるPDS（`#atproto_pds`）へ直接接続する（なければログインした接続先）。
   - コマンドの実行時は保存した `accessJwt` を使う。
-  - `accessJwt` の期限（JWTの `exp`）が切れている（残り60秒未満）なら、使う前に `com.atproto.server.refreshSession` で更新し、新しいトークンを保存し直す。
-  - 期限内でも `ExpiredToken` で失敗したら、更新して1回だけ送り直す。
+  - `accessJwt` の期限（JWTの `exp`）までが60秒未満なら、使う前に `com.atproto.server.refreshSession` で更新され、新しいトークンが保存される。
+  - 期限内でも `ExpiredToken` で失敗したときは、トークンが更新され、リクエストが1回だけ送り直される。
   - `refreshJwt` も無効になっていたら、再度 `login` を求める（自動ではアプリパスワードを入力させない）。
 - セッションはファイルに保存する。
-  - 環境変数は、ツールから呼び出し元のシェルの環境変数を書き換えられないため使わない。`refreshSession` は `refreshJwt` も新しいものに置き換える（古いものは使えなくなる）ので、更新後のトークンを保存できないと、次の実行で再ログインが必要になる。
+  - 環境変数は使わない。ツールから呼び出し元のシェルの環境変数を書き換えられないためである。
+  - `refreshSession` を呼ぶと `refreshJwt` も新しいものに置き換わり、古いものは使えなくなる。更新後のトークンを保存できないと、次の実行で再ログインが必要になる。
   - 保存先はリポジトリの外のユーザーごとの設定フォルダ（`QStandardPaths::AppConfigLocation`。例: `~/.config/relog/StandardSiteWriter/`）とし、アカウントごとに `session_<account>.json` を作る。
-  - 内容は `did` / `handle` / `service`（PDS） / `accessJwt` / `refreshJwt`。
+  - 保存する項目は `did` / `handle` / `service`（PDS） / `accessJwt` / `refreshJwt` とする。
   - `accessJwt` と `refreshJwt` は、Hagoromoがアカウントの `refresh_jwt` を保存するときと同じく `Encryption`（`lib/crypto`）で暗号化して保存する。
   - ファイルの権限は所有者だけが読み書きできるようにする（Unixは `0600`）。
-  - `logout` でファイルを削除する。
+  - `logout` を実行すると、ファイルが削除される。
 - Hagoromo本体が保存しているアカウントのセッションは使わない。
   - `refreshJwt` は使うと置き換わるため、Hagoromoとツールの両方で同じセッションを更新すると、もう一方がログアウト状態になる。
 - 書く側（テスト用ブログのアカウント）と読む側（Hagoromoで使うアカウント。`subscribe` で使う）は、`--account` でセッションを切り替えて使う。
