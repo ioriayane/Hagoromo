@@ -337,8 +337,18 @@ struct ViewArticlePublicationTheme
     QString accent; // Hex color string, if available. Example: '#ffffff'.
     QString accentForeground; // Hex color string, if available. Example: '#ffffff'.
 };
+struct ViewArticlePublicationViewerState
+{
+    QString subscription; // at-uri , The requesting account's site.standard.graph.subscription
+                          // record for this publication, if subscribed.
+    QList<QSharedPointer<AppBskyActorDefs::ProfileViewBasic>> knownSubscribers;
+    int knownSubscriberCount = 0; // Total number of accounts the requesting account follows that
+                                  // subscribed to the subject, including those in knownSubscribers.
+};
 struct ViewArticlePublication
 {
+    QString providerId; // Best-effort provider domain for cosmetic attribution, such as pckt.blog.
+                        // Not verified provenance.
     QString uri; // uri
     QString title;
     QString description;
@@ -350,11 +360,22 @@ struct ViewArticlePublication
     QString logo; // uri
     QString image; // uri
     ViewArticlePublicationTheme theme;
+    ViewArticlePublicationViewerState viewer;
     int subscriptionCount = 0;
     QList<QSharedPointer<AppBskyActorDefs::ProfileViewBasic>> subscribers;
 };
+struct ViewArticleViewerState
+{
+    QString like; // at-uri , The requesting account's site.standard.graph.recommend record for this
+                  // article, if recommended.
+    QList<QSharedPointer<AppBskyActorDefs::ProfileViewBasic>> knownLikers;
+    int knownLikerCount = 0; // Total number of accounts the requesting account follows that
+                             // recommended the subject, including those in knownLikers.
+};
 struct ViewArticle
 {
+    QString providerId; // Best-effort provider domain for cosmetic attribution, such as pckt.blog.
+                        // Not verified provenance.
     QString uri; // uri
     QString title;
     QString description;
@@ -366,8 +387,8 @@ struct ViewArticle
     QString image; // uri
     ViewArticlePublication publisher;
     int readingTime = 0;
+    ViewArticleViewerState viewer;
     int likeCount = 0;
-    QList<QSharedPointer<AppBskyActorDefs::ProfileViewBasic>> likers;
 };
 struct ViewGalleryImage
 {
@@ -379,8 +400,18 @@ struct ViewGalleryImage
     QString alt; // Alt text description of the image, for accessibility.
     AppBskyEmbedDefs::AspectRatio aspectRatio;
 };
+struct ViewGalleryViewerState
+{
+    QString like; // at-uri , The requesting account's social.grain.favorite record for this
+                  // gallery, if favorited.
+    QList<QSharedPointer<AppBskyActorDefs::ProfileViewBasic>> knownLikers;
+    int knownLikerCount = 0; // Total number of accounts the requesting account follows that
+                             // favorited the subject, including those in knownLikers.
+};
 struct ViewGallery
 {
+    QString providerId; // Best-effort provider domain for cosmetic attribution, such as
+                        // grain.social. Not verified provenance.
     QString uri; // uri
     QString title;
     QString description;
@@ -395,11 +426,15 @@ struct ViewGallery
                                                     // be of a different type, but all types must be
                                                     // supported by the client.
     // union end : items
+    int photoCount = 0; // Total number of gallery item backlinks, independent of the items included
+                        // in this view.
+    ViewGalleryViewerState viewer;
     int likeCount = 0;
-    QList<QSharedPointer<AppBskyActorDefs::ProfileViewBasic>> likers;
 };
 struct ViewLivestream
 {
+    QString providerId; // Best-effort provider domain for cosmetic attribution, such as
+                        // stream.place. Not verified provenance.
     QString uri; // uri
     QString title;
     QString description;
@@ -413,6 +448,10 @@ struct ViewLivestream
                          // served, false if it has ended.
     QString startedAt; // datetime
     QString endedAt; // datetime
+    QString lastSeenAt; // datetime , When the livestream last reported that it was live. A
+                        // livestream without endedAt is considered active until two minutes after
+                        // its last heartbeat; clients can apply the same window to tell whether a
+                        // cached view is still live.
 };
 struct View
 {
@@ -781,6 +820,7 @@ struct Nux
 struct BskyAppStatePref
 {
     BskyAppProgressGuide activeProgressGuide;
+    bool hidePostViewCounts = false; // Hide post view counts in the app. Defaults to false.
     bool isBetaUser = false; // Indicates if the user is participating in the beta features program.
     QList<QString> queuedNudges; // An array of tokens which identify nudges (modals, popups, tours,
                                  // highlight dots) that should be shown to the user.
@@ -1327,6 +1367,8 @@ struct ViewRecord
     QList<AppBskyEmbedRecordWithMedia::View> embeds_AppBskyEmbedRecordWithMedia_View;
     // union end : embeds
     QString indexedAt; // datetime
+    QString editedAt; // datetime , Present if the record has been edited. Timestamp when the
+                      // current version of the record was indexed. indexedAt is unchanged by edits.
 };
 struct ViewNotFound
 {
@@ -1528,10 +1570,12 @@ struct PostView
     int repostCount = 0;
     int likeCount = 0;
     int quoteCount = 0;
-    int viewCount = 0; // Approximate number of times the post has been viewed. Only included in
-                       // authenticated responses to the post's author when eligible to see the
-                       // count. Counts less than 100 are omitted.
+    int viewCount =
+            0; // Approximate number of times the post has been viewed. Only included in
+               // authenticated responses to the post's author when eligible to see the count.
     QString indexedAt; // datetime
+    QString editedAt; // datetime , Present if the post has been edited. Timestamp when the version
+                      // of the post in this view was indexed. indexedAt is unchanged by edits.
     ViewerState viewer;
     QList<ComAtprotoLabelDefs::Label> labels;
     ThreadgateView threadgate;
@@ -1679,6 +1723,75 @@ struct Notification
 };
 }
 
+// app.bsky.feed.post
+namespace AppBskyFeedPost {
+enum class MainEmbedType : int {
+    none,
+    embed_AppBskyEmbedImages_Main,
+    embed_AppBskyEmbedVideo_Main,
+    embed_AppBskyEmbedGallery_Main,
+    embed_AppBskyEmbedExternal_Main,
+    embed_AppBskyEmbedRecord_Main,
+    embed_AppBskyEmbedRecordWithMedia_Main,
+};
+enum class MainLabelsType : int {
+    none,
+    labels_ComAtprotoLabelDefs_SelfLabels,
+};
+struct Topic
+{
+    QString value; // The author-selected display value of the topic.
+};
+struct TextSlice
+{
+    int start = 0;
+    int end = 0;
+};
+struct Entity
+{
+    TextSlice index;
+    QString type; // Expected values are 'mention' and 'link'.
+    QString value;
+};
+struct ReplyRef
+{
+    ComAtprotoRepoStrongRef::Main root;
+    ComAtprotoRepoStrongRef::Main parent;
+};
+struct Main
+{
+    QString text; // The primary post content. May be an empty string, if there are embeds.
+    QList<AppBskyRichtextFacet::Main> facets;
+    ReplyRef reply;
+    // union start : embed
+    MainEmbedType embed_type = MainEmbedType::none;
+    AppBskyEmbedImages::Main embed_AppBskyEmbedImages_Main;
+    AppBskyEmbedVideo::Main embed_AppBskyEmbedVideo_Main;
+    AppBskyEmbedGallery::Main embed_AppBskyEmbedGallery_Main;
+    AppBskyEmbedExternal::Main embed_AppBskyEmbedExternal_Main;
+    AppBskyEmbedRecord::Main embed_AppBskyEmbedRecord_Main;
+    AppBskyEmbedRecordWithMedia::Main embed_AppBskyEmbedRecordWithMedia_Main;
+    // union end : embed
+    QList<QString> langs; // Indicates human language of post primary text content.
+    // union start : labels
+    MainLabelsType labels_type = MainLabelsType::none;
+    ComAtprotoLabelDefs::SelfLabels
+            labels_ComAtprotoLabelDefs_SelfLabels; // Self-label values for this post. Effectively
+                                                   // content warnings.
+    // union end : labels
+    QList<QString>
+            tags; // Additional hashtags, in addition to any included in post text and facets.
+    Topic topic; // The author-selected topic of the post.
+    QString createdAt; // datetime , Client-declared timestamp when this post was originally
+                       // created.
+    QString via; // client name(Unofficial field) old
+    QString space_aoisora_post_via; // client name(Unofficial field)
+    QString uk_skyblur_post_uri; // at-uri , Skyblur at:uri(Unofficial field)
+    QString uk_skyblur_post_visibility; // Skyblur visibility(Unofficial field)
+    ComAtprotoRepoStrongRef::Main site_mochott_longPost;
+};
+}
+
 // app.bsky.draft.defs
 namespace AppBskyDraftDefs {
 enum class DraftPostgateEmbeddingRulesType : int {
@@ -1745,6 +1858,7 @@ struct DraftPost
             labels_ComAtprotoLabelDefs_SelfLabels; // Self-label values for this post. Effectively
                                                    // content warnings.
     // union end : labels
+    AppBskyFeedPost::Topic topic;
     QList<DraftEmbedImage> embedImages;
     DraftEmbedGallery embedGallery;
     QList<DraftEmbedVideo> embedVideos;
@@ -1855,70 +1969,6 @@ struct Main
 };
 }
 
-// app.bsky.feed.post
-namespace AppBskyFeedPost {
-enum class MainEmbedType : int {
-    none,
-    embed_AppBskyEmbedImages_Main,
-    embed_AppBskyEmbedVideo_Main,
-    embed_AppBskyEmbedGallery_Main,
-    embed_AppBskyEmbedExternal_Main,
-    embed_AppBskyEmbedRecord_Main,
-    embed_AppBskyEmbedRecordWithMedia_Main,
-};
-enum class MainLabelsType : int {
-    none,
-    labels_ComAtprotoLabelDefs_SelfLabels,
-};
-struct TextSlice
-{
-    int start = 0;
-    int end = 0;
-};
-struct Entity
-{
-    TextSlice index;
-    QString type; // Expected values are 'mention' and 'link'.
-    QString value;
-};
-struct ReplyRef
-{
-    ComAtprotoRepoStrongRef::Main root;
-    ComAtprotoRepoStrongRef::Main parent;
-};
-struct Main
-{
-    QString text; // The primary post content. May be an empty string, if there are embeds.
-    QList<AppBskyRichtextFacet::Main> facets;
-    ReplyRef reply;
-    // union start : embed
-    MainEmbedType embed_type = MainEmbedType::none;
-    AppBskyEmbedImages::Main embed_AppBskyEmbedImages_Main;
-    AppBskyEmbedVideo::Main embed_AppBskyEmbedVideo_Main;
-    AppBskyEmbedGallery::Main embed_AppBskyEmbedGallery_Main;
-    AppBskyEmbedExternal::Main embed_AppBskyEmbedExternal_Main;
-    AppBskyEmbedRecord::Main embed_AppBskyEmbedRecord_Main;
-    AppBskyEmbedRecordWithMedia::Main embed_AppBskyEmbedRecordWithMedia_Main;
-    // union end : embed
-    QList<QString> langs; // Indicates human language of post primary text content.
-    // union start : labels
-    MainLabelsType labels_type = MainLabelsType::none;
-    ComAtprotoLabelDefs::SelfLabels
-            labels_ComAtprotoLabelDefs_SelfLabels; // Self-label values for this post. Effectively
-                                                   // content warnings.
-    // union end : labels
-    QList<QString>
-            tags; // Additional hashtags, in addition to any included in post text and facets.
-    QString createdAt; // datetime , Client-declared timestamp when this post was originally
-                       // created.
-    QString via; // client name(Unofficial field) old
-    QString space_aoisora_post_via; // client name(Unofficial field)
-    QString uk_skyblur_post_uri; // at-uri , Skyblur at:uri(Unofficial field)
-    QString uk_skyblur_post_visibility; // Skyblur visibility(Unofficial field)
-    ComAtprotoRepoStrongRef::Main site_mochott_longPost;
-};
-}
-
 // app.bsky.feed.repost
 namespace AppBskyFeedRepost {
 struct Main
@@ -1926,6 +1976,17 @@ struct Main
     ComAtprotoRepoStrongRef::Main subject;
     QString createdAt; // datetime
     ComAtprotoRepoStrongRef::Main via;
+};
+}
+
+// app.bsky.feed.searchTopics
+namespace AppBskyFeedSearchTopics {
+struct TopicView
+{
+    QString value; // The display value of the topic.
+    int postCount = 0; // The total number of indexed posts that declared this topic.
+    int postCountWindow =
+            0; // The number of posts that declared this topic within the recent count window.
 };
 }
 
@@ -2390,9 +2451,41 @@ struct AgeAssuranceEvent
 };
 }
 
+// app.bsky.unspecced.getAtmosphereActivityRecommendations
+namespace AppBskyUnspeccedGetAtmosphereActivityRecommendations {
+struct Item
+{
+    QString uri; // at-uri
+    QString feedContext;
+};
+}
+
+// app.bsky.unspecced.getAtmosphereApps
+namespace AppBskyUnspeccedGetAtmosphereApps {
+struct AppCard
+{
+    QString id;
+    QString title;
+    QString description;
+    QString logo; // uri , The app's logo, using its account avatar when available.
+    QString banner; // uri , The app's banner, using its account banner when available.
+    QString url; // uri
+    QString category;
+    AppBskyActorDefs::ProfileViewDetailed profile;
+};
+}
+
 // app.bsky.unspecced.getAtmosphereExploreArticleRecommendations
 namespace AppBskyUnspeccedGetAtmosphereExploreArticleRecommendations {
 struct Article
+{
+    QString uri; // at-uri
+};
+}
+
+// app.bsky.unspecced.getAtmosphereExploreGalleryRecommendations
+namespace AppBskyUnspeccedGetAtmosphereExploreGalleryRecommendations {
+struct Gallery
 {
     QString uri; // at-uri
 };
@@ -2402,7 +2495,8 @@ struct Article
 namespace AppBskyUnspeccedGetAtmosphereExploreTab {
 struct ArticleItem
 {
-    bool featured = false;
+    ComAtprotoRepoStrongRef::Main bskyPostRef;
+    AppBskyFeedDefs::PostView viewBskyPost;
     AppBskyEmbedExternal::ViewArticle view;
 };
 struct ArticleList
@@ -2414,7 +2508,6 @@ struct ArticleList
 };
 struct PublicationItem
 {
-    bool featured = false;
     AppBskyEmbedExternal::ViewArticlePublication view;
 };
 struct PublicationList
@@ -2426,7 +2519,6 @@ struct PublicationList
 };
 struct GalleryItem
 {
-    bool featured = false;
     AppBskyEmbedExternal::ViewGallery view;
 };
 struct GalleryList
@@ -2438,7 +2530,8 @@ struct GalleryList
 };
 struct LivestreamItem
 {
-    bool featured = false;
+    ComAtprotoRepoStrongRef::Main bskyPostRef;
+    AppBskyFeedDefs::PostView viewBskyPost;
     AppBskyEmbedExternal::ViewLivestream view;
 };
 struct LivestreamList
@@ -2463,12 +2556,149 @@ struct AppCard
     QString id;
     QString title;
     QString description;
-    QString logo; // uri
-    QString backgroundImage; // uri
-    QString overlayColor;
-    QString textColor;
+    QString logo; // uri , The profile avatar when available, otherwise the editorial logo.
+    QString backgroundImage; // uri , The profile banner when available, otherwise the editorial
+                             // background image.
     QString url; // uri
     QString category;
+    AppBskyActorDefs::ProfileViewDetailed profile;
+};
+}
+
+// app.bsky.unspecced.getAtmosphereRecommendedActivity
+namespace AppBskyUnspeccedGetAtmosphereRecommendedActivity {
+enum class ItemViewType : int {
+    none,
+    view_AppBskyEmbedExternal_ViewArticle,
+    view_AppBskyEmbedExternal_ViewGallery,
+};
+struct Item
+{
+    // union start : view
+    ItemViewType view_type = ItemViewType::none;
+    AppBskyEmbedExternal::ViewArticle view_AppBskyEmbedExternal_ViewArticle;
+    AppBskyEmbedExternal::ViewGallery view_AppBskyEmbedExternal_ViewGallery;
+    // union end : view
+    QString feedContext;
+};
+}
+
+// app.bsky.unspecced.getAtmosphereRecordViews
+namespace AppBskyUnspeccedGetAtmosphereRecordViews {
+enum class RecordViewViewType : int {
+    none,
+    view_AppBskyEmbedExternal_ViewArticle,
+    view_AppBskyEmbedExternal_ViewArticlePublication,
+    view_AppBskyEmbedExternal_ViewGallery,
+    view_AppBskyEmbedExternal_ViewLivestream,
+};
+struct RecordRef
+{
+    QString uri; // at-uri , Complete DID-based AT-URI of the record, including collection and
+                 // record key.
+    QString cid; // cid , Optional CID pinning the exact record version. Omit to fetch the latest
+                 // version. Unavailable pins never fall back to latest.
+};
+struct RecordView
+{
+    // union start : view
+    RecordViewViewType view_type = RecordViewViewType::none;
+    AppBskyEmbedExternal::ViewArticle
+            view_AppBskyEmbedExternal_ViewArticle; // Hydrated view, present only when the records
+                                                   // supply enough information to populate the
+                                                   // required fields.
+    AppBskyEmbedExternal::ViewArticlePublication
+            view_AppBskyEmbedExternal_ViewArticlePublication; // Hydrated view, present only when
+                                                              // the records supply enough
+                                                              // information to populate the
+                                                              // required fields.
+    AppBskyEmbedExternal::ViewGallery
+            view_AppBskyEmbedExternal_ViewGallery; // Hydrated view, present only when the records
+                                                   // supply enough information to populate the
+                                                   // required fields.
+    AppBskyEmbedExternal::ViewLivestream
+            view_AppBskyEmbedExternal_ViewLivestream; // Hydrated view, present only when the
+                                                      // records supply enough information to
+                                                      // populate the required fields.
+    // union end : view
+    QList<ComAtprotoRepoStrongRef::Main> associatedRefs;
+};
+}
+
+// app.bsky.unspecced.getAtmosphereTimelineV2
+namespace AppBskyUnspeccedGetAtmosphereTimelineV2 {
+enum class ActivitySubjectViewType : int {
+    none,
+    view_AppBskyEmbedExternal_ViewArticle,
+    view_AppBskyEmbedExternal_ViewArticlePublication,
+    view_AppBskyEmbedExternal_ViewGallery,
+    view_AppBskyEmbedExternal_ViewLivestream,
+};
+struct ActivitySubject
+{
+    ComAtprotoRepoStrongRef::Main ref;
+    // union start : view
+    ActivitySubjectViewType view_type = ActivitySubjectViewType::none;
+    AppBskyEmbedExternal::ViewArticle view_AppBskyEmbedExternal_ViewArticle;
+    AppBskyEmbedExternal::ViewArticlePublication view_AppBskyEmbedExternal_ViewArticlePublication;
+    AppBskyEmbedExternal::ViewGallery view_AppBskyEmbedExternal_ViewGallery;
+    AppBskyEmbedExternal::ViewLivestream view_AppBskyEmbedExternal_ViewLivestream;
+    // union end : view
+    ComAtprotoRepoStrongRef::Main bskyPostRef;
+    AppBskyFeedDefs::PostView bskyPostView;
+};
+struct ActivityItemRelatedActivity
+{
+    ComAtprotoRepoStrongRef::Main ref;
+    QString collection; // nsid
+    QString indexedAt; // datetime
+    QString actor; // did
+};
+struct ActivityItem
+{
+    ComAtprotoRepoStrongRef::Main ref;
+    QString collection; // nsid , The collection of the activity record. Ex:
+                        // site.standard.graph.recommend.
+    QString indexedAt; // datetime , When the activity was indexed. Determines the item's position
+                       // in the feed, even when relatedActivity contains newer activities.
+    QString actor; // did
+    ActivitySubject subject;
+    QList<ActivityItemRelatedActivity>
+            relatedActivity; // All available activities on the same page that target content
+                             // created by this activity, newest first. Ex: recommendations of a
+                             // newly published article. Only present on activities that create
+                             // content. Activities targeting content created on an earlier page
+                             // appear as their own feed entries instead.
+};
+struct ActivityActorGroupItem
+{
+    ComAtprotoRepoStrongRef::Main ref;
+    QString indexedAt; // datetime
+    QString subject; // at-uri , The content the activity targets. Matches ref.uri for activities
+                     // that create content.
+};
+struct ActivityActorGroup
+{
+    QString collection; // nsid
+    QString indexedAt; // datetime , When the group's newest activity was indexed.
+    QString actor; // did
+    QList<ActivitySubject> subjects; // Hydrated subjects of the group's activities, newest first.
+                                     // Currently only the newest subject is included; clients can
+                                     // hydrate the rest from the subject URIs in activities.
+    QList<ActivityActorGroupItem> activities; // All activities in the group, newest first.
+};
+struct ActivitySubjectGroupItem
+{
+    ComAtprotoRepoStrongRef::Main ref;
+    QString indexedAt; // datetime
+    QString actor; // did
+};
+struct ActivitySubjectGroup
+{
+    QString collection; // nsid
+    QString indexedAt; // datetime , When the group's newest activity was indexed.
+    ActivitySubject subject;
+    QList<ActivitySubjectGroupItem> activities; // All activities in the group, newest first.
 };
 }
 
@@ -3523,12 +3753,65 @@ struct Main
 };
 }
 
+// com.atproto.managedspace.policy
+namespace ComAtprotoManagedspacePolicy {
+struct Main
+{
+    QString managingApp; // The `did#serviceId` reference of the managing app.
+    bool publishPolicy =
+            false; // Publish the policy as a com.atproto.space.policy record in the space.
+};
+}
+
+// com.atproto.memberspace.defs
+namespace ComAtprotoMemberspaceDefs {
+struct Member
+{
+    QString did; // did
+    bool read = false;
+    bool write = false;
+};
+}
+
+// com.atproto.memberspace.member
+namespace ComAtprotoMemberspaceMember {
+struct Main
+{
+    bool read = false;
+    bool write = false;
+};
+}
+
+// com.atproto.memberspace.policy
+namespace ComAtprotoMemberspacePolicy {
+struct Main
+{
+    bool publicRead =
+            false; // If true, anyone may read the space. Otherwise, only members with read access.
+    bool publicWrite =
+            false; // If true, any account's writes are tracked in the writer set, except members
+                   // without write access. Otherwise, only members with write access.
+    QList<QString> allowedApps; // If set, only these apps (by OAuth client ID) may read the space.
+    bool publishPolicy =
+            false; // Publish the policy as a com.atproto.space.policy record in the space.
+    bool publishMembers = false; // Publish the member list as com.atproto.memberspace.member
+                                 // records in the space.
+};
+}
+
 // com.atproto.moderation.createReport
 namespace ComAtprotoModerationCreateReport {
 struct ModTool
 {
     QString name; // Name/identifier of the source (e.g., 'bsky-app/android', 'bsky-web/chrome')
     QVariant meta; // Additional arbitrary metadata about the source
+};
+}
+
+// com.atproto.personalspace.policy
+namespace ComAtprotoPersonalspacePolicy {
+struct Main
+{
 };
 }
 
@@ -3637,6 +3920,160 @@ struct AppPassword
     QString name;
     QString createdAt; // datetime
     bool privileged = false;
+};
+}
+
+// com.atproto.space.applyWrites
+namespace ComAtprotoSpaceApplyWrites {
+struct Create
+{
+    QString collection; // nsid
+    QString rkey; // record-key
+    QVariant value;
+};
+struct Update
+{
+    QString collection; // nsid
+    QString rkey; // record-key
+    QVariant value;
+};
+struct Delete
+{
+    QString collection; // nsid
+    QString rkey; // record-key
+};
+struct CreateResult
+{
+    QString uri; // at-uri
+    QString cid; // cid
+    QString validationStatus;
+};
+struct UpdateResult
+{
+    QString uri; // at-uri
+    QString cid; // cid
+    QString validationStatus;
+};
+struct DeleteResult
+{
+};
+}
+
+// com.atproto.space.authorizeSpaceSync
+namespace ComAtprotoSpaceAuthorizeSpaceSync {
+struct Notify
+{
+    QString endpoint; // uri , Base HTTPS URL that notification methods are called against.
+    QString token; // Opaque secret, included in the body of each request to the endpoint. The
+                   // endpoint and token together identify the registration, so the token should
+                   // stay the same across authorizations.
+};
+}
+
+// com.atproto.space.defs
+namespace ComAtprotoSpaceDefs {
+struct Commit
+{
+    int ver = 0; // Commit format version, currently 1.
+    QString repo; // did
+    QString space; // space-ref
+    QString rev; // tid
+};
+struct RepoWrite
+{
+    QString repo; // did
+    QString repoRev; // tid
+    QString spaceRev; // tid , The space revision at which this update was sequenced.
+    QString prevSpaceRev; // tid , The space revision before this update, if any. Set in
+                          // notifySpaceUpdate, where a gap indicates missed notifications, which
+                          // can be recovered with listWriters.
+};
+struct RepoRemoved
+{
+    QString repo; // did
+    QString spaceRev; // tid , The space revision at which this update was sequenced.
+    QString prevSpaceRev; // tid , The space revision before this update, if any. Set in
+                          // notifySpaceUpdate, where a gap indicates missed notifications, which
+                          // can be recovered with listWriters.
+};
+}
+
+// com.atproto.space.listRecords
+namespace ComAtprotoSpaceListRecords {
+struct Record
+{
+    QString collection; // nsid
+    QString rkey; // record-key
+    QString cid; // cid
+    QVariant value;
+};
+}
+
+// com.atproto.space.listRepoOps
+namespace ComAtprotoSpaceListRepoOps {
+struct OpEntry
+{
+    QString rev; // tid
+    QString collection; // nsid
+    QString rkey; // record-key
+    QString cid; // cid , CID of the record after the operation. Null for deletes.
+    QString prev; // cid , CID of the record before the operation. Null for creates.
+    QVariant value; // Omitted for deletes, if excludeValues is set, or if the record has since
+                    // changed.
+};
+}
+
+// com.atproto.space.listSpaces
+namespace ComAtprotoSpaceListSpaces {
+struct SpaceView
+{
+    QString space; // space-ref
+    QString repoRev; // tid , The current revision of the account's repo in the space, if it has
+                     // one.
+    QString spaceRev; // tid , The current revision of the space. Only included if the account is
+                      // the space's authority.
+};
+}
+
+// com.atproto.space.notifySpaceUpdate
+namespace ComAtprotoSpaceNotifySpaceUpdate {
+struct SpaceDeleted
+{
+};
+struct RegistrationExpired
+{
+    QString spaceRev; // tid
+};
+}
+
+// com.atproto.space.policy
+namespace ComAtprotoSpacePolicy {
+enum class MainPolicyType : int {
+    none,
+    policy_ComAtprotoPersonalspacePolicy_Main,
+    policy_ComAtprotoMemberspacePolicy_Main,
+    policy_ComAtprotoManagedspacePolicy_Main,
+};
+struct Main
+{
+    // union start : policy
+    MainPolicyType policy_type = MainPolicyType::none;
+    ComAtprotoPersonalspacePolicy::Main
+            policy_ComAtprotoPersonalspacePolicy_Main; // PDSes must support all of the listed
+                                                       // policies. Other space hosts may support
+                                                       // only some of them, and any host may
+                                                       // support policies beyond those listed.
+    ComAtprotoMemberspacePolicy::Main
+            policy_ComAtprotoMemberspacePolicy_Main; // PDSes must support all of the listed
+                                                     // policies. Other space hosts may support only
+                                                     // some of them, and any host may support
+                                                     // policies beyond those listed.
+    ComAtprotoManagedspacePolicy::Main
+            policy_ComAtprotoManagedspacePolicy_Main; // PDSes must support all of the listed
+                                                      // policies. Other space hosts may support
+                                                      // only some of them, and any host may support
+                                                      // policies beyond those listed.
+    // union end : policy
 };
 }
 
@@ -3999,6 +4436,8 @@ struct AppealView
     QString appealedAt; // datetime
     QString resolvedAt; // datetime , When the appeal's report was closed.
     QString outcome; // Decision on a resolved appeal.
+    QString appealedAction; // The action linked when the appeal was filed, when known.
+    QString resolutionAction; // The corrective action linked to an approved appeal, when known.
     QString appealableUntil; // datetime
 };
 struct PolicyView
@@ -4119,6 +4558,7 @@ struct Item
     ToolsOzoneInboxDefs::SubjectRef target_ToolsOzoneInboxDefs_SubjectRef;
     ToolsOzoneInboxDefs::StandingRef target_ToolsOzoneInboxDefs_StandingRef;
     // union end : target
+    int suspensionDurationHours = 0; // Original duration of an account suspension, when available.
     QString createdAt; // datetime
 };
 }
@@ -5219,6 +5659,20 @@ struct AssignmentView
     int reportId = 0;
     QString startAt; // datetime
     QString endAt; // datetime
+};
+}
+
+// tools.ozone.report.getStatGroupDetails
+namespace ToolsOzoneReportGetStatGroupDetails {
+struct ReportTypeStats
+{
+    QString reportType; // Fully qualified report reason.
+    int inboundCount = 0; // Unmuted reports received during the requested UTC calendar days.
+};
+struct ReportTypeBreakdown
+{
+    int totalCount = 0; // Total unmuted inbound reports in this breakdown.
+    QList<ReportTypeStats> stats;
 };
 }
 
