@@ -1,0 +1,68 @@
+{
+  "lexicon": 1,
+  "id": "tech.relog.test.blog.entry",
+  "defs": {
+    "main": {
+      "type": "record",
+      "description": "An entry of the test blog for Standard.site. Only for testing.",
+      "key": "tid",
+      "record": {
+        "type": "object",
+        "required": ["publication", "title", "path", "content", "status", "createdAt"],
+        "properties": {
+          "publication": {
+            "type": "string",
+            "format": "at-uri",
+            "description": "The site.standard.publication the entry belongs to."
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 5000,
+            "maxGraphemes": 500
+          },
+          "path": {
+            "type": "string",
+            "description": "Path of the entry page relative to the url of the publication."
+          },
+          "content": {
+            "type": "string",
+            "description": "Body of the entry."
+          },
+          "contentFormat": {
+            "type": "string",
+            "knownValues": ["markdown", "plain"]
+          },
+          "status": {
+            "type": "string",
+            "knownValues": ["draft", "published"]
+          },
+          "tags": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 1280,
+              "maxGraphemes": 128
+            }
+          },
+          "coverImage": {
+            "type": "blob",
+            "accept": ["image/*"],
+            "maxSize": 1000000
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "datetime"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "datetime"
+          },
+          "publishedAt": {
+            "type": "string",
+            "format": "datetime"
+          }
+        }
+      }
+    }
+  }
+}
