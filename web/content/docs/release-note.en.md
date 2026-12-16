@@ -16,6 +16,8 @@ description: This is a multi-column Bluesky client.
 - Update
   - Add a tooltip to the icon button
   - Strengthen connection security (login credentials are no longer passed on when a server redirects a request to a different server)
+- Fix
+  - Fix an issue where the real-time feed could fail to connect after switching its server
 
 ### v0.68.0 - 2026/11/23
 
