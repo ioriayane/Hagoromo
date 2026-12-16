@@ -164,6 +164,8 @@ add_library(HagoromoGuiLib STATIC
     timeline/customfeedlistmodel.h
     timeline/postthreadlistmodel.cpp
     timeline/postthreadlistmodel.h
+    timeline/postversionlistmodel.cpp
+    timeline/postversionlistmodel.h
     timeline/quotedpostlistmodel.cpp
     timeline/quotedpostlistmodel.h
     timeline/searchpostlistmodel.cpp

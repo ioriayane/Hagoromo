@@ -92,6 +92,7 @@ public:
         QuoteRecordAvatarRole,
         QuoteRecordRecordTextRole,
         QuoteRecordIndexedAtRole,
+        QuoteRecordIsEditedRole,
         QuoteRecordEmbedImagesRole,
         QuoteRecordEmbedImagesFullRole,
         QuoteRecordEmbedImagesAltRole,

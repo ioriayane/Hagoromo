@@ -14,6 +14,7 @@ import tech.relog.hagoromo.anyprofilelistmodel 1.0
 import tech.relog.hagoromo.knownfollowerslistmodel 1.0
 import tech.relog.hagoromo.listfeedlistmodel 1.0
 import tech.relog.hagoromo.postthreadlistmodel 1.0
+import tech.relog.hagoromo.postversionlistmodel 1.0
 import tech.relog.hagoromo.quotedpostlistmodel 1.0
 import tech.relog.hagoromo.bookmarkpostlistmodel 1.0
 import tech.relog.hagoromo.chatlistmodel 1.0
@@ -227,6 +228,7 @@ ColumnLayout {
                                      columnStackView.push(postThreadComponent, { "postUri": uri })
                                  }
             onRequestViewQuotes: (uri) => columnStackView.push(quotedPostsComponent, { "postUri": uri })
+            onRequestViewPostVersions: (uri) => columnStackView.push(postVersionsComponent, { "postUri": uri })
             onRequestViewImages: (index, paths, alts) => columnView.requestViewImages(index, paths, alts)
             onRequestViewDocument: (uri, link_url) => columnView.requestViewDocument(account.uuid, uri, link_url, columnView.columnKey)
             onRequestViewProfile: (did) => columnStackView.push(profileComponent, { "userDid": did })
@@ -287,6 +289,52 @@ ColumnLayout {
             onRequestReportPost: (uri, cid) => columnView.requestReportPost(account.uuid, uri, cid)
             onRequestAddMutedWord: (text) => columnView.requestAddMutedWord(account.uuid, text)
             onRequestUpdateThreadGate: (uri, threadgate_uri, type, rules, callback) => columnView.requestUpdateThreadGate(account.uuid, uri, threadgate_uri, type, rules, callback)
+
+            onHoveredLinkChanged: columnView.hoveredLink = hoveredLink
+            onBack: {
+                if(!columnStackView.empty){
+                    columnStackView.pop()
+                }
+            }
+        }
+    }
+
+    Component {
+        id: postVersionsComponent
+        PostThreadView {
+            id: postVersionsView
+            model: PostVersionListModel {
+                autoLoading: false
+                displayInterval: 0
+                enableNotificationsForReactionsOnReposts: settings.enableNotificationsForReactionsOnReposts
+                postUri: postVersionsView.postUri
+
+                onErrorOccurred: (code, message) => {
+                                     if(code === "ScopeMissingError"){
+                                         // 編集履歴の権限を追加する前にログインしたアカウント
+                                         message = qsTr("Viewing the edit history requires an additional permission. Please log in to this account again.")
+                                     }
+                                     columnView.errorOccurred(columnView.account.uuid, code, message)
+                                 }
+            }
+            accountDid: account.did
+            imageLayoutType: settings.imageLayoutType
+            subTitle: qsTr("Edit history")
+            versionMode: true
+
+            onRequestViewThread: (uri) => {
+                                     // スレッドを表示する基準PostのURIはpush()の引数のJSONで設定する
+                                     // これはPostThreadViewのプロパティにダイレクトに設定する
+                                     columnStackView.push(postThreadComponent, { "postUri": uri })
+                                 }
+
+            onRequestViewImages: (index, paths, alts) => columnView.requestViewImages(index, paths, alts)
+            onRequestViewDocument: (uri, link_url) => columnView.requestViewDocument(account.uuid, uri, link_url, columnView.columnKey)
+            onRequestViewProfile: (did) => columnStackView.push(profileComponent, { "userDid": did })
+            onRequestViewFeedGenerator: (name, uri) => columnView.requestViewFeedGenerator(account.uuid, name, uri)
+            onRequestViewListFeed: (uri, name) => columnView.requestViewListFeed(account.uuid, uri, name)
+            onRequestViewSearchPosts: (text) => columnView.requestViewSearchPosts(account.uuid, text, columnView.columnKey)
+            onRequestAddMutedWord: (text) => columnView.requestAddMutedWord(account.uuid, text)
 
             onHoveredLinkChanged: columnView.hoveredLink = hoveredLink
             onBack: {

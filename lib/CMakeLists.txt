@@ -91,6 +91,8 @@ add_library(HagoromoLib STATIC
     atprotocol/app/bsky/feed/appbskyfeedgetposts.h
     atprotocol/app/bsky/feed/appbskyfeedgetpostthread.cpp
     atprotocol/app/bsky/feed/appbskyfeedgetpostthread.h
+    atprotocol/app/bsky/feed/appbskyfeedgetpostversions.cpp
+    atprotocol/app/bsky/feed/appbskyfeedgetpostversions.h
     atprotocol/app/bsky/feed/appbskyfeedgetquotes.cpp
     atprotocol/app/bsky/feed/appbskyfeedgetquotes.h
     atprotocol/app/bsky/feed/appbskyfeedgetrepostedby.cpp

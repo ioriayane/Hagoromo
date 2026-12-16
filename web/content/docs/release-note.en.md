@@ -13,6 +13,8 @@ description: This is a multi-column Bluesky client.
   - Add a feature to display articles compatible with Standard.site that the user subscribes to in a column
   - Add a tab to the profile that displays the Standard.site articles owned by that user
   - Add a feature to display a simplified version of Standard.site-compatible articles within Hagoromo
+  - Add a pencil icon to posts that have been edited
+  - Add a feature to view the edit history of a post (accounts logged in with OAuth need to log in again)
 - Update
   - Add a tooltip to the icon button
   - Strengthen connection security (login credentials are no longer passed on when a server redirects a request to a different server)

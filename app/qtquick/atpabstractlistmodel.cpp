@@ -775,6 +775,14 @@ QVariant AtpAbstractListModel::getQuoteItem(const AtProtocolType::AppBskyFeedDef
                             .indexedAt);
         else
             return QString();
+    } else if (role == QuoteRecordIsEditedRole) {
+        if (has_record)
+            return !post.embed_AppBskyEmbedRecord_View.record_ViewRecord.editedAt.isEmpty();
+        else if (has_with_image)
+            return !post.embed_AppBskyEmbedRecordWithMedia_View.record->record_ViewRecord.editedAt
+                            .isEmpty();
+        else
+            return false;
     } else if (role == QuoteRecordEmbedImagesRole) {
         // unionの配列で読み込んでない
         if (has_record)

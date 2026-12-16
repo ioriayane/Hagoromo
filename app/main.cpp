@@ -19,6 +19,7 @@
 #include "qtquick/timeline/authorfeedlistmodel.h"
 #include "qtquick/timeline/anyfeedlistmodel.h"
 #include "qtquick/timeline/actorlikelistmodel.h"
+#include "qtquick/timeline/postversionlistmodel.h"
 #include "qtquick/timeline/quotedpostlistmodel.h"
 #include "qtquick/timeline/bookmarkpostlistmodel.h"
 #include "qtquick/profile/followslistmodel.h"
@@ -139,6 +140,8 @@ int main(int argc, char *argv[])
                                             "FeedGeneratorListModel");
     qmlRegisterType<ActorFeedGeneratorListModel>("tech.relog.hagoromo.actorfeedgeneratorlistmodel",
                                                  1, 0, "ActorFeedGeneratorListModel");
+    qmlRegisterType<PostVersionListModel>("tech.relog.hagoromo.postversionlistmodel", 1, 0,
+                                          "PostVersionListModel");
     qmlRegisterType<QuotedPostListModel>("tech.relog.hagoromo.quotedpostlistmodel", 1, 0,
                                          "QuotedPostListModel");
     qmlRegisterType<BookmarkPostListModel>("tech.relog.hagoromo.bookmarkpostlistmodel", 1, 0,

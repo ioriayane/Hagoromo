@@ -14,6 +14,7 @@ RowLayout {
     property string displayName: ""
     property string handle: ""
     property string indexedAt: ""
+    property bool edited: false
     property string verificationState: "none"
 
     Label {
@@ -28,7 +29,8 @@ RowLayout {
         id: handleText
         Layout.maximumWidth: headerLayout.layoutWidth - displayNameText.width -
                              indexAtText.width - headerLayout.spacing * 4 -
-                             handleText.height
+                             handleText.height -
+                             (editedImage.visible ? editedImage.width + headerLayout.spacing : 0)
         Layout.alignment: Qt.AlignBottom
         elide: Text.ElideRight
         opacity: 0.8
@@ -51,6 +53,20 @@ RowLayout {
         id: spacerLine1Item
         Layout.fillWidth: true
         Layout.preferredHeight: 1
+    }
+    Image {
+        id: editedImage
+        Layout.preferredWidth: AdjustedValues.i12
+        Layout.preferredHeight: AdjustedValues.i12
+        Layout.alignment: Qt.AlignVCenter
+        fillMode: Image.PreserveAspectFit
+        visible: headerLayout.edited
+        opacity: 0.8
+        source: "../images/edit.png"
+        layer.enabled: true
+        layer.effect: ColorOverlayC {
+            color: indexAtText.color
+        }
     }
     Label {
         id: indexAtText

@@ -1,0 +1,106 @@
+{
+    "uri": "at://did:plc:mqxsuw5b5rhpwo4lw6iwlid5/app.bsky.feed.post/p2",
+    "versions": [
+        {
+            "uri": "at://did:plc:mqxsuw5b5rhpwo4lw6iwlid5/app.bsky.feed.post/p2",
+            "cid": "cid_a",
+            "author": {
+                "did": "did:plc:mqxsuw5b5rhpwo4lw6iwlid5",
+                "handle": "ioriayane.bsky.social",
+                "displayName": "IoriAYANE",
+                "viewer": {
+                    "muted": false,
+                    "blockedBy": false
+                },
+                "labels": []
+            },
+            "record": {
+                "$type": "app.bsky.feed.post",
+                "createdAt": "2026-12-16T01:00:00.000Z",
+                "langs": [
+                    "ja"
+                ],
+                "text": "text A"
+            },
+            "replyCount": 0,
+            "repostCount": 0,
+            "likeCount": 1,
+            "quoteCount": 0,
+            "bookmarkCount": 0,
+            "indexedAt": "2026-12-16T01:00:00.000Z",
+            "viewer": {
+                "threadMuted": false,
+                "embeddingDisabled": false
+            },
+            "labels": [],
+            "editedAt": "2026-12-16T01:20:00.000Z"
+        },
+        {
+            "uri": "at://did:plc:mqxsuw5b5rhpwo4lw6iwlid5/app.bsky.feed.post/p2",
+            "cid": "cid_b",
+            "author": {
+                "did": "did:plc:mqxsuw5b5rhpwo4lw6iwlid5",
+                "handle": "ioriayane.bsky.social",
+                "displayName": "IoriAYANE",
+                "viewer": {
+                    "muted": false,
+                    "blockedBy": false
+                },
+                "labels": []
+            },
+            "record": {
+                "$type": "app.bsky.feed.post",
+                "createdAt": "2026-12-16T01:00:00.000Z",
+                "langs": [
+                    "ja"
+                ],
+                "text": "text B"
+            },
+            "replyCount": 0,
+            "repostCount": 3,
+            "likeCount": 2,
+            "quoteCount": 0,
+            "bookmarkCount": 0,
+            "indexedAt": "2026-12-16T01:00:00.000Z",
+            "viewer": {
+                "threadMuted": false,
+                "embeddingDisabled": false
+            },
+            "labels": [],
+            "editedAt": "2026-12-16T01:10:00.000Z"
+        },
+        {
+            "uri": "at://did:plc:mqxsuw5b5rhpwo4lw6iwlid5/app.bsky.feed.post/p2",
+            "cid": "cid_a",
+            "author": {
+                "did": "did:plc:mqxsuw5b5rhpwo4lw6iwlid5",
+                "handle": "ioriayane.bsky.social",
+                "displayName": "IoriAYANE",
+                "viewer": {
+                    "muted": false,
+                    "blockedBy": false
+                },
+                "labels": []
+            },
+            "record": {
+                "$type": "app.bsky.feed.post",
+                "createdAt": "2026-12-16T01:00:00.000Z",
+                "langs": [
+                    "ja"
+                ],
+                "text": "text A"
+            },
+            "replyCount": 5,
+            "repostCount": 0,
+            "likeCount": 4,
+            "quoteCount": 0,
+            "bookmarkCount": 0,
+            "indexedAt": "2026-12-16T01:00:00.000Z",
+            "viewer": {
+                "threadMuted": false,
+                "embeddingDisabled": false
+            },
+            "labels": []
+        }
+    ]
+}
