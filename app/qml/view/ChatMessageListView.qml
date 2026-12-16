@@ -218,6 +218,7 @@ Item {
                             quoteRecordAuthor.displayName: model.quoteRecordDisplayName
                             quoteRecordAuthor.handle: model.quoteRecordHandle
                             quoteRecordAuthor.indexedAt: model.quoteRecordIndexedAt
+                            quoteRecordAuthor.edited: model.quoteRecordIsEdited
                             quoteRecordRecordText.text: model.quoteRecordRecordText
                             quoteRecordImagePreview.layoutType: 1
                             quoteRecordImagePreview.embedImages: model.quoteRecordEmbedImages

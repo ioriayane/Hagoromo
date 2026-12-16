@@ -19,6 +19,7 @@ ColumnLayout {
     property string subTitle: ""
     property string postUri: ""
     property bool useNext: false
+    property bool versionMode: false // 編集履歴の表示(全件が同じURIのポスト)
     property alias listView: rootListView
     property alias model: rootListView.model
 
@@ -36,6 +37,7 @@ ColumnLayout {
     signal requestViewLikedBy(string uri)
     signal requestViewRepostedBy(string uri)
     signal requestViewQuotes(string uri)
+    signal requestViewPostVersions(string uri)
     signal requestViewSearchPosts(string text)
     signal requestAddMutedWord(string text)
     signal requestUpdateThreadGate(string uri, string threadgate_uri, string type, var rules, var callback)
@@ -147,6 +149,7 @@ ColumnLayout {
                 postAuthor.displayName: model.displayName
                 postAuthor.handle: model.handle
                 postAuthor.indexedAt: isBasisPost ? "" : model.indexedAt
+                postAuthor.edited: !isBasisPost && model.isEdited
                 postAuthor.verificationState: model.authorVerificationState
                 authorLabels.model: isBasisPost ? model.authorLabels : []
                 authorLabels.iconSources: isBasisPost ? model.authorLabelIcons : []
@@ -217,6 +220,7 @@ ColumnLayout {
                 quoteRecordAuthor.displayName: model.quoteRecordDisplayName
                 quoteRecordAuthor.handle: model.quoteRecordHandle
                 quoteRecordAuthor.indexedAt: model.quoteRecordIndexedAt
+                quoteRecordAuthor.edited: model.quoteRecordIsEdited
                 quoteRecordRecordText.text: model.quoteRecordRecordText
                 quoteRecordImagePreview.layoutType: postThreadView.imageLayoutType
                 quoteRecordImagePreview.embedImages: model.quoteRecordEmbedImages
@@ -264,11 +268,15 @@ ColumnLayout {
                 postInformation.languagesLayout.model: postInformation.visible ? model.languages : []
                 postInformation.createdAtLongLabel.text: (model.isArchived && model.createdAt.length > 0) ? qsTr("Archived from %s").replace("%s", model.createdAt) : ""
                 postInformation.indexedAtLongLabel.text: postInformation.visible ? model.indexedAtLong : ""
+                postInformation.edited: model.isEdited
+                postInformation.editedClickable: !postThreadView.versionMode
+                postInformation.onClickedEdited: postThreadView.requestViewPostVersions(model.uri)
                 postInformation.viewCountLabel.text: (postInformation.visible && model.viewCount > 0)
                                                      ? qsTr("%1 views").arg(Number(model.viewCount).toLocaleString(Qt.locale(), 'f', 0))
                                                      : ""
                 postInformation.viaTagLabel.text: (postInformation.visible && model.via.length > 0) ? ("via:" + model.via) : ""
 
+                postControls.readOnly: postThreadView.versionMode
                 postControls.repostCount: model.repostCount
                 postControls.quoteCount: model.quoteCount
                 postControls.replyButton.iconText: model.replyCount

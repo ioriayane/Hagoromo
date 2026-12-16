@@ -145,6 +145,7 @@ ScrollView {
             postAuthor.displayName: model.displayName
             postAuthor.handle: model.handle
             postAuthor.indexedAt: timelineView.logMode ? model.indexedAtLong : model.indexedAt
+            postAuthor.edited: model.isEdited
             postAuthor.verificationState: model.authorVerificationState
             recordText.text: {
                 var text = model.longPostText.length > 0 ? model.longPostText : model.recordText
@@ -208,6 +209,7 @@ ScrollView {
             quoteRecordAuthor.displayName: model.quoteRecordDisplayName
             quoteRecordAuthor.handle: model.quoteRecordHandle
             quoteRecordAuthor.indexedAt: model.quoteRecordIndexedAt
+            quoteRecordAuthor.edited: model.quoteRecordIsEdited
             quoteRecordRecordText.text: model.quoteRecordRecordText
             quoteRecordImagePreview.layoutType: timelineView.imageLayoutType
             quoteRecordImagePreview.embedImages: model.quoteRecordEmbedImages

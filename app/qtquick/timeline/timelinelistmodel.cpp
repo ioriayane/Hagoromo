@@ -57,6 +57,8 @@ TimelineListModel::TimelineListModel(QObject *parent)
             AtpAbstractListModel::QuoteRecordRoles::QuoteRecordRecordTextRole;
     m_toQuoteRecordRoles[QuoteRecordIndexedAtRole] =
             AtpAbstractListModel::QuoteRecordRoles::QuoteRecordIndexedAtRole;
+    m_toQuoteRecordRoles[QuoteRecordIsEditedRole] =
+            AtpAbstractListModel::QuoteRecordRoles::QuoteRecordIsEditedRole;
     m_toQuoteRecordRoles[QuoteRecordEmbedImagesRole] =
             AtpAbstractListModel::QuoteRecordRoles::QuoteRecordEmbedImagesRole;
     m_toQuoteRecordRoles[QuoteRecordEmbedImagesFullRole] =
@@ -229,6 +231,8 @@ QVariant TimelineListModel::item(int row, TimelineListModelRoles role) const
         return LexiconsTypeUnknown::formatDateTime(current.post.indexedAt);
     else if (role == IndexedAtLongRole)
         return LexiconsTypeUnknown::formatDateTime(current.post.indexedAt, true);
+    else if (role == IsEditedRole)
+        return !current.post.editedAt.isEmpty();
     else if (role == EmbedImagesRole)
         return copyImagesFromPostView(current.post, LexiconsTypeUnknown::CopyImageType::Thumb);
     else if (role == EmbedImagesFullRole)
@@ -278,12 +282,12 @@ QVariant TimelineListModel::item(int row, TimelineListModelRoles role) const
              || role == QuoteRecordCidRole || role == QuoteRecordUriRole
              || role == QuoteRecordDisplayNameRole || role == QuoteRecordHandleRole
              || role == QuoteRecordAvatarRole || role == QuoteRecordRecordTextRole
-             || role == QuoteRecordIndexedAtRole || role == QuoteRecordEmbedImagesRole
-             || role == QuoteRecordEmbedImagesFullRole || role == QuoteRecordEmbedImagesAltRole
-             || role == QuoteRecordDetatchedRole || role == QuoteRecordBlockedRole
-             || role == QuoteRecordBlockedStatusRole || role == QuoteRecordHasVideoRole
-             || role == QuoteRecordVideoPlaylistRole || role == QuoteRecordVideoThumbRole
-             || role == QuoteRecordVideoAltRole)
+             || role == QuoteRecordIndexedAtRole || role == QuoteRecordIsEditedRole
+             || role == QuoteRecordEmbedImagesRole || role == QuoteRecordEmbedImagesFullRole
+             || role == QuoteRecordEmbedImagesAltRole || role == QuoteRecordDetatchedRole
+             || role == QuoteRecordBlockedRole || role == QuoteRecordBlockedStatusRole
+             || role == QuoteRecordHasVideoRole || role == QuoteRecordVideoPlaylistRole
+             || role == QuoteRecordVideoThumbRole || role == QuoteRecordVideoAltRole)
         return getQuoteItem(
                 current.post,
                 m_toQuoteRecordRoles.value(
@@ -1042,6 +1046,7 @@ QHash<int, QByteArray> TimelineListModel::roleNames() const
     roles[QuoteDisabledRole] = "quoteDisabled";
     roles[IndexedAtRole] = "indexedAt";
     roles[IndexedAtLongRole] = "indexedAtLong";
+    roles[IsEditedRole] = "isEdited";
     roles[EmbedImagesRole] = "embedImages";
     roles[EmbedImagesFullRole] = "embedImagesFull";
     roles[EmbedImagesAltRole] = "embedImagesAlt";
@@ -1073,6 +1078,7 @@ QHash<int, QByteArray> TimelineListModel::roleNames() const
     roles[QuoteRecordAvatarRole] = "quoteRecordAvatar";
     roles[QuoteRecordRecordTextRole] = "quoteRecordRecordText";
     roles[QuoteRecordIndexedAtRole] = "quoteRecordIndexedAt";
+    roles[QuoteRecordIsEditedRole] = "quoteRecordIsEdited";
     roles[QuoteRecordEmbedImagesRole] = "quoteRecordEmbedImages";
     roles[QuoteRecordEmbedImagesFullRole] = "quoteRecordEmbedImagesFull";
     roles[QuoteRecordEmbedImagesAltRole] = "quoteRecordEmbedImagesAlt";

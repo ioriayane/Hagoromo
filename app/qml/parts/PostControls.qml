@@ -9,8 +9,11 @@ import "../controls"
 import "../compat"
 
 RowLayout {
+    id: postControlsLayout
     spacing: 0
+    enabled: !readOnly
 
+    property bool readOnly: false   // アイコンと数の表示のみで操作させない
     property bool isReposted: false
     property bool isLiked: false
     property bool pinned: false
@@ -93,7 +96,7 @@ RowLayout {
             }
             BusyIndicator {
                 anchors.fill: parent
-                visible: !parent.enabled
+                visible: !parent.enabled && !postControlsLayout.readOnly
             }
         }
         IconButton {
@@ -105,7 +108,7 @@ RowLayout {
             flat: true
             BusyIndicator {
                 anchors.fill: parent
-                visible: !parent.enabled
+                visible: !parent.enabled && !postControlsLayout.readOnly
             }
         }
         Item {
@@ -127,7 +130,7 @@ RowLayout {
             }
             BusyIndicator {
                 anchors.fill: parent
-                visible: !parent.enabled
+                visible: !parent.enabled && !postControlsLayout.readOnly
             }
         }
         Item {
@@ -147,7 +150,7 @@ RowLayout {
             flat: true
             BusyIndicator {
                 anchors.fill: parent
-                visible: !parent.enabled
+                visible: !parent.enabled && !postControlsLayout.readOnly
             }
         }
         IconButton {
@@ -166,7 +169,7 @@ RowLayout {
             }
             BusyIndicator {
                 anchors.fill: parent
-                visible: !parent.enabled
+                visible: !parent.enabled && !postControlsLayout.readOnly
             }
             MenuEx {
                 id: myMorePopup

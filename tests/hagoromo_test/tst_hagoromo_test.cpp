@@ -17,6 +17,7 @@
 #include "profile/anyprofilelistmodel.h"
 #include "common.h"
 #include "timeline/postthreadlistmodel.h"
+#include "timeline/postversionlistmodel.h"
 #include "profile/searchprofilelistmodel.h"
 #include "timeline/searchpostlistmodel.h"
 #include "moderation/contentfiltersettinglistmodel.h"
@@ -72,6 +73,9 @@ private slots:
     void test_TimelineListModel_text();
     void test_TimelineListModel_reply();
     void test_PostThreadListModel();
+    void test_TimelineListModel_edited();
+    void test_PostVersionListModel();
+    void test_PostVersionListModel_error();
     void test_SystemTool_ImageClip();
     void test_SearchProfileListModel_suggestion();
     void test_SearchPostListModel_text();
@@ -2508,6 +2512,105 @@ void hagoromo_test::test_TimelineListModel_reply()
             == "bafyreievv2yz3obnigwjix5kr2icycfkqdobrfufd3cm4wfavnjfeqhxbe_4");
     QVERIFY(model.item(4, TimelineListModel::CidRole)
             == "bafyreiayu2dsqvwfyumuepg6b62a24dwtntagoh5lkym7h3lawxcpvz7f4_5");
+}
+
+void hagoromo_test::test_TimelineListModel_edited()
+{
+    QString uuid = AccountManager::getInstance()->updateAccount(
+            QString(), m_service + "/postversions/1", "id", "pass",
+            "did:plc:mqxsuw5b5rhpwo4lw6iwlid5", "ioriayane.bsky.social", "email", "accessJwt",
+            "refreshJwt", true);
+    TimelineListModel model;
+    model.setAccount(uuid);
+    model.setDisplayInterval(0);
+
+    QSignalSpy spy(&model, SIGNAL(runningChanged()));
+    model.getLatest();
+    spy.wait(10 * 1000);
+    QCOMPARE(spy.count(), 2);
+
+    const QList<bool> edited = QList<bool>() << false << true << false << true << false << false;
+    const QList<bool> has_quote = QList<bool>() << false << false << true << true << true << true;
+    const QList<bool> quote_edited = QList<bool>()
+            << false << false << true << false << true << false;
+    QCOMPARE(model.rowCount(), edited.count());
+    for (int i = 0; i < model.rowCount(); i++) {
+        QCOMPARE(model.item(i, TimelineListModel::IsEditedRole).toBool(), edited.at(i));
+        QCOMPARE(model.item(i, TimelineListModel::HasQuoteRecordRole).toBool(), has_quote.at(i));
+        QCOMPARE(model.item(i, TimelineListModel::QuoteRecordIsEditedRole).toBool(),
+                 quote_edited.at(i));
+    }
+    AccountManager::getInstance()->removeAccount(uuid);
+}
+
+void hagoromo_test::test_PostVersionListModel()
+{
+    QString uuid = AccountManager::getInstance()->updateAccount(
+            QString(), m_service + "/postversions/1", "id", "pass",
+            "did:plc:mqxsuw5b5rhpwo4lw6iwlid5", "ioriayane.bsky.social", "email", "accessJwt",
+            "refreshJwt", true);
+    PostVersionListModel model;
+    model.setAccount(uuid);
+    model.setDisplayInterval(0);
+    QCOMPARE(model.getLatest(), false); // URI未設定
+    model.setPostUri("at://did:plc:mqxsuw5b5rhpwo4lw6iwlid5/app.bsky.feed.post/p2");
+
+    QSignalSpy spy(&model, SIGNAL(runningChanged()));
+    model.getLatest();
+    spy.wait(10 * 1000);
+    QCOMPARE(spy.count(), 2);
+
+    // 新しい順。元の内容に戻した編集(cidが同じ)でも全ての版が残る
+    QCOMPARE(model.rowCount(), 3);
+    const QStringList texts = QStringList() << "text A"
+                                            << "text B"
+                                            << "text A";
+    const QStringList times = QStringList() << "2026-12-16T01:20:00.000Z"
+                                            << "2026-12-16T01:10:00.000Z"
+                                            << "2026-12-16T01:00:00.000Z";
+    const QList<bool> edited = QList<bool>() << true << true << false;
+    const QList<int> likes = QList<int>() << 1 << 2 << 4;
+    const QList<int> reposts = QList<int>() << 0 << 3 << 0;
+    const QList<int> replies = QList<int>() << 0 << 0 << 5;
+    QSet<QString> cids;
+    for (int i = 0; i < model.rowCount(); i++) {
+        const QModelIndex index = model.index(i);
+        QCOMPARE(model.data(index, TimelineListModel::RecordTextPlainRole).toString(), texts.at(i));
+        QCOMPARE(model.data(index, TimelineListModel::IndexedAtRole).toString(),
+                 AtProtocolType::LexiconsTypeUnknown::formatDateTime(times.at(i)));
+        QCOMPARE(model.data(index, TimelineListModel::IndexedAtLongRole).toString(),
+                 AtProtocolType::LexiconsTypeUnknown::formatDateTime(times.at(i), true));
+        QCOMPARE(model.data(index, TimelineListModel::IsEditedRole).toBool(), edited.at(i));
+        QCOMPARE(model.data(index, TimelineListModel::LikeCountRole).toInt(), likes.at(i));
+        QCOMPARE(model.data(index, TimelineListModel::RepostCountRole).toInt(), reposts.at(i));
+        QCOMPARE(model.data(index, TimelineListModel::ReplyCountRole).toInt(), replies.at(i));
+        cids.insert(model.data(index, TimelineListModel::CidRole).toString());
+    }
+    QCOMPARE(cids.count(), 3);
+    QCOMPARE(model.getNext(), false);
+    AccountManager::getInstance()->removeAccount(uuid);
+}
+
+void hagoromo_test::test_PostVersionListModel_error()
+{
+    QString uuid = AccountManager::getInstance()->updateAccount(
+            QString(), m_service + "/postversions/error", "id", "pass",
+            "did:plc:mqxsuw5b5rhpwo4lw6iwlid5", "ioriayane.bsky.social", "email", "accessJwt",
+            "refreshJwt", true);
+    PostVersionListModel model;
+    model.setAccount(uuid);
+    model.setPostUri("at://did:plc:mqxsuw5b5rhpwo4lw6iwlid5/app.bsky.feed.post/p2");
+
+    QSignalSpy spy(&model, SIGNAL(runningChanged()));
+    QSignalSpy spy_error(&model, SIGNAL(errorOccurred(QString, QString)));
+    model.getLatest();
+    spy.wait(10 * 1000);
+    QCOMPARE(spy.count(), 2);
+    QCOMPARE(spy_error.count(), 1);
+    QCOMPARE(spy_error.at(0).at(0).toString(), QString("NotFound"));
+    QCOMPARE(model.rowCount(), 0);
+    QCOMPARE(model.running(), false);
+    AccountManager::getInstance()->removeAccount(uuid);
 }
 
 void hagoromo_test::test_PostThreadListModel()

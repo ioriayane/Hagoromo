@@ -129,6 +129,8 @@ QVariant ChatMessageListModel::item(int row, ChatMessageListModelRoles role) con
         return LexiconsTypeUnknown::copyRecordText(view_record.value);
     else if (role == QuoteRecordIndexedAtRole)
         return LexiconsTypeUnknown::formatDateTime(view_record.indexedAt);
+    else if (role == QuoteRecordIsEditedRole)
+        return !view_record.editedAt.isEmpty();
     else if (role == QuoteRecordEmbedImagesRole)
         return LexiconsTypeUnknown::copyImagesFromRecord(view_record,
                                                          LexiconsTypeUnknown::CopyImageType::Thumb);
@@ -401,6 +403,7 @@ QHash<int, QByteArray> ChatMessageListModel::roleNames() const
     roles[QuoteRecordAvatarRole] = "quoteRecordAvatar";
     roles[QuoteRecordRecordTextRole] = "quoteRecordRecordText";
     roles[QuoteRecordIndexedAtRole] = "quoteRecordIndexedAt";
+    roles[QuoteRecordIsEditedRole] = "quoteRecordIsEdited";
     roles[QuoteRecordEmbedImagesRole] = "quoteRecordEmbedImages";
     roles[QuoteRecordEmbedImagesFullRole] = "quoteRecordEmbedImagesFull";
     roles[QuoteRecordEmbedImagesAltRole] = "quoteRecordEmbedImagesAlt";
