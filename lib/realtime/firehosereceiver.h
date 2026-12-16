@@ -102,6 +102,7 @@ private:
     void removeThreadSelector(QObject *parent);
     void updateReceivedCursorState(const QJsonObject &json);
     QString getCursor() const;
+    bool isDisconnecting() const;
     QString getInitialCursor() const;
     QString takeCursor();
     void setCatchingUp(bool newCatchingUp);
@@ -119,6 +120,7 @@ private:
     QMutex m_selectorMutex;
 
     QString m_serviceEndpoint;
+    QString m_connectedEndpoint; // 実際に接続している(最後に接続した)サーバー
     FirehoseReceiverStatus m_status;
 
     QHash<QString, int> m_nsidsCount; // QHash<nsid, count>
@@ -126,11 +128,14 @@ private:
     qsizetype m_receivedDataSize; // byte
     qint64 m_timeOfReceivedData; // 最終受信時刻(ローカル時刻)
     qint64 m_lastSeq; // JetStreamの最終受信seq(カーソル再開用)
+    QString m_lastSeqEndpoint; // m_lastSeqを受信したサーバー(seqはサーバーごとに異なる)
+    qint64 m_lastEventTime; // 最終受信データの時刻(ms since epoch)
     int m_initialLookbackMinutes; // 起動後最初の接続でさかのぼって受信する時間(0:さかのぼらない)
     bool m_initialCursorRequested; // 起動後最初の接続でさかのぼり受信を要求したか
     bool m_catchingUp; // さかのぼり受信で現在時刻に追いつくまでの間
     QElapsedTimer m_catchingUpTimer;
-    bool m_restartAfterDisconnect; // 切断後に再接続する(追いついたあとの購読の切り替え用)
+    bool m_closeRequested; // 切断を要求してから完了が通知されるまでの間
+    bool m_restartAfterDisconnect; // 切断が完了したら再接続する
     // 後から開始するセレクター用に保持しているポストとリポストの受信データ(古い順)
     QList<RetainedEvent> m_retainedEvents;
 };

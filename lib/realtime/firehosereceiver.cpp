@@ -31,9 +31,11 @@ FirehoseReceiver::FirehoseReceiver(QObject *parent)
       m_receivedDataSize(0),
       m_timeOfReceivedData(0),
       m_lastSeq(0),
+      m_lastEventTime(0),
       m_initialLookbackMinutes(10),
       m_initialCursorRequested(false),
       m_catchingUp(false),
+      m_closeRequested(false),
       m_restartAfterDisconnect(false)
 {
 #ifdef USE_JETSTREAM
@@ -42,6 +44,7 @@ FirehoseReceiver::FirehoseReceiver(QObject *parent)
 #else
     m_serviceEndpoint = "wss://bsky.network";
 #endif
+    m_connectedEndpoint = m_serviceEndpoint;
     m_wdgTimer.setInterval(10 * 1000);
     m_analysisTimer.start();
 
@@ -73,6 +76,7 @@ FirehoseReceiver::FirehoseReceiver(QObject *parent)
         emit connectedToService();
     });
     connect(&m_client, &ComAtprotoSyncSubscribeReposEx::disconnectFromService, this, [this]() {
+        m_closeRequested = false;
         setStatus(FirehoseReceiverStatus::Disconnected);
         emit receivingChanged(false);
         emit disconnectFromService();
@@ -88,6 +92,7 @@ FirehoseReceiver::FirehoseReceiver(QObject *parent)
                     setStatus(FirehoseReceiverStatus::Connected);
                     break;
                 case QAbstractSocket::SocketState::UnconnectedState:
+                    m_closeRequested = false;
                     setStatus(FirehoseReceiverStatus::Disconnected);
                     break;
                 case QAbstractSocket::SocketState::ConnectingState:
@@ -155,12 +160,25 @@ void FirehoseReceiver::start()
         return;
     }
 #endif
+    if (isDisconnecting()) {
+        // 切断が完了するまでは接続できないので、完了の通知を受けてから接続する
+        qDebug().noquote() << "Start after disconnect";
+        m_restartAfterDisconnect = true;
+        // 切断が通知されなかったときは監視タイマーで再接続する
+        m_wdgCounter = 0;
+        m_wdgTimer.start();
+        return;
+    }
+    m_restartAfterDisconnect = false;
+
+    if (m_client.state() == QAbstractSocket::SocketState::UnconnectedState) {
+        m_connectedEndpoint = serviceEndpoint();
+    }
     QString path = serviceEndpoint();
     if (path.endsWith("/")) {
         path.resize(path.length() - 1);
     }
 #ifdef USE_JETSTREAM
-    m_restartAfterDisconnect = false;
     QString cursor = takeCursor();
     if (!cursor.isEmpty()) {
         cursor = "&cursor=" + cursor;
@@ -186,6 +204,7 @@ void FirehoseReceiver::stop()
     if (m_client.state() == QAbstractSocket::SocketState::UnconnectedState
         || m_client.state() == QAbstractSocket::SocketState::ClosingState)
         return;
+    m_closeRequested = true;
     m_client.close();
 }
 
@@ -338,6 +357,8 @@ void FirehoseReceiver::testResetCursorState()
 {
     m_timeOfReceivedData = 0;
     m_lastSeq = 0;
+    m_lastSeqEndpoint.clear();
+    m_lastEventTime = 0;
     m_initialCursorRequested = false;
     setCatchingUp(false);
 }
@@ -395,10 +416,9 @@ void FirehoseReceiver::changeServiceEndpoint(const QString &newServiceEndpoint)
 
     emit serviceEndpointChanged(m_serviceEndpoint);
 
-    if (status() == FirehoseReceiver::FirehoseReceiverStatus::Connected
-        || status() == FirehoseReceiver::FirehoseReceiverStatus::Connecting) {
-        // 今現在、接続している場合のみ停止→開始をする
-        // そのためstate()の確認のあとにstop()をする必要がある
+    if (m_wdgTimer.isActive()) {
+        // 受信を開始している場合のみ停止→開始をする(エラーなどで再接続を待っている間も含む)
+        // stop()で監視タイマーが止まるので先に確認する必要がある
         qDebug().noquote() << "Change firehose endpoint and restart:" << m_serviceEndpoint;
         stop();
         start();
@@ -492,7 +512,23 @@ void FirehoseReceiver::updateReceivedCursorState(const QJsonObject &json)
     m_timeOfReceivedData = QDateTime::currentMSecsSinceEpoch();
     if (json.contains("seq")) {
         m_lastSeq = json.value("seq").toVariant().toLongLong();
+        m_lastSeqEndpoint = m_connectedEndpoint;
+        const QDateTime time =
+                QDateTime::fromString(json.value("time").toString(), Qt::ISODateWithMs);
+        m_lastEventTime = time.isValid() ? time.toMSecsSinceEpoch() : 0;
     }
+}
+
+bool FirehoseReceiver::isDisconnecting() const
+{
+    // 切断を要求しても相手の応答があるまではConnectedStateのままなので、状態だけでは判断できない
+    const QAbstractSocket::SocketState state = m_client.state();
+    if (m_closeRequested || state == QAbstractSocket::SocketState::ClosingState)
+        return true;
+    // 切断済みでも通知を処理するまでは、切断前の受信データが残っていることがある
+    return state == QAbstractSocket::SocketState::UnconnectedState
+            && (status() == FirehoseReceiverStatus::Connected
+                || status() == FirehoseReceiverStatus::Closing);
 }
 
 QString FirehoseReceiver::getCursor() const
@@ -508,6 +544,12 @@ QString FirehoseReceiver::getCursor() const
                        << " diff:" << (now - m_timeOfReceivedData);
     if ((now < m_timeOfReceivedData) || ((now - m_timeOfReceivedData) > (5 * 60 * 1000)))
         return QString();
+    if (m_lastSeqEndpoint != m_serviceEndpoint) {
+        // seqは他のサーバーでは使えないので、受信データの時刻(unixマイクロ秒)から再開する
+        if (m_lastEventTime <= 0)
+            return QString();
+        return QString::number(m_lastEventTime * static_cast<qint64>(1000));
+    }
     return QString::number(m_lastSeq + 1);
 }
 
