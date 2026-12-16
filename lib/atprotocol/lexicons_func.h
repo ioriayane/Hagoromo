@@ -106,10 +106,16 @@ void copyViewExternalSource(const QJsonObject &src, AppBskyEmbedExternal::ViewEx
 void copyViewExternal(const QJsonObject &src, AppBskyEmbedExternal::ViewExternal &dest);
 void copyViewArticlePublicationTheme(const QJsonObject &src,
                                      AppBskyEmbedExternal::ViewArticlePublicationTheme &dest);
+void copyViewArticlePublicationViewerState(
+        const QJsonObject &src, AppBskyEmbedExternal::ViewArticlePublicationViewerState &dest);
 void copyViewArticlePublication(const QJsonObject &src,
                                 AppBskyEmbedExternal::ViewArticlePublication &dest);
+void copyViewArticleViewerState(const QJsonObject &src,
+                                AppBskyEmbedExternal::ViewArticleViewerState &dest);
 void copyViewArticle(const QJsonObject &src, AppBskyEmbedExternal::ViewArticle &dest);
 void copyViewGalleryImage(const QJsonObject &src, AppBskyEmbedExternal::ViewGalleryImage &dest);
+void copyViewGalleryViewerState(const QJsonObject &src,
+                                AppBskyEmbedExternal::ViewGalleryViewerState &dest);
 void copyViewGallery(const QJsonObject &src, AppBskyEmbedExternal::ViewGallery &dest);
 void copyViewLivestream(const QJsonObject &src, AppBskyEmbedExternal::ViewLivestream &dest);
 void copyView(const QJsonObject &src, AppBskyEmbedExternal::View &dest);
@@ -256,6 +262,14 @@ void copyMatchAndContactIndex(const QJsonObject &src,
 void copySyncStatus(const QJsonObject &src, AppBskyContactDefs::SyncStatus &dest);
 void copyNotification(const QJsonObject &src, AppBskyContactDefs::Notification &dest);
 }
+// app.bsky.feed.post
+namespace AppBskyFeedPost {
+void copyTopic(const QJsonObject &src, AppBskyFeedPost::Topic &dest);
+void copyTextSlice(const QJsonObject &src, AppBskyFeedPost::TextSlice &dest);
+void copyEntity(const QJsonObject &src, AppBskyFeedPost::Entity &dest);
+void copyReplyRef(const QJsonObject &src, AppBskyFeedPost::ReplyRef &dest);
+void copyMain(const QJsonObject &src, AppBskyFeedPost::Main &dest);
+}
 // app.bsky.draft.defs
 namespace AppBskyDraftDefs {
 void copyDraftEmbedLocalRef(const QJsonObject &src, AppBskyDraftDefs::DraftEmbedLocalRef &dest);
@@ -289,16 +303,13 @@ void copyLike(const QJsonObject &src, AppBskyFeedGetLikes::Like &dest);
 namespace AppBskyFeedLike {
 void copyMain(const QJsonObject &src, AppBskyFeedLike::Main &dest);
 }
-// app.bsky.feed.post
-namespace AppBskyFeedPost {
-void copyTextSlice(const QJsonObject &src, AppBskyFeedPost::TextSlice &dest);
-void copyEntity(const QJsonObject &src, AppBskyFeedPost::Entity &dest);
-void copyReplyRef(const QJsonObject &src, AppBskyFeedPost::ReplyRef &dest);
-void copyMain(const QJsonObject &src, AppBskyFeedPost::Main &dest);
-}
 // app.bsky.feed.repost
 namespace AppBskyFeedRepost {
 void copyMain(const QJsonObject &src, AppBskyFeedRepost::Main &dest);
+}
+// app.bsky.feed.searchTopics
+namespace AppBskyFeedSearchTopics {
+void copyTopicView(const QJsonObject &src, AppBskyFeedSearchTopics::TopicView &dest);
 }
 // app.bsky.graph.block
 namespace AppBskyGraphBlock {
@@ -455,10 +466,24 @@ void copyThreadItemBlocked(const QJsonObject &src, AppBskyUnspeccedDefs::ThreadI
 void copyAgeAssuranceState(const QJsonObject &src, AppBskyUnspeccedDefs::AgeAssuranceState &dest);
 void copyAgeAssuranceEvent(const QJsonObject &src, AppBskyUnspeccedDefs::AgeAssuranceEvent &dest);
 }
+// app.bsky.unspecced.getAtmosphereActivityRecommendations
+namespace AppBskyUnspeccedGetAtmosphereActivityRecommendations {
+void copyItem(const QJsonObject &src,
+              AppBskyUnspeccedGetAtmosphereActivityRecommendations::Item &dest);
+}
+// app.bsky.unspecced.getAtmosphereApps
+namespace AppBskyUnspeccedGetAtmosphereApps {
+void copyAppCard(const QJsonObject &src, AppBskyUnspeccedGetAtmosphereApps::AppCard &dest);
+}
 // app.bsky.unspecced.getAtmosphereExploreArticleRecommendations
 namespace AppBskyUnspeccedGetAtmosphereExploreArticleRecommendations {
 void copyArticle(const QJsonObject &src,
                  AppBskyUnspeccedGetAtmosphereExploreArticleRecommendations::Article &dest);
+}
+// app.bsky.unspecced.getAtmosphereExploreGalleryRecommendations
+namespace AppBskyUnspeccedGetAtmosphereExploreGalleryRecommendations {
+void copyGallery(const QJsonObject &src,
+                 AppBskyUnspeccedGetAtmosphereExploreGalleryRecommendations::Gallery &dest);
 }
 // app.bsky.unspecced.getAtmosphereExploreTab
 namespace AppBskyUnspeccedGetAtmosphereExploreTab {
@@ -481,6 +506,37 @@ void copyLivestreamList(const QJsonObject &src,
 void copyAnnouncementBanner(const QJsonObject &src,
                             AppBskyUnspeccedGetAtmosphereExploreTab::AnnouncementBanner &dest);
 void copyAppCard(const QJsonObject &src, AppBskyUnspeccedGetAtmosphereExploreTab::AppCard &dest);
+}
+// app.bsky.unspecced.getAtmosphereRecommendedActivity
+namespace AppBskyUnspeccedGetAtmosphereRecommendedActivity {
+void copyItem(const QJsonObject &src, AppBskyUnspeccedGetAtmosphereRecommendedActivity::Item &dest);
+}
+// app.bsky.unspecced.getAtmosphereRecordViews
+namespace AppBskyUnspeccedGetAtmosphereRecordViews {
+void copyRecordRef(const QJsonObject &src,
+                   AppBskyUnspeccedGetAtmosphereRecordViews::RecordRef &dest);
+void copyRecordView(const QJsonObject &src,
+                    AppBskyUnspeccedGetAtmosphereRecordViews::RecordView &dest);
+}
+// app.bsky.unspecced.getAtmosphereTimelineV2
+namespace AppBskyUnspeccedGetAtmosphereTimelineV2 {
+void copyActivitySubject(const QJsonObject &src,
+                         AppBskyUnspeccedGetAtmosphereTimelineV2::ActivitySubject &dest);
+void copyActivityItemRelatedActivity(
+        const QJsonObject &src,
+        AppBskyUnspeccedGetAtmosphereTimelineV2::ActivityItemRelatedActivity &dest);
+void copyActivityItem(const QJsonObject &src,
+                      AppBskyUnspeccedGetAtmosphereTimelineV2::ActivityItem &dest);
+void copyActivityActorGroupItem(
+        const QJsonObject &src,
+        AppBskyUnspeccedGetAtmosphereTimelineV2::ActivityActorGroupItem &dest);
+void copyActivityActorGroup(const QJsonObject &src,
+                            AppBskyUnspeccedGetAtmosphereTimelineV2::ActivityActorGroup &dest);
+void copyActivitySubjectGroupItem(
+        const QJsonObject &src,
+        AppBskyUnspeccedGetAtmosphereTimelineV2::ActivitySubjectGroupItem &dest);
+void copyActivitySubjectGroup(const QJsonObject &src,
+                              AppBskyUnspeccedGetAtmosphereTimelineV2::ActivitySubjectGroup &dest);
 }
 // app.bsky.unspecced.getConfig
 namespace AppBskyUnspeccedGetConfig {
@@ -701,9 +757,29 @@ void copyInfo(const QJsonObject &src, ComAtprotoLabelSubscribeLabels::Info &dest
 namespace ComAtprotoLexiconSchema {
 void copyMain(const QJsonObject &src, ComAtprotoLexiconSchema::Main &dest);
 }
+// com.atproto.managedspace.policy
+namespace ComAtprotoManagedspacePolicy {
+void copyMain(const QJsonObject &src, ComAtprotoManagedspacePolicy::Main &dest);
+}
+// com.atproto.memberspace.defs
+namespace ComAtprotoMemberspaceDefs {
+void copyMember(const QJsonObject &src, ComAtprotoMemberspaceDefs::Member &dest);
+}
+// com.atproto.memberspace.member
+namespace ComAtprotoMemberspaceMember {
+void copyMain(const QJsonObject &src, ComAtprotoMemberspaceMember::Main &dest);
+}
+// com.atproto.memberspace.policy
+namespace ComAtprotoMemberspacePolicy {
+void copyMain(const QJsonObject &src, ComAtprotoMemberspacePolicy::Main &dest);
+}
 // com.atproto.moderation.createReport
 namespace ComAtprotoModerationCreateReport {
 void copyModTool(const QJsonObject &src, ComAtprotoModerationCreateReport::ModTool &dest);
+}
+// com.atproto.personalspace.policy
+namespace ComAtprotoPersonalspacePolicy {
+void copyMain(const QJsonObject &src, ComAtprotoPersonalspacePolicy::Main &dest);
 }
 // com.atproto.repo.applyWrites
 namespace ComAtprotoRepoApplyWrites {
@@ -743,6 +819,47 @@ void copyContact(const QJsonObject &src, ComAtprotoServerDescribeServer::Contact
 // com.atproto.server.listAppPasswords
 namespace ComAtprotoServerListAppPasswords {
 void copyAppPassword(const QJsonObject &src, ComAtprotoServerListAppPasswords::AppPassword &dest);
+}
+// com.atproto.space.applyWrites
+namespace ComAtprotoSpaceApplyWrites {
+void copyCreate(const QJsonObject &src, ComAtprotoSpaceApplyWrites::Create &dest);
+void copyUpdate(const QJsonObject &src, ComAtprotoSpaceApplyWrites::Update &dest);
+void copyDelete(const QJsonObject &src, ComAtprotoSpaceApplyWrites::Delete &dest);
+void copyCreateResult(const QJsonObject &src, ComAtprotoSpaceApplyWrites::CreateResult &dest);
+void copyUpdateResult(const QJsonObject &src, ComAtprotoSpaceApplyWrites::UpdateResult &dest);
+void copyDeleteResult(const QJsonObject &src, ComAtprotoSpaceApplyWrites::DeleteResult &dest);
+}
+// com.atproto.space.authorizeSpaceSync
+namespace ComAtprotoSpaceAuthorizeSpaceSync {
+void copyNotify(const QJsonObject &src, ComAtprotoSpaceAuthorizeSpaceSync::Notify &dest);
+}
+// com.atproto.space.defs
+namespace ComAtprotoSpaceDefs {
+void copyCommit(const QJsonObject &src, ComAtprotoSpaceDefs::Commit &dest);
+void copyRepoWrite(const QJsonObject &src, ComAtprotoSpaceDefs::RepoWrite &dest);
+void copyRepoRemoved(const QJsonObject &src, ComAtprotoSpaceDefs::RepoRemoved &dest);
+}
+// com.atproto.space.listRecords
+namespace ComAtprotoSpaceListRecords {
+void copyRecord(const QJsonObject &src, ComAtprotoSpaceListRecords::Record &dest);
+}
+// com.atproto.space.listRepoOps
+namespace ComAtprotoSpaceListRepoOps {
+void copyOpEntry(const QJsonObject &src, ComAtprotoSpaceListRepoOps::OpEntry &dest);
+}
+// com.atproto.space.listSpaces
+namespace ComAtprotoSpaceListSpaces {
+void copySpaceView(const QJsonObject &src, ComAtprotoSpaceListSpaces::SpaceView &dest);
+}
+// com.atproto.space.notifySpaceUpdate
+namespace ComAtprotoSpaceNotifySpaceUpdate {
+void copySpaceDeleted(const QJsonObject &src, ComAtprotoSpaceNotifySpaceUpdate::SpaceDeleted &dest);
+void copyRegistrationExpired(const QJsonObject &src,
+                             ComAtprotoSpaceNotifySpaceUpdate::RegistrationExpired &dest);
+}
+// com.atproto.space.policy
+namespace ComAtprotoSpacePolicy {
+void copyMain(const QJsonObject &src, ComAtprotoSpacePolicy::Main &dest);
 }
 // com.atproto.sync.defs
 namespace ComAtprotoSyncDefs {
@@ -989,6 +1106,13 @@ void copyReportActivityView(const QJsonObject &src, ToolsOzoneReportDefs::Report
 void copyLiveStats(const QJsonObject &src, ToolsOzoneReportDefs::LiveStats &dest);
 void copyHistoricalStats(const QJsonObject &src, ToolsOzoneReportDefs::HistoricalStats &dest);
 void copyAssignmentView(const QJsonObject &src, ToolsOzoneReportDefs::AssignmentView &dest);
+}
+// tools.ozone.report.getStatGroupDetails
+namespace ToolsOzoneReportGetStatGroupDetails {
+void copyReportTypeStats(const QJsonObject &src,
+                         ToolsOzoneReportGetStatGroupDetails::ReportTypeStats &dest);
+void copyReportTypeBreakdown(const QJsonObject &src,
+                             ToolsOzoneReportGetStatGroupDetails::ReportTypeBreakdown &dest);
 }
 // tools.ozone.report.queryModeratorActivity
 namespace ToolsOzoneReportQueryModeratorActivity {
