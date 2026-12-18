@@ -86,6 +86,8 @@ QVariant ColumnListModel::item(int row, ColumnListModelRoles role) const
         return m_columnList.at(row).type_visibility.subscribed_post;
     else if (role == AggregateReactionsRole)
         return m_columnList.at(row).aggregate_reactions;
+    else if (role == RealtimeRole)
+        return m_columnList.at(row).realtime;
 
     return QVariant();
 }
@@ -148,6 +150,8 @@ void ColumnListModel::update(int row, ColumnListModelRoles role, const QVariant 
         m_columnList[row].type_visibility.subscribed_post = value.toBool();
     else if (role == AggregateReactionsRole)
         m_columnList[row].aggregate_reactions = value.toBool();
+    else if (role == RealtimeRole)
+        m_columnList[row].realtime = value.toBool();
 
     emit dataChanged(index(row), index(row));
 
@@ -259,6 +263,47 @@ void ColumnListModel::move(const QString &key, const MoveDirection direction)
 
     emit dataChanged(index(from_index), index(from_index));
     emit dataChanged(index(to_index), index(to_index));
+
+    save();
+}
+
+void ColumnListModel::moveToPosition(const QString &key, int to_position)
+{
+    // モデルのリストの位置は変更しないで表示位置(position)を付け替える
+    // 移動元と移動先の間にあるカラムは1つずつずらす
+
+    if (to_position < 0 || to_position >= m_columnList.length())
+        return;
+    int from_index = indexOf(key);
+    if (from_index < 0)
+        return;
+    const int from_position = m_columnList.at(from_index).position;
+    if (from_position == to_position)
+        return;
+
+    for (int i = 0; i < m_columnList.length(); i++) {
+        int &pos = m_columnList[i].position;
+        if (i == from_index) {
+            pos = to_position;
+        } else if (from_position < to_position && pos > from_position && pos <= to_position) {
+            pos--;
+        } else if (from_position > to_position && pos >= to_position && pos < from_position) {
+            pos++;
+        }
+    }
+
+    // 選択位置もカラムに追従させる
+    if (m_selectedPosition == from_position) {
+        m_selectedPosition = to_position;
+    } else if (from_position < to_position && m_selectedPosition > from_position
+               && m_selectedPosition <= to_position) {
+        m_selectedPosition--;
+    } else if (from_position > to_position && m_selectedPosition >= to_position
+               && m_selectedPosition < from_position) {
+        m_selectedPosition++;
+    }
+
+    emit dataChanged(index(0), index(m_columnList.length() - 1));
 
     save();
 }
@@ -441,6 +486,7 @@ void ColumnListModel::save() const
         column_item["value"] = item.value;
         column_item["value_list"] = QJsonArray::fromStringList(item.value_list);
         column_item["aggregate_reactions"] = item.aggregate_reactions;
+        column_item["realtime"] = item.realtime;
 
         QJsonObject notification;
         notification["like"] = item.type_visibility.like;
@@ -499,6 +545,7 @@ void ColumnListModel::load()
                     item.value_list.append(v.toString());
                 }
                 item.aggregate_reactions = obj.value("aggregate_reactions").toBool(true);
+                item.realtime = obj.value("realtime").toBool(false);
 
                 item.type_visibility.like =
                         obj.value("type_visibility").toObject().value("like").toBool(true);
@@ -620,6 +667,7 @@ QHash<int, QByteArray> ColumnListModel::roleNames() const
     roles[VisibleSubscribedPostRole] = "visibleSubscribedPost";
 
     roles[AggregateReactionsRole] = "aggregateReactions";
+    roles[RealtimeRole] = "realtime";
 
     return roles;
 }

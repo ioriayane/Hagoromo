@@ -7,6 +7,7 @@
 #include "qtquick/account/createsession.h"
 #include "qtquick/account/oauthlogin.h"
 #include "qtquick/operation/mochottlinkoperator.h"
+#include "qtquick/operation/posteditoperator.h"
 #include "qtquick/operation/recordoperator.h"
 #include "qtquick/operation/draftoperator.h"
 #include "qtquick/draft/draftlistmodel.h"
@@ -19,6 +20,7 @@
 #include "qtquick/timeline/authorfeedlistmodel.h"
 #include "qtquick/timeline/anyfeedlistmodel.h"
 #include "qtquick/timeline/actorlikelistmodel.h"
+#include "qtquick/timeline/postversionlistmodel.h"
 #include "qtquick/timeline/quotedpostlistmodel.h"
 #include "qtquick/timeline/bookmarkpostlistmodel.h"
 #include "qtquick/profile/followslistmodel.h"
@@ -66,6 +68,9 @@
 #include "qtquick/chat/chatnotificationlistmodel.h"
 #include "qtquick/moderation/labelerlistmodel.h"
 #include "qtquick/blog/blogentrylistmodel.h"
+#include "qtquick/standardsite/standarddocumentlistmodel.h"
+#include "qtquick/standardsite/standarddocumentmodel.h"
+#include "qtquick/standardsite/subscriptiondocumentlistmodel.h"
 #include "qtquick/realtime/realtimefeedlistmodel.h"
 #include "qtquick/realtime/editselectorlistmodel.h"
 #include "qtquick/realtime/realtimefeedstatuslistmodel.h"
@@ -84,7 +89,7 @@ int main(int argc, char *argv[])
     app.setOrganizationName(QStringLiteral("relog"));
     app.setOrganizationDomain(QStringLiteral("hagoromo.relog.tech"));
     app.setApplicationName(QStringLiteral("Hagoromo"));
-    app.setApplicationVersion(QStringLiteral("0.68.0"));
+    app.setApplicationVersion(QStringLiteral("0.69.0"));
 #ifndef HAGOROMO_RELEASE_BUILD
     app.setApplicationVersion(app.applicationVersion() + "d");
 #endif
@@ -94,6 +99,8 @@ int main(int argc, char *argv[])
     qmlRegisterType<RecordOperator>("tech.relog.hagoromo.recordoperator", 1, 0, "RecordOperator");
     qmlRegisterType<MochottLinkOperator>("tech.relog.hagoromo.mochottlinkoperator", 1, 0,
                                          "MochottLinkOperator");
+    qmlRegisterType<PostEditOperator>("tech.relog.hagoromo.posteditoperator", 1, 0,
+                                      "PostEditOperator");
     qmlRegisterType<DraftOperator>("tech.relog.hagoromo.draftoperator", 1, 0, "DraftOperator");
     qmlRegisterType<DraftListModel>("tech.relog.hagoromo.draftlistmodel", 1, 0, "DraftListModel");
     qmlRegisterType<AccountListModel>("tech.relog.hagoromo.accountlistmodel", 1, 0,
@@ -136,6 +143,8 @@ int main(int argc, char *argv[])
                                             "FeedGeneratorListModel");
     qmlRegisterType<ActorFeedGeneratorListModel>("tech.relog.hagoromo.actorfeedgeneratorlistmodel",
                                                  1, 0, "ActorFeedGeneratorListModel");
+    qmlRegisterType<PostVersionListModel>("tech.relog.hagoromo.postversionlistmodel", 1, 0,
+                                          "PostVersionListModel");
     qmlRegisterType<QuotedPostListModel>("tech.relog.hagoromo.quotedpostlistmodel", 1, 0,
                                          "QuotedPostListModel");
     qmlRegisterType<BookmarkPostListModel>("tech.relog.hagoromo.bookmarkpostlistmodel", 1, 0,
@@ -188,6 +197,14 @@ int main(int argc, char *argv[])
                                       "LabelerListModel");
     qmlRegisterType<BlogEntryListModel>("tech.relog.hagoromo.blog.blogentrylistmodel", 1, 0,
                                         "BlogEntryListModel");
+    qmlRegisterType<StandardDocumentListModel>(
+            "tech.relog.hagoromo.standardsite.standarddocumentlistmodel", 1, 0,
+            "StandardDocumentListModel");
+    qmlRegisterType<StandardDocumentModel>("tech.relog.hagoromo.standardsite.standarddocumentmodel",
+                                           1, 0, "StandardDocumentModel");
+    qmlRegisterType<SubscriptionDocumentListModel>(
+            "tech.relog.hagoromo.standardsite.subscriptiondocumentlistmodel", 1, 0,
+            "SubscriptionDocumentListModel");
     qmlRegisterType<RealtimeFeedListModel>("tech.relog.hagoromo.realtime.realtimefeedlistmodel", 1,
                                            0, "RealtimeFeedListModel");
     qmlRegisterType<EditSelectorListModel>("tech.relog.hagoromo.realtime.editselectorlistmodel", 1,

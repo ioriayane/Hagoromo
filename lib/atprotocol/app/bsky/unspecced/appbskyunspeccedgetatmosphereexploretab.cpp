@@ -15,19 +15,11 @@ AppBskyUnspeccedGetAtmosphereExploreTab::AppBskyUnspeccedGetAtmosphereExploreTab
 {
 }
 
-void AppBskyUnspeccedGetAtmosphereExploreTab::getAtmosphereExploreTab(const QList<QString> &langs,
-                                                                      const QString &countryCode,
-                                                                      const QString &regionCode)
+void AppBskyUnspeccedGetAtmosphereExploreTab::getAtmosphereExploreTab(const QList<QString> &langs)
 {
     QUrlQuery url_query;
     for (const auto &value : langs) {
         url_query.addQueryItem(QStringLiteral("langs"), value);
-    }
-    if (!countryCode.isEmpty()) {
-        url_query.addQueryItem(QStringLiteral("countryCode"), countryCode);
-    }
-    if (!regionCode.isEmpty()) {
-        url_query.addQueryItem(QStringLiteral("regionCode"), regionCode);
     }
 
     get(QStringLiteral("xrpc/app.bsky.unspecced.getAtmosphereExploreTab"), url_query);

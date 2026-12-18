@@ -37,6 +37,7 @@ bool WebServer::handleRequest(const QHttpServerRequest &request, QHttpServerResp
             responder.write(QHttpServerResponder::StatusCode::InternalServerError);
         }
     } else {
+        emit receivedGet(request);
         QString path = WebServer::convertResoucePath(request.url());
         if (path.endsWith("xrpc/app.bsky.graph.getList")) {
             if (request.query().hasQueryItem("list")) {

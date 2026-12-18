@@ -126,6 +126,9 @@ class Defs2Struct:
                          'ComWhtwndBlogEntry::Main',
                          'BlueLinkatBoard::Main',
                          'UkSkyblurPost::Main',
+                         'SiteStandardDocument::Main',
+                         'SiteStandardPublication::Main',
+                         'SiteStandardGraphSubscription::Main',
                          'DirectoryPlcDefs::DidDoc',
                         )
         self.inheritance = {

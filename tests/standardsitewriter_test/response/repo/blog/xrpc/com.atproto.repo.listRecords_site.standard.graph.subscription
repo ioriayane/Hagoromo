@@ -1,0 +1,12 @@
+{
+    "records": [
+        {
+            "uri": "at://did:plc:blog/site.standard.graph.subscription/s1",
+            "cid": "bafyreis1",
+            "value": {
+                "$type": "site.standard.graph.subscription",
+                "publication": "at://did:plc:other/site.standard.publication/subscribed"
+            }
+        }
+    ]
+}

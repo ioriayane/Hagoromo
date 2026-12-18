@@ -281,6 +281,8 @@ QStringList Authorization::defaultScopes()
                          << QStringLiteral("rpc:app.bsky.draft.deleteDraft?") + appview
                          << QStringLiteral("rpc:app.bsky.draft.getDrafts?") + appview
                          << QStringLiteral("rpc:app.bsky.draft.updateDraft?") + appview
+                         // ポストの編集履歴もapp.bsky.authFullAppに含まれていない
+                         << QStringLiteral("rpc:app.bsky.feed.getPostVersions?") + appview
                          << QStringLiteral("repo:tech.tokimeki.poll.poll")
                          << QStringLiteral("repo:tech.tokimeki.poll.vote")
                          // mochottの長文投稿

@@ -19,6 +19,7 @@ ColumnLayout {
     property string subTitle: ""
     property string postUri: ""
     property bool useNext: false
+    property bool versionMode: false // 編集履歴の表示(全件が同じURIのポスト)
     property alias listView: rootListView
     property alias model: rootListView.model
 
@@ -27,6 +28,8 @@ ColumnLayout {
                         string avatar, string display_name, string handle, string indexed_at, string text)
     signal requestQuote(string cid, string uri, string avatar, string display_name, string handle, string indexed_at, string text)
     signal requestViewThread(string uri)
+    // リンクカードがStandard.siteのドキュメントのとき(link_urlはリンクカードのURL)
+    signal requestViewDocument(string uri, string link_url)
     signal requestViewImages(int index, var paths, var alts)
     signal requestViewProfile(string did)
     signal requestViewFeedGenerator(string name, string uri)
@@ -34,9 +37,11 @@ ColumnLayout {
     signal requestViewLikedBy(string uri)
     signal requestViewRepostedBy(string uri)
     signal requestViewQuotes(string uri)
+    signal requestViewPostVersions(string uri)
     signal requestViewSearchPosts(string text)
     signal requestAddMutedWord(string text)
     signal requestUpdateThreadGate(string uri, string threadgate_uri, string type, var rules, var callback)
+    signal requestEditPost(var source, var callback)
     signal requestReportPost(string uri, string cid)
 
     signal back()
@@ -54,6 +59,7 @@ ColumnLayout {
                 Layout.preferredHeight: AdjustedValues.b30
                 flat: true
                 iconSource: "../images/arrow_left_single.png"
+                toolTipText: qsTr("Back")
                 onClicked: postThreadView.back()
             }
             Label {
@@ -144,6 +150,7 @@ ColumnLayout {
                 postAuthor.displayName: model.displayName
                 postAuthor.handle: model.handle
                 postAuthor.indexedAt: isBasisPost ? "" : model.indexedAt
+                postAuthor.edited: !isBasisPost && model.isEdited
                 postAuthor.verificationState: model.authorVerificationState
                 authorLabels.model: isBasisPost ? model.authorLabels : []
                 authorLabels.iconSources: isBasisPost ? model.authorLabelIcons : []
@@ -214,6 +221,7 @@ ColumnLayout {
                 quoteRecordAuthor.displayName: model.quoteRecordDisplayName
                 quoteRecordAuthor.handle: model.quoteRecordHandle
                 quoteRecordAuthor.indexedAt: model.quoteRecordIndexedAt
+                quoteRecordAuthor.edited: model.quoteRecordIsEdited
                 quoteRecordRecordText.text: model.quoteRecordRecordText
                 quoteRecordImagePreview.layoutType: postThreadView.imageLayoutType
                 quoteRecordImagePreview.embedImages: model.quoteRecordEmbedImages
@@ -227,7 +235,14 @@ ColumnLayout {
                 embedVideoFrame.thumbImageSource: model.videoThumbUri
 
                 externalLinkFrame.visible: model.hasExternalLink && !model.hasPoll && contentMediaFilterFrame.showContent
-                externalLinkFrame.onClicked: Qt.openUrlExternally(model.externalLinkUri)
+                externalLinkFrame.onClicked: {
+                    var document_uri = model.externalLinkStandardDocumentUri
+                    if(document_uri !== undefined && document_uri.length > 0){
+                        requestViewDocument(document_uri, model.externalLinkUri)
+                    }else{
+                        Qt.openUrlExternally(model.externalLinkUri)
+                    }
+                }
                 externalLinkFrame.thumbImage.source: model.externalLinkThumb
                 externalLinkFrame.titleLabel.text: model.externalLinkTitle
                 externalLinkFrame.uriLabel.text: model.externalLinkUri
@@ -254,11 +269,15 @@ ColumnLayout {
                 postInformation.languagesLayout.model: postInformation.visible ? model.languages : []
                 postInformation.createdAtLongLabel.text: (model.isArchived && model.createdAt.length > 0) ? qsTr("Archived from %s").replace("%s", model.createdAt) : ""
                 postInformation.indexedAtLongLabel.text: postInformation.visible ? model.indexedAtLong : ""
+                postInformation.edited: model.isEdited
+                postInformation.editedClickable: !postThreadView.versionMode
+                postInformation.onClickedEdited: postThreadView.requestViewPostVersions(model.uri)
                 postInformation.viewCountLabel.text: (postInformation.visible && model.viewCount > 0)
                                                      ? qsTr("%1 views").arg(Number(model.viewCount).toLocaleString(Qt.locale(), 'f', 0))
                                                      : ""
                 postInformation.viaTagLabel.text: (postInformation.visible && model.via.length > 0) ? ("via:" + model.via) : ""
 
+                postControls.readOnly: postThreadView.versionMode
                 postControls.repostCount: model.repostCount
                 postControls.quoteCount: model.quoteCount
                 postControls.replyButton.iconText: model.replyCount
@@ -298,6 +317,13 @@ ColumnLayout {
                 postControls.onTriggeredRequestViewRepostedBy: postThreadView.requestViewRepostedBy(model.uri)
                 postControls.onTriggeredRequestViewQuotes: postThreadView.requestViewQuotes(model.uri)
                 postControls.onTriggeredRequestUpdateThreadGate: postThreadView.requestUpdateThreadGate(model.uri, model.threadGateUri, model.threadGateType, model.threadGateRules, updatedThreadGate)
+                postControls.canEditPost: () => rootListView.model.canEditPost(model.index)
+                postControls.onTriggeredRequestEditPost: {
+                    // 編集中に行の位置が変わる場合があるのでuriで更新する
+                    const list_model = rootListView.model
+                    const uri = model.uri
+                    postThreadView.requestEditPost(list_model.editPostSource(model.index), () => list_model.reloadPost(uri))
+                }
                 postControls.onTriggeredRequestPin: rootListView.model.pin(model.index)
                 postControls.onTriggeredRequestMuteThread: rootListView.model.muteThread(model.index)
                 postControls.onTriggeredRequestDetachQuote: rootListView.model.detachQuote(model.index)

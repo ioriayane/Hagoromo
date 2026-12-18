@@ -12,6 +12,7 @@ import tech.relog.hagoromo.followerslistmodel 1.0
 import tech.relog.hagoromo.actorfeedgeneratorlistmodel 1.0
 import tech.relog.hagoromo.listslistmodel 1.0
 import tech.relog.hagoromo.blog.blogentrylistmodel 1.0
+import tech.relog.hagoromo.standardsite.standarddocumentlistmodel 1.0
 import tech.relog.hagoromo.systemtool 1.0
 import tech.relog.hagoromo.singleton 1.0
 
@@ -55,8 +56,10 @@ ColumnLayout {
     signal requestViewSearchPosts(string text)
     signal requestViewListDetail(string uri)
     signal requestUpdateThreadGate(string uri, string threadgate_uri, string type, var rules, var callback)
+    signal requestEditPost(var source, var callback)
     signal requestReportPost(string uri, string cid)
     signal requestReportAccount(string did)
+    signal requestViewDocument(string uri, string link_url)
     signal requestAddRemoveFromLists(string did)
     signal requestAddMutedWord(string text)
     signal requestEditProfile(string did, string avatar, string banner, string display_name, string description, string pronouns, string website, var links, var callback)
@@ -158,6 +161,7 @@ ColumnLayout {
             listsListModel.setAccount(uuid)
             followsListModel.setAccount(uuid)
             followersListModel.setAccount(uuid)
+            standardDocumentListModel.setAccount(uuid)
             accountDid = authorFeedListModel.did
         }
         function getLatest() {
@@ -199,6 +203,7 @@ ColumnLayout {
                 Layout.preferredHeight: AdjustedValues.b30
                 flat: true
                 iconSource: "../images/arrow_left_single.png"
+                toolTipText: qsTr("Back")
                 onClicked: profileView.back()
             }
             Label {
@@ -288,6 +293,7 @@ ColumnLayout {
                                     "../images/expand_content_less.png" :
                                     "../images/expand_content_more.png"
                     iconText: ""
+                    toolTipText: serviceEndpointLayout.visible ? qsTr("Hide details") : qsTr("Show details")
                     visible: !profileView.autoHideDetailMode
                     onClicked: userProfileColumnLayout.viewChange(!serviceEndpointLayout.visible, true)
                 }
@@ -526,6 +532,7 @@ ColumnLayout {
                 anchors.bottom: parent.bottom
                 height: AdjustedValues.b24
                 iconSource: "../images/more.png"
+                toolTipText: qsTr("More")
                 iconSize: AdjustedValues.i16
                 foreground: Material.color(Material.Grey)
                 onClicked: morePopup.open()
@@ -741,6 +748,7 @@ ColumnLayout {
             onRequestViewThread: (uri) => profileView.requestViewThread(uri)
             onRequestViewQuotes: (uri) => profileView.requestViewQuotes(uri)
             onRequestViewImages: (index, paths, alts) => profileView.requestViewImages(index, paths, alts)
+            onRequestViewDocument: (uri, link_url) => profileView.requestViewDocument(uri, link_url)
             onRequestViewProfile: (did) => {
                                       if(did !== profileView.userDid){
                                           profileView.requestViewProfile(did)
@@ -754,6 +762,7 @@ ColumnLayout {
             onRequestReportPost: (uri, cid) => profileView.requestReportPost(uri, cid)
             onRequestAddMutedWord: (text) => profileView.requestAddMutedWord(text)
             onRequestUpdateThreadGate: (uri, threadgate_uri, type, rules, callback) => profileView.requestUpdateThreadGate(uri, threadgate_uri, type, rules, callback)
+            onRequestEditPost: (source, callback) => profileView.requestEditPost(source, callback)
             onHoveredLinkChanged: profileView.hoveredLink = hoveredLink
             onScrollPositionChanged: (top) => userProfileColumnLayout.viewChange(top)
         }
@@ -784,6 +793,7 @@ ColumnLayout {
             onRequestViewThread: (uri) => profileView.requestViewThread(uri)
             onRequestViewQuotes: (uri) => profileView.requestViewQuotes(uri)
             onRequestViewImages: (index, paths, alts) => profileView.requestViewImages(index, paths, alts)
+            onRequestViewDocument: (uri, link_url) => profileView.requestViewDocument(uri, link_url)
             onRequestViewProfile: (did) => {
                                       if(did !== profileView.userDid){
                                           profileView.requestViewProfile(did)
@@ -797,6 +807,7 @@ ColumnLayout {
             onRequestReportPost: (uri, cid) => profileView.requestReportPost(uri, cid)
             onRequestAddMutedWord: (text) => profileView.requestAddMutedWord(text)
             onRequestUpdateThreadGate: (uri, threadgate_uri, type, rules, callback) => profileView.requestUpdateThreadGate(uri, threadgate_uri, type, rules, callback)
+            onRequestEditPost: (source, callback) => profileView.requestEditPost(source, callback)
             onHoveredLinkChanged: profileView.hoveredLink = hoveredLink
             onScrollPositionChanged: (top) => userProfileColumnLayout.viewChange(top)
         }
@@ -825,6 +836,7 @@ ColumnLayout {
             onRequestViewThread: (uri) => profileView.requestViewThread(uri)
             onRequestViewQuotes: (uri) => profileView.requestViewQuotes(uri)
             onRequestViewImages: (index, paths, alts) => profileView.requestViewImages(index, paths, alts)
+            onRequestViewDocument: (uri, link_url) => profileView.requestViewDocument(uri, link_url)
             onRequestViewProfile: (did) => {
                                       if(did !== profileView.userDid){
                                           profileView.requestViewProfile(did)
@@ -838,6 +850,7 @@ ColumnLayout {
             onRequestReportPost: (uri, cid) => profileView.requestReportPost(uri, cid)
             onRequestAddMutedWord: (text) => profileView.requestAddMutedWord(text)
             onRequestUpdateThreadGate: (uri, threadgate_uri, type, rules, callback) => profileView.requestUpdateThreadGate(uri, threadgate_uri, type, rules, callback)
+            onRequestEditPost: (source, callback) => profileView.requestEditPost(source, callback)
             onHoveredLinkChanged: profileView.hoveredLink = hoveredLink
             onScrollPositionChanged: (top) => userProfileColumnLayout.viewChange(top)
         }
@@ -865,6 +878,7 @@ ColumnLayout {
             onRequestViewThread: (uri) => profileView.requestViewThread(uri)
             onRequestViewQuotes: (uri) => profileView.requestViewQuotes(uri)
             onRequestViewImages: (index, paths, alts) => profileView.requestViewImages(index, paths, alts)
+            onRequestViewDocument: (uri, link_url) => profileView.requestViewDocument(uri, link_url)
             onRequestViewProfile: (did) => {
                                       if(did !== profileView.userDid){
                                           profileView.requestViewProfile(did)
@@ -878,6 +892,7 @@ ColumnLayout {
             onRequestReportPost: (uri, cid) => profileView.requestReportPost(uri, cid)
             onRequestAddMutedWord: (text) => profileView.requestAddMutedWord(text)
             onRequestUpdateThreadGate: (uri, threadgate_uri, type, rules, callback) => profileView.requestUpdateThreadGate(uri, threadgate_uri, type, rules, callback)
+            onRequestEditPost: (source, callback) => profileView.requestEditPost(source, callback)
             onHoveredLinkChanged: profileView.hoveredLink = hoveredLink
             onScrollPositionChanged: (top) => userProfileColumnLayout.viewChange(top)
         }
@@ -905,6 +920,7 @@ ColumnLayout {
             onRequestViewThread: (uri) => profileView.requestViewThread(uri)
             onRequestViewQuotes: (uri) => profileView.requestViewQuotes(uri)
             onRequestViewImages: (index, paths, alts) => profileView.requestViewImages(index, paths, alts)
+            onRequestViewDocument: (uri, link_url) => profileView.requestViewDocument(uri, link_url)
             onRequestViewProfile: (did) => {
                                       if(did !== profileView.userDid){
                                           profileView.requestViewProfile(did)
@@ -918,6 +934,7 @@ ColumnLayout {
             onRequestReportPost: (uri, cid) => profileView.requestReportPost(uri, cid)
             onRequestAddMutedWord: (text) => profileView.requestAddMutedWord(text)
             onRequestUpdateThreadGate: (uri, threadgate_uri, type, rules, callback) => profileView.requestUpdateThreadGate(uri, threadgate_uri, type, rules, callback)
+            onRequestEditPost: (source, callback) => profileView.requestEditPost(source, callback)
             onHoveredLinkChanged: profileView.hoveredLink = hoveredLink
             onScrollPositionChanged: (top) => userProfileColumnLayout.viewChange(top)
         }
@@ -991,6 +1008,22 @@ ColumnLayout {
                                           profileView.requestViewProfile(did)
                                       }
                                   }
+            onHoveredLinkChanged: profileView.hoveredLink = hoveredLink
+            onScrollPositionChanged: (top) => userProfileColumnLayout.viewChange(top)
+        }
+
+        StandardDocumentListView {
+            id: standardDocumentListView
+            Layout.fillWidth: true
+            model: StandardDocumentListModel {
+                id: standardDocumentListModel
+                targetDid: profileView.userDid
+                targetServiceEndpoint: userProfile.serviceEndpoint
+
+                onErrorOccurred: (code, message) => profileView.errorOccurred(code, message)
+            }
+            // 全文表示に対応するまではブラウザで開く
+            onRequestViewDocument: (uri) => profileView.requestViewDocument(uri, "")
             onHoveredLinkChanged: profileView.hoveredLink = hoveredLink
             onScrollPositionChanged: (top) => userProfileColumnLayout.viewChange(top)
         }

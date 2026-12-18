@@ -8,6 +8,21 @@ description: This is a multi-column Bluesky client.
 
 ## 2026
 
+### v0.69.0 - 2026/12/18
+
+- Add
+  - Add the ability to change the position of a column by dragging and dropping its header
+  - Add a feature to display articles compatible with Standard.site that the user subscribes to in a column
+  - Add a tab to the profile that displays the Standard.site articles owned by that user
+  - Add a feature to display a simplified version of Standard.site-compatible articles within Hagoromo
+  - Add a pencil icon to posts that have been edited
+  - Add a feature to view the edit history of a post (accounts logged in with OAuth need to log in again)
+- Update
+  - Add a tooltip to the icon button
+  - Strengthen connection security (login credentials are no longer passed on when a server redirects a request to a different server)
+- Fix
+  - Fix an issue where the real-time feed could fail to connect after switching its server
+
 ### v0.68.0 - 2026/11/23
 
 - Add

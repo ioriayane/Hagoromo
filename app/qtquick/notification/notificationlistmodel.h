@@ -117,6 +117,7 @@ public:
         ExternalLinkTitleRole,
         ExternalLinkDescriptionRole,
         ExternalLinkThumbRole,
+        ExternalLinkStandardDocumentUriRole,
 
         HasFeedGeneratorRole,
         FeedGeneratorUriRole,

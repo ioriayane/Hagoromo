@@ -17,6 +17,7 @@ enum class FeedComponentType : int {
     ChatMessageList = 8,
     RealtimeFeed = 9,
     Bookmark = 10,
+    StandardDocuments = 11,
 
     PostThread = 100,
     DiscoverFeeds = 101,
@@ -73,6 +74,8 @@ struct ColumnItem
 
     ColumnPostType type_visibility;
     bool aggregate_reactions = true;
+    // component_type == StandardDocuments : Jetstreamでリアルタイムに反映する
+    bool realtime = false;
 };
 
 class ColumnListModel : public QAbstractListModel
@@ -114,6 +117,7 @@ public:
         VisibleSubscribedPostRole,
 
         AggregateReactionsRole,
+        RealtimeRole,
     };
     Q_ENUM(ColumnListModelRoles)
     Q_ENUM(FeedComponentType)
@@ -142,6 +146,7 @@ public:
                                const QString &name, const QString &value,
                                const QStringList &value_list);
     Q_INVOKABLE void move(const QString &key, const ColumnListModel::MoveDirection direction);
+    Q_INVOKABLE void moveToPosition(const QString &key, int to_position);
     Q_INVOKABLE int moveSelectionToLeft();
     Q_INVOKABLE int moveSelectionToRight();
     Q_INVOKABLE void moveSelection(int position);

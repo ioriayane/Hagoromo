@@ -91,6 +91,8 @@ add_library(HagoromoLib STATIC
     atprotocol/app/bsky/feed/appbskyfeedgetposts.h
     atprotocol/app/bsky/feed/appbskyfeedgetpostthread.cpp
     atprotocol/app/bsky/feed/appbskyfeedgetpostthread.h
+    atprotocol/app/bsky/feed/appbskyfeedgetpostversions.cpp
+    atprotocol/app/bsky/feed/appbskyfeedgetpostversions.h
     atprotocol/app/bsky/feed/appbskyfeedgetquotes.cpp
     atprotocol/app/bsky/feed/appbskyfeedgetquotes.h
     atprotocol/app/bsky/feed/appbskyfeedgetrepostedby.cpp
@@ -251,6 +253,8 @@ add_library(HagoromoLib STATIC
     content/mochottlongpost.h
     content/opengraphprotocol.cpp
     content/opengraphprotocol.h
+    content/postedit.cpp
+    content/postedit.h
     content/supportprovider.cpp
     content/supportprovider.h
     crypto/encryption.cpp
@@ -308,6 +312,8 @@ add_library(HagoromoLib STATIC
     extension/site/mochott/sitemochottarticlegetarticle.h
     extension/site/mochott/sitemochottpublicationgetpublication.cpp
     extension/site/mochott/sitemochottpublicationgetpublication.h
+    extension/site/standard/sitestandardutil.cpp
+    extension/site/standard/sitestandardutil.h
     extension/well-known/wellknownatprotodid.cpp
     extension/well-known/wellknownatprotodid.h
     extension/well-known/wellknownoauthauthorizationserver.cpp
@@ -354,6 +360,19 @@ add_library(HagoromoLib STATIC
     realtime/orpostselector.h
     realtime/xorpostselector.cpp
     realtime/xorpostselector.h
+    standardsite/abstractdocumentsource.cpp
+    standardsite/abstractdocumentsource.h
+    standardsite/authordocumentsource.cpp
+    standardsite/authordocumentsource.h
+    standardsite/documentstreamsource.cpp
+    standardsite/documentstreamsource.h
+    standardsite/publicationresolver.cpp
+    standardsite/publicationresolver.h
+    standardsite/singledocumentsource.cpp
+    standardsite/singledocumentsource.h
+    standardsite/standarddocumentitem.h
+    standardsite/subscriptiondocumentsource.cpp
+    standardsite/subscriptiondocumentsource.h
     util/deviceinfo.cpp
     util/deviceinfo.h
     util/qstringex.h

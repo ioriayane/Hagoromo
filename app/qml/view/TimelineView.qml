@@ -31,6 +31,8 @@ ScrollView {
                         string avatar, string display_name, string handle, string indexed_at, string text)
     signal requestQuote(string cid, string uri, string avatar, string display_name, string handle, string indexed_at, string text)
     signal requestViewThread(string uri)
+    // リンクカードがStandard.siteのドキュメントのとき(link_urlはリンクカードのURL)
+    signal requestViewDocument(string uri, string link_url)
     signal requestViewImages(int index, var paths, var alts)
     signal requestViewProfile(string did)
     signal requestViewFeedGenerator(string name, string uri)
@@ -41,6 +43,7 @@ ScrollView {
     signal requestViewSearchPosts(string text)
     signal requestAddMutedWord(string text)
     signal requestUpdateThreadGate(string uri, string threadgate_uri, string type, var rules, var callback)
+    signal requestEditPost(var source, var callback)
     signal requestReportPost(string uri, string cid)
 
     signal scrollPositionChanged(bool top)
@@ -143,6 +146,7 @@ ScrollView {
             postAuthor.displayName: model.displayName
             postAuthor.handle: model.handle
             postAuthor.indexedAt: timelineView.logMode ? model.indexedAtLong : model.indexedAt
+            postAuthor.edited: model.isEdited
             postAuthor.verificationState: model.authorVerificationState
             recordText.text: {
                 var text = model.longPostText.length > 0 ? model.longPostText : model.recordText
@@ -206,6 +210,7 @@ ScrollView {
             quoteRecordAuthor.displayName: model.quoteRecordDisplayName
             quoteRecordAuthor.handle: model.quoteRecordHandle
             quoteRecordAuthor.indexedAt: model.quoteRecordIndexedAt
+            quoteRecordAuthor.edited: model.quoteRecordIsEdited
             quoteRecordRecordText.text: model.quoteRecordRecordText
             quoteRecordImagePreview.layoutType: timelineView.imageLayoutType
             quoteRecordImagePreview.embedImages: model.quoteRecordEmbedImages
@@ -217,7 +222,14 @@ ScrollView {
             embedVideoFrame.onClicked: Qt.openUrlExternally(rootListView.model.getItemOfficialUrl(model.index))
             embedVideoFrame.thumbImageSource: model.videoThumbUri
 
-            externalLinkFrame.onClicked: Qt.openUrlExternally(model.externalLinkUri)
+            externalLinkFrame.onClicked: {
+                var document_uri = model.externalLinkStandardDocumentUri
+                if(document_uri !== undefined && document_uri.length > 0){
+                    requestViewDocument(document_uri, model.externalLinkUri)
+                }else{
+                    Qt.openUrlExternally(model.externalLinkUri)
+                }
+            }
             externalLinkFrame.thumbImage.source: model.externalLinkThumb
             externalLinkFrame.titleLabel.text: model.externalLinkTitle
             externalLinkFrame.uriLabel.text: model.externalLinkUri
@@ -276,6 +288,13 @@ ScrollView {
             postControls.onTriggeredRequestViewRepostedBy: timelineView.requestViewRepostedBy(model.uri)
             postControls.onTriggeredRequestViewQuotes: timelineView.requestViewQuotes(model.uri)
             postControls.onTriggeredRequestUpdateThreadGate: timelineView.requestUpdateThreadGate(model.uri, model.threadGateUri, model.threadGateType, model.threadGateRules, updatedThreadGate)
+            postControls.canEditPost: () => rootListView.model.canEditPost(model.index)
+            postControls.onTriggeredRequestEditPost: {
+                // 編集中に行の位置が変わる場合があるのでuriで更新する
+                const list_model = rootListView.model
+                const uri = model.uri
+                timelineView.requestEditPost(list_model.editPostSource(model.index), () => list_model.reloadPost(uri))
+            }
             postControls.onTriggeredRequestPin: rootListView.model.pin(model.index)
             postControls.onTriggeredRequestMuteThread: rootListView.model.muteThread(model.index)
             postControls.onTriggeredRequestDetachQuote: rootListView.model.detachQuote(model.index)

@@ -14,11 +14,13 @@ import tech.relog.hagoromo.anyprofilelistmodel 1.0
 import tech.relog.hagoromo.knownfollowerslistmodel 1.0
 import tech.relog.hagoromo.listfeedlistmodel 1.0
 import tech.relog.hagoromo.postthreadlistmodel 1.0
+import tech.relog.hagoromo.postversionlistmodel 1.0
 import tech.relog.hagoromo.quotedpostlistmodel 1.0
 import tech.relog.hagoromo.bookmarkpostlistmodel 1.0
 import tech.relog.hagoromo.chatlistmodel 1.0
 import tech.relog.hagoromo.chatmessagelistmodel 1.0
 import tech.relog.hagoromo.realtime.realtimefeedlistmodel 1.0
+import tech.relog.hagoromo.standardsite.subscriptiondocumentlistmodel 1.0
 import tech.relog.hagoromo.systemtool 1.0
 import tech.relog.hagoromo.singleton 1.0
 
@@ -33,7 +35,10 @@ ColumnLayout {
 
     property string columnKey: ""
     property int componentType: 0
+    // Standard.siteのカラムでJetstreamに接続できているか(ヘッダーのアイコンの表示用)
+    property bool standardDocumentReceiving: false
     property bool selected: false
+    readonly property string headerTitle: componentTypeLabel.text
 
     property alias settings: settings
     property alias account: account
@@ -61,10 +66,18 @@ ColumnLayout {
     signal requestEditProfile(string account_uuid, string did, string avatar, string banner, string display_name, string description, string pronouns, string website, var links, var callback)
     signal requestEditList(string account_uuid, string uri, string avatar, string name, string description)
     signal requestUpdateThreadGate(string account_uuid, string uri, string threadgate_uri, string type, var rules, var callback)
+    signal requestEditPost(string account_uuid, var source, var callback)
     signal requestSubscribeToPosts(string account_uuid, string did, bool post, bool reply)
+    // link_url: リンクカードから開くときのリンク先(ドキュメントのURLとの照合用)
+    signal requestViewDocument(string account_uuid, string uri, string link_url, string current_column_key)
 
     signal requestMoveToLeft(string key)
     signal requestMoveToRight(string key)
+    signal requestDragStarted(string key)
+    signal requestDragMoved(string key, point scene_pos)
+    signal requestDragFinished(string key, point scene_pos, bool canceled)
+    // ポップアップの上で押している間はカラムの表示領域のスクロールを止める
+    signal requestSuppressScroll(bool suppress)
     signal requestRemove(string key)
     signal requestDisplayOfColumnSetting(string key)
 
@@ -127,6 +140,7 @@ ColumnLayout {
             onRequestViewQuotes: (uri) => columnStackView.push(quotedPostsComponent, { "postUri": uri })
 
             onRequestViewImages: (index, paths, alts) => columnView.requestViewImages(index, paths, alts)
+            onRequestViewDocument: (uri, link_url) => columnView.requestViewDocument(account.uuid, uri, link_url, columnView.columnKey)
 
             onRequestViewProfile: (did) => columnStackView.push(profileComponent, { "userDid": did })
             onRequestViewFeedGenerator: (name, uri) => columnView.requestViewFeedGenerator(account.uuid, name, uri)
@@ -137,6 +151,7 @@ ColumnLayout {
             onRequestReportPost: (uri, cid) => columnView.requestReportPost(account.uuid, uri, cid)
             onRequestAddMutedWord: (text) => columnView.requestAddMutedWord(account.uuid, text)
             onRequestUpdateThreadGate: (uri, threadgate_uri, type, rules, callback) => columnView.requestUpdateThreadGate(account.uuid, uri, threadgate_uri, type, rules, callback)
+            onRequestEditPost: (source, callback) => columnView.requestEditPost(account.uuid, source, callback)
             onHoveredLinkChanged: columnView.hoveredLink = hoveredLink
         }
     }
@@ -176,6 +191,7 @@ ColumnLayout {
                                  }
             onRequestViewQuotes: (uri) => columnStackView.push(quotedPostsComponent, { "postUri": uri })
             onRequestViewImages: (index, paths, alts) => columnView.requestViewImages(index, paths, alts)
+            onRequestViewDocument: (uri, link_url) => columnView.requestViewDocument(account.uuid, uri, link_url, columnView.columnKey)
             onRequestViewProfile: (did) => columnStackView.push(profileComponent, { "userDid": did })
             onRequestViewFeedGenerator: (name, uri) => columnView.requestViewFeedGenerator(account.uuid, name, uri)
             onRequestViewListFeed: (uri, name) => columnView.requestViewListFeed(account.uuid, uri, name)
@@ -214,7 +230,9 @@ ColumnLayout {
                                      columnStackView.push(postThreadComponent, { "postUri": uri })
                                  }
             onRequestViewQuotes: (uri) => columnStackView.push(quotedPostsComponent, { "postUri": uri })
+            onRequestViewPostVersions: (uri) => columnStackView.push(postVersionsComponent, { "postUri": uri })
             onRequestViewImages: (index, paths, alts) => columnView.requestViewImages(index, paths, alts)
+            onRequestViewDocument: (uri, link_url) => columnView.requestViewDocument(account.uuid, uri, link_url, columnView.columnKey)
             onRequestViewProfile: (did) => columnStackView.push(profileComponent, { "userDid": did })
             onRequestViewFeedGenerator: (name, uri) => columnView.requestViewFeedGenerator(account.uuid, name, uri)
             onRequestViewListFeed: (uri, name) => columnView.requestViewListFeed(account.uuid, uri, name)
@@ -224,6 +242,7 @@ ColumnLayout {
             onRequestReportPost: (uri, cid) => columnView.requestReportPost(account.uuid, uri, cid)
             onRequestAddMutedWord: (text) => columnView.requestAddMutedWord(account.uuid, text)
             onRequestUpdateThreadGate: (uri, threadgate_uri, type, rules, callback) => columnView.requestUpdateThreadGate(account.uuid, uri, threadgate_uri, type, rules, callback)
+            onRequestEditPost: (source, callback) => columnView.requestEditPost(account.uuid, source, callback)
 
             onHoveredLinkChanged: columnView.hoveredLink = hoveredLink
             onBack: {
@@ -263,6 +282,7 @@ ColumnLayout {
             onRequestViewQuotes: (uri) => columnStackView.push(quotedPostsComponent, { "postUri": uri })
 
             onRequestViewImages: (index, paths, alts) => columnView.requestViewImages(index, paths, alts)
+            onRequestViewDocument: (uri, link_url) => columnView.requestViewDocument(account.uuid, uri, link_url, columnView.columnKey)
             onRequestViewProfile: (did) => columnStackView.push(profileComponent, { "userDid": did })
             onRequestViewFeedGenerator: (name, uri) => columnView.requestViewFeedGenerator(account.uuid, name, uri)
             onRequestViewListFeed: (uri, name) => columnView.requestViewListFeed(account.uuid, uri, name)
@@ -272,6 +292,53 @@ ColumnLayout {
             onRequestReportPost: (uri, cid) => columnView.requestReportPost(account.uuid, uri, cid)
             onRequestAddMutedWord: (text) => columnView.requestAddMutedWord(account.uuid, text)
             onRequestUpdateThreadGate: (uri, threadgate_uri, type, rules, callback) => columnView.requestUpdateThreadGate(account.uuid, uri, threadgate_uri, type, rules, callback)
+            onRequestEditPost: (source, callback) => columnView.requestEditPost(account.uuid, source, callback)
+
+            onHoveredLinkChanged: columnView.hoveredLink = hoveredLink
+            onBack: {
+                if(!columnStackView.empty){
+                    columnStackView.pop()
+                }
+            }
+        }
+    }
+
+    Component {
+        id: postVersionsComponent
+        PostThreadView {
+            id: postVersionsView
+            model: PostVersionListModel {
+                autoLoading: false
+                displayInterval: 0
+                enableNotificationsForReactionsOnReposts: settings.enableNotificationsForReactionsOnReposts
+                postUri: postVersionsView.postUri
+
+                onErrorOccurred: (code, message) => {
+                                     if(code === "ScopeMissingError"){
+                                         // 編集履歴の権限を追加する前にログインしたアカウント
+                                         message = qsTr("Viewing the edit history requires an additional permission. Please log in to this account again.")
+                                     }
+                                     columnView.errorOccurred(columnView.account.uuid, code, message)
+                                 }
+            }
+            accountDid: account.did
+            imageLayoutType: settings.imageLayoutType
+            subTitle: qsTr("Edit history")
+            versionMode: true
+
+            onRequestViewThread: (uri) => {
+                                     // スレッドを表示する基準PostのURIはpush()の引数のJSONで設定する
+                                     // これはPostThreadViewのプロパティにダイレクトに設定する
+                                     columnStackView.push(postThreadComponent, { "postUri": uri })
+                                 }
+
+            onRequestViewImages: (index, paths, alts) => columnView.requestViewImages(index, paths, alts)
+            onRequestViewDocument: (uri, link_url) => columnView.requestViewDocument(account.uuid, uri, link_url, columnView.columnKey)
+            onRequestViewProfile: (did) => columnStackView.push(profileComponent, { "userDid": did })
+            onRequestViewFeedGenerator: (name, uri) => columnView.requestViewFeedGenerator(account.uuid, name, uri)
+            onRequestViewListFeed: (uri, name) => columnView.requestViewListFeed(account.uuid, uri, name)
+            onRequestViewSearchPosts: (text) => columnView.requestViewSearchPosts(account.uuid, text, columnView.columnKey)
+            onRequestAddMutedWord: (text) => columnView.requestAddMutedWord(account.uuid, text)
 
             onHoveredLinkChanged: columnView.hoveredLink = hoveredLink
             onBack: {
@@ -318,11 +385,13 @@ ColumnLayout {
             onRequestReportAccount: (did) => columnView.requestReportAccount(account.uuid, did)
             onRequestAddMutedWord: (text) => columnView.requestAddMutedWord(account.uuid, text)
             onRequestUpdateThreadGate: (uri, threadgate_uri, type, rules, callback) => columnView.requestUpdateThreadGate(account.uuid, uri, threadgate_uri, type, rules, callback)
+            onRequestEditPost: (source, callback) => columnView.requestEditPost(account.uuid, source, callback)
             onRequestAddRemoveFromLists: (did) => columnView.requestAddRemoveFromLists(account.uuid, did)
             onRequestEditProfile: (did, avatar, banner, display_name, description, pronouns, website, links, callback) => {
                                       columnView.requestEditProfile(account.uuid, did, avatar, banner, display_name, description, pronouns, website, links, callback)
                                   }
             onRequestSubscribeToPosts: (did, post, reply) => columnView.requestSubscribeToPosts(account.uuid, did, post, reply)
+            onRequestViewDocument: (uri, link_url) => columnView.requestViewDocument(account.uuid, uri, link_url, columnView.columnKey)
             onHoveredLinkChanged: columnView.hoveredLink = hoveredLink
 
             onErrorOccurred: (code, message) => columnView.errorOccurred(columnView.account.uuid, code, message)
@@ -361,6 +430,7 @@ ColumnLayout {
             onRequestViewQuotes: (uri) => columnStackView.push(quotedPostsComponent, { "postUri": uri })
 
             onRequestViewImages: (index, paths, alts) => columnView.requestViewImages(index, paths, alts)
+            onRequestViewDocument: (uri, link_url) => columnView.requestViewDocument(account.uuid, uri, link_url, columnView.columnKey)
             onRequestViewProfile: (did) => columnStackView.push(profileComponent, { "userDid": did })
             onRequestViewFeedGenerator: (name, uri) => columnView.requestViewFeedGenerator(account.uuid, name, uri)
             onRequestViewListFeed: (uri, name) => columnView.requestViewListFeed(account.uuid, uri, name)
@@ -370,6 +440,7 @@ ColumnLayout {
             onRequestReportPost: (uri, cid) => columnView.requestReportPost(account.uuid, uri, cid)
             onRequestAddMutedWord: (text) => columnView.requestAddMutedWord(account.uuid, text)
             onRequestUpdateThreadGate: (uri, threadgate_uri, type, rules, callback) => columnView.requestUpdateThreadGate(account.uuid, uri, threadgate_uri, type, rules, callback)
+            onRequestEditPost: (source, callback) => columnView.requestEditPost(account.uuid, source, callback)
 
             onHoveredLinkChanged: columnView.hoveredLink = hoveredLink
         }
@@ -420,6 +491,7 @@ ColumnLayout {
             onRequestViewQuotes: (uri) => columnStackView.push(quotedPostsComponent, { "postUri": uri })
 
             onRequestViewImages: (index, paths, alts) => columnView.requestViewImages(index, paths, alts)
+            onRequestViewDocument: (uri, link_url) => columnView.requestViewDocument(account.uuid, uri, link_url, columnView.columnKey)
             onRequestViewProfile: (did) => columnStackView.push(profileComponent, { "userDid": did })
             onRequestViewFeedGenerator: (name, uri) => columnView.requestViewFeedGenerator(account.uuid, name, uri)
             onRequestViewListFeed: (uri, name) => columnView.requestViewListFeed(account.uuid, uri, name)
@@ -429,6 +501,7 @@ ColumnLayout {
             onRequestReportPost: (uri, cid) => columnView.requestReportPost(account.uuid, uri, cid)
             onRequestAddMutedWord: (text) => columnView.requestAddMutedWord(account.uuid, text)
             onRequestUpdateThreadGate: (uri, threadgate_uri, type, rules, callback) => columnView.requestUpdateThreadGate(account.uuid, uri, threadgate_uri, type, rules, callback)
+            onRequestEditPost: (source, callback) => columnView.requestEditPost(account.uuid, source, callback)
 
             onHoveredLinkChanged: columnView.hoveredLink = hoveredLink
         }
@@ -462,6 +535,7 @@ ColumnLayout {
             onRequestViewQuotes: (uri) => columnStackView.push(quotedPostsComponent, { "postUri": uri })
 
             onRequestViewImages: (index, paths, alts) => columnView.requestViewImages(index, paths, alts)
+            onRequestViewDocument: (uri, link_url) => columnView.requestViewDocument(account.uuid, uri, link_url, columnView.columnKey)
             onRequestViewProfile: (did) => columnStackView.push(profileComponent, { "userDid": did })
             onRequestViewFeedGenerator: (name, uri) => columnView.requestViewFeedGenerator(account.uuid, name, uri)
             onRequestViewListFeed: (uri, name) => columnView.requestViewListFeed(account.uuid, uri, name)
@@ -471,6 +545,7 @@ ColumnLayout {
             onRequestReportPost: (uri, cid) => columnView.requestReportPost(account.uuid, uri, cid)
             onRequestAddMutedWord: (text) => columnView.requestAddMutedWord(account.uuid, text)
             onRequestUpdateThreadGate: (uri, threadgate_uri, type, rules, callback) => columnView.requestUpdateThreadGate(account.uuid, uri, threadgate_uri, type, rules, callback)
+            onRequestEditPost: (source, callback) => columnView.requestEditPost(account.uuid, source, callback)
 
             onHoveredLinkChanged: columnView.hoveredLink = hoveredLink
         }
@@ -570,6 +645,7 @@ ColumnLayout {
             onRequestViewQuotes: (uri) => columnStackView.push(quotedPostsComponent, { "postUri": uri })
 
             onRequestViewImages: (index, paths, alts) => columnView.requestViewImages(index, paths, alts)
+            onRequestViewDocument: (uri, link_url) => columnView.requestViewDocument(account.uuid, uri, link_url, columnView.columnKey)
 
             onRequestViewProfile: (did) => columnStackView.push(profileComponent, { "userDid": did })
             onRequestViewFeedGenerator: (name, uri) => columnView.requestViewFeedGenerator(account.uuid, name, uri)
@@ -579,6 +655,7 @@ ColumnLayout {
             onRequestReportPost: (uri, cid) => columnView.requestReportPost(account.uuid, uri, cid)
             onRequestAddMutedWord: (text) => columnView.requestAddMutedWord(account.uuid, text)
             onRequestUpdateThreadGate: (uri, threadgate_uri, type, rules, callback) => columnView.requestUpdateThreadGate(account.uuid, uri, threadgate_uri, type, rules, callback)
+            onRequestEditPost: (source, callback) => columnView.requestEditPost(account.uuid, source, callback)
 
             onHoveredLinkChanged: columnView.hoveredLink = hoveredLink
         }
@@ -658,6 +735,7 @@ ColumnLayout {
             onRequestViewQuotes: (uri) => columnStackView.push(quotedPostsComponent, { "postUri": uri })
 
             onRequestViewImages: (index, paths, alts) => columnView.requestViewImages(index, paths, alts)
+            onRequestViewDocument: (uri, link_url) => columnView.requestViewDocument(account.uuid, uri, link_url, columnView.columnKey)
 
             onRequestViewProfile: (did) => columnStackView.push(profileComponent, { "userDid": did })
             onRequestViewFeedGenerator: (name, uri) => columnView.requestViewFeedGenerator(account.uuid, name, uri)
@@ -668,6 +746,7 @@ ColumnLayout {
             onRequestReportPost: (uri, cid) => columnView.requestReportPost(account.uuid, uri, cid)
             onRequestAddMutedWord: (text) => columnView.requestAddMutedWord(account.uuid, text)
             onRequestUpdateThreadGate: (uri, threadgate_uri, type, rules, callback) => columnView.requestUpdateThreadGate(account.uuid, uri, threadgate_uri, type, rules, callback)
+            onRequestEditPost: (source, callback) => columnView.requestEditPost(account.uuid, source, callback)
             onHoveredLinkChanged: columnView.hoveredLink = hoveredLink
         }
     }
@@ -698,6 +777,7 @@ ColumnLayout {
             onRequestViewQuotes: (uri) => columnStackView.push(quotedPostsComponent, { "postUri": uri })
 
             onRequestViewImages: (index, paths, alts) => columnView.requestViewImages(index, paths, alts)
+            onRequestViewDocument: (uri, link_url) => columnView.requestViewDocument(account.uuid, uri, link_url, columnView.columnKey)
 
             onRequestViewProfile: (did) => columnStackView.push(profileComponent, { "userDid": did })
             onRequestViewFeedGenerator: (name, uri) => columnView.requestViewFeedGenerator(account.uuid, name, uri)
@@ -707,9 +787,31 @@ ColumnLayout {
             onRequestReportPost: (uri, cid) => columnView.requestReportPost(account.uuid, uri, cid)
             onRequestAddMutedWord: (text) => columnView.requestAddMutedWord(account.uuid, text)
             onRequestUpdateThreadGate: (uri, threadgate_uri, type, rules, callback) => columnView.requestUpdateThreadGate(account.uuid, uri, threadgate_uri, type, rules, callback)
+            onRequestEditPost: (source, callback) => columnView.requestEditPost(account.uuid, source, callback)
 
             onHoveredLinkChanged: columnView.hoveredLink = hoveredLink
         }
+    }
+
+    Component {
+        id: standardDocumentsComponent
+        StandardDocumentListView {
+            model: SubscriptionDocumentListModel {
+                autoLoading: settings.autoLoading
+                loadingInterval: settings.loadingInterval
+                realtime: settings.realtime
+                onReceivingChanged: columnView.standardDocumentReceiving = receiving
+
+                onErrorOccurred: (code, message) => columnView.errorOccurred(columnView.account.uuid, code, message)
+            }
+            onRequestViewDocument: (uri) => columnView.requestViewDocument(account.uuid, uri, "", columnView.columnKey)
+            onHoveredLinkChanged: columnView.hoveredLink = hoveredLink
+        }
+    }
+
+    // カラムの外(全文表示ダイアログなど)からスレッドを開く
+    function openThread(uri){
+        columnStackView.push(postThreadComponent, { "postUri": uri })
     }
 
     function load(){
@@ -747,6 +849,9 @@ ColumnLayout {
         }else if(componentType === 10){
             columnStackView.push(bookmarkPostComponent)
             //componentTypeLabel.addText = " : " + settings.columnName
+        }else if(componentType === 11){
+            columnStackView.push(standardDocumentsComponent)
+            componentTypeLabel.addText = ""
         }else{
             columnStackView.push(timelineComponent)
             componentTypeLabel.addText = ""
@@ -772,6 +877,70 @@ ColumnLayout {
                        }
                    }
 
+        DragHandler {
+            // ヘッダーのドラッグでカラムの並べ替え
+            // アイテム自体は動かさず、位置の通知だけ行う（表示や入れ替えはmain.qml側）
+            id: headerDragHandler
+            target: null
+            acceptedButtons: Qt.LeftButton
+            grabPermissions: PointerHandler.CanTakeOverFromAnything
+            cursorShape: Qt.ClosedHandCursor
+            property point lastScenePos: Qt.point(0, 0)
+            property bool dragCanceled: false
+            onActiveChanged: {
+                if(active){
+                    // ここで同期的にFlickableを止めないとドラッグを奪われる
+                    lastScenePos = centroid.scenePosition
+                    columnView.requestDragStarted(columnView.columnKey)
+                    columnView.requestDragMoved(columnView.columnKey, lastScenePos)
+                }else{
+                    // グラブを奪われたときはactiveがfalseになった後にcanceledが来るので
+                    // 判定できるように通知を遅らせる
+                    dragCanceled = false
+                    Qt.callLater(headerDragHandler.notifyDragFinished)
+                }
+            }
+            onCanceled: dragCanceled = true
+            property bool pressedOnPopup: false
+            onGrabChanged: (transition, point) => {
+                // ダイアログなどのポップアップの上で押したときはカラムのドラッグにしない
+                // ポップアップの下にあるヘッダーにも押下が届くため、そのままだとポップアップの
+                // ドラッグやボタンの操作を奪ってしまう。離すまでドラッグを開始しないようにする
+                // (ヘッダーに届いた操作はカラムの表示領域のスクロールにも渡るので、それも止める)
+                if(transition === PointerDevice.GrabPassive){
+                    if(isOnPopup(point.scenePosition)){
+                        pressedOnPopup = true
+                        dragThreshold = 32767   // 設定できる最大値
+                        columnView.requestSuppressScroll(true)
+                    }
+                }else if(transition === PointerDevice.UngrabPassive
+                         || transition === PointerDevice.CancelGrabPassive){
+                    if(pressedOnPopup){
+                        pressedOnPopup = false
+                        dragThreshold = undefined
+                        columnView.requestSuppressScroll(false)
+                    }
+                }
+            }
+            function isOnPopup(scene_pos) {
+                var overlay = columnView.Overlay.overlay
+                if(!overlay){
+                    return false
+                }
+                var p = overlay.mapFromItem(null, scene_pos.x, scene_pos.y)
+                return overlay.childAt(p.x, p.y) !== null
+            }
+            onCentroidChanged: {
+                if(active){
+                    lastScenePos = centroid.scenePosition
+                    columnView.requestDragMoved(columnView.columnKey, lastScenePos)
+                }
+            }
+            function notifyDragFinished() {
+                columnView.requestDragFinished(columnView.columnKey, lastScenePos, dragCanceled)
+            }
+        }
+
         RowLayout {
             id: headerLayout
             anchors.fill: parent
@@ -783,6 +952,7 @@ ColumnLayout {
                 visible: columnStackView.depth > 1
                 flat: true
                 iconSource: "../images/arrow_left_double.png"
+                toolTipText: qsTr("Back to first")
                 onClicked: columnStackView.pop(null)
             }
 
@@ -823,6 +993,7 @@ ColumnLayout {
                         qsTr("Chat"),
                         qsTr("Realtime"),
                         qsTr("Saved posts"),
+                        qsTr("Subscribed articles"),
                         qsTr("Unknown")
                     ]
                     property string addText: ""
@@ -845,19 +1016,26 @@ ColumnLayout {
                 Layout.preferredHeight: AdjustedValues.i16
                 Layout.rightMargin: 3
                 Layout.alignment: Qt.AlignVCenter
-                enabled: settings.autoLoading
+                // Standard.siteは自動更新とリアルタイム更新の排他(リアルタイム更新を優先)
+                // リアルタイム更新のときはリアルタイムフィードと同じく、接続中は緑、切断中は灰色にする
+                // (リアルタイムフィードは受信状態に合わせてenabledとiconColorを直接変更する)
+                enabled: columnView.componentType === 11
+                         ? (settings.realtime ? columnView.standardDocumentReceiving : settings.autoLoading)
+                         : settings.autoLoading
                 source: "../images/auto.png"
                 layer.enabled: true
                 layer.effect: ColorOverlayC {
                     color: autoIconImage.enabled ? autoIconImage.iconColor : Material.color(Material.Grey)
                 }
-                property color iconColor: Material.accentColor
+                property color iconColor: (columnView.componentType === 11 && settings.realtime)
+                                          ? Material.color(Material.Green) : Material.accentColor
             }
             IconButton {
                 id: settingButton
                 Layout.preferredWidth: AdjustedValues.b30
                 Layout.preferredHeight: AdjustedValues.b24
                 iconSource: "../images/settings.png"
+                toolTipText: qsTr("Column settings")
                 iconSize: AdjustedValues.i16
                 onClicked: popup.open()
                 MenuEx {

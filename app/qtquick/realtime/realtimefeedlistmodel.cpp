@@ -490,6 +490,10 @@ void RealtimeFeedListModel::getQueuedPosts()
                             AtProtocolType::AppBskyFeedDefs::ReplyRefParentType::parent_PostView;
                     view_post.reply.parent_PostView = post_hash.value(ope_info.reply_parent_uri);
                 }
+                if (!acceptPostVersion(view_post.post)) {
+                    // 編集後の版が一覧にある
+                    continue;
+                }
                 const QString cid = view_post.post.cid;
                 if (m_originalCidList.contains(cid)) {
                     // 既に受信済みのポスト(別のユーザーによるリポストなど)
@@ -519,6 +523,19 @@ void RealtimeFeedListModel::getQueuedPosts()
     posts->setAccount(account());
     posts->setLabelers(labelerDids());
     posts->getPosts(uris);
+}
+
+void RealtimeFeedListModel::replaceCid(const QString &old_cid, const QString &new_cid)
+{
+    TimelineListModel::replaceCid(old_cid, new_cid);
+    if (m_postFetchedTime.contains(old_cid)) {
+        const qint64 fetched_time = m_postFetchedTime.take(old_cid);
+        m_postFetchedTime[new_cid] = fetched_time;
+    }
+    if (m_dirtyReactionCountRoles.contains(old_cid)) {
+        const QSet<int> roles = m_dirtyReactionCountRoles.take(old_cid);
+        m_dirtyReactionCountRoles[new_cid] = roles;
+    }
 }
 
 void RealtimeFeedListModel::updateReceivedPost(

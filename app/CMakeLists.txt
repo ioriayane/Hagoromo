@@ -80,6 +80,8 @@ qt_add_qml_module(Hagoromo
         qml/parts/AggregatedAvatarImages.qml
         qml/parts/CursorRect.qml
         qml/parts/TagLabel.qml
+        qml/parts/StandardDocumentDelegate.qml
+        qml/parts/StandardDocumentContent.qml
         qml/parts/PostInformation.qml
         qml/parts/VersionInfomation.qml
         qml/parts/HandleHistoryPopup.qml
@@ -129,6 +131,7 @@ qt_add_qml_module(Hagoromo
         qml/dialogs/SearchDialog.qml
         qml/dialogs/AddToListDialog.qml
         qml/dialogs/EditProfileDialog.qml
+        qml/dialogs/EditPostDialog.qml
         qml/dialogs/ProfileLinkDialog.qml
         qml/dialogs/MutedListsDialog.qml
         qml/dialogs/AddColumnDialog.qml
@@ -159,6 +162,7 @@ qt_add_qml_module(Hagoromo
         qml/dialogs/AddListDialog.qml
         qml/dialogs/AddPollDialog.qml
         qml/dialogs/SelectDraftDialog.qml
+        qml/dialogs/StandardDocumentDialog.qml
         qml/dialogs/DraftConfirmationDialog.qml
         qml/dialogs/MochottConnectDialog.qml
         qml/controls/ComboBoxEx.qml
@@ -193,6 +197,7 @@ qt_add_qml_module(Hagoromo
         qml/view/SuggestionProfileListView.qml
         qml/view/FeedGeneratorListView.qml
         qml/view/BlogEntryListView.qml
+        qml/view/StandardDocumentListView.qml
         qml/view/ListDetailView.qml
         qml/view/ProfileView.qml
         qml/view/ChatListView.qml

@@ -34,6 +34,7 @@ Dialog {
     signal requestViewImages(int index, var paths, var alts)
     signal requestAddMutedWord(string account_uuid, string text)
     signal requestUpdateThreadGate(string account_uuid, string uri, string threadgate_uri, string type, var rules, var callback)
+    signal requestEditPost(string account_uuid, var source, var callback)
 
     property string hoveredLink: ""
     property int parentHeight: parent.height
@@ -131,6 +132,7 @@ Dialog {
                 Layout.preferredWidth: AdjustedValues.b30
                 Layout.preferredHeight: AdjustedValues.b24
                 iconSource: "../images/refresh.png"
+                toolTipText: qsTr("Refresh")
                 iconSize: AdjustedValues.i16
                 enabled: !logOperator.running &&
                          !logStatisticsListModel.running &&
@@ -151,6 +153,7 @@ Dialog {
                 Layout.preferredWidth: AdjustedValues.b30
                 Layout.preferredHeight: AdjustedValues.b24
                 iconSource: "../images/minimize.png"
+                toolTipText: qsTr("Minimize")
                 iconSize: AdjustedValues.i16
                 visible: logOperator.running
                 onClicked: {
@@ -266,9 +269,11 @@ Dialog {
                         onRequestQuote: (cid, uri, avatar, display_name, handle, indexed_at, text) =>
                                         logViewDialog.requestQuote(account.uuid, cid, uri, avatar, display_name, handle, indexed_at, text)
                         onRequestViewImages: (index, paths, alts) => logViewDialog.requestViewImages(index, paths, alts)
+                        onRequestViewDocument: (uri, link_url) => Qt.openUrlExternally(link_url)
                         onRequestAddMutedWord: (text) => logViewDialog.requestAddMutedWord(account.uuid, text)
                         onRequestUpdateThreadGate: (uri, threadgate_uri, type, rules, callback) =>
                                                    logViewDialog.requestUpdateThreadGate(account.uuid, uri, threadgate_uri, type, rules, callback)
+                        onRequestEditPost: (source, callback) => logViewDialog.requestEditPost(account.uuid, source, callback)
                         onHoveredLinkChanged: logViewDialog.hoveredLink = hoveredLink
 
                         Frame {
@@ -333,9 +338,11 @@ Dialog {
                         onRequestQuote: (cid, uri, avatar, display_name, handle, indexed_at, text) =>
                                         logViewDialog.requestQuote(account.uuid, cid, uri, avatar, display_name, handle, indexed_at, text)
                         onRequestViewImages: (index, paths, alts) => logViewDialog.requestViewImages(index, paths, alts)
+                        onRequestViewDocument: (uri, link_url) => Qt.openUrlExternally(link_url)
                         onRequestAddMutedWord: (text) => logViewDialog.requestAddMutedWord(account.uuid, text)
                         onRequestUpdateThreadGate: (uri, threadgate_uri, type, rules, callback) =>
                                                    logViewDialog.requestUpdateThreadGate(account.uuid, uri, threadgate_uri, type, rules, callback)
+                        onRequestEditPost: (source, callback) => logViewDialog.requestEditPost(account.uuid, source, callback)
                         onHoveredLinkChanged: logViewDialog.hoveredLink = hoveredLink
                     }
                 }
@@ -384,9 +391,11 @@ Dialog {
                         onRequestQuote: (cid, uri, avatar, display_name, handle, indexed_at, text) =>
                                         logViewDialog.requestQuote(account.uuid, cid, uri, avatar, display_name, handle, indexed_at, text)
                         onRequestViewImages: (index, paths, alts) => logViewDialog.requestViewImages(index, paths, alts)
+                        onRequestViewDocument: (uri, link_url) => Qt.openUrlExternally(link_url)
                         onRequestAddMutedWord: (text) => logViewDialog.requestAddMutedWord(account.uuid, text)
                         onRequestUpdateThreadGate: (uri, threadgate_uri, type, rules, callback) =>
                                                    logViewDialog.requestUpdateThreadGate(account.uuid, uri, threadgate_uri, type, rules, callback)
+                        onRequestEditPost: (source, callback) => logViewDialog.requestEditPost(account.uuid, source, callback)
                         onHoveredLinkChanged: logViewDialog.hoveredLink = hoveredLink
                     }
                 }

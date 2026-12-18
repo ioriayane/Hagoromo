@@ -1,0 +1,21 @@
+{
+    "records": [
+        {
+            "uri": "at://did:plc:standardsitetest02/site.standard.graph.subscription/3mbsub000002",
+            "cid": "bafyreisub000002",
+            "value": {
+                "$type": "site.standard.graph.subscription",
+                "publication": "at://did:plc:standardsitetest03/site.standard.publication/3mbpub000003",
+                "createdAt": "2026-11-02T00:00:00.000Z"
+            }
+        },
+        {
+            "uri": "at://did:plc:standardsitetest02/site.standard.graph.subscription/3mbsub000001",
+            "cid": "bafyreisub000001",
+            "value": {
+                "$type": "site.standard.graph.subscription",
+                "publication": "at://did:plc:standardsitetest01/site.standard.publication/3mbpub000001"
+            }
+        }
+    ]
+}

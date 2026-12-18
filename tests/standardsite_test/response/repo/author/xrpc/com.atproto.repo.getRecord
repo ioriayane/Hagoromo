@@ -1,0 +1,17 @@
+{
+    "uri": "at://did:plc:standardsite_author/site.standard.publication/3mbpub000001",
+    "cid": "bafyreipub000001",
+    "value": {
+        "$type": "site.standard.publication",
+        "url": "https://blog.example.com/",
+        "name": "Author Blog",
+        "icon": {
+            "$type": "blob",
+            "ref": {
+                "$link": "bafkreiicon000001"
+            },
+            "mimeType": "image/png",
+            "size": 2345
+        }
+    }
+}

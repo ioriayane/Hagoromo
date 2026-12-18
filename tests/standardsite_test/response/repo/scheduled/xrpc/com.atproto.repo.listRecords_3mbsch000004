@@ -1,0 +1,17 @@
+{
+    "records": [
+        {
+            "uri": "at://did:plc:standardsite_scheduled/site.standard.document/3mbsch000003",
+            "cid": "bafyrei3mbsch000003",
+            "value": {
+                "$type": "site.standard.document",
+                "site": "https://scheduled.example.com",
+                "path": "/posts/3mbsch000003",
+                "title": "Future post 2",
+                "publishedAt": "2999-01-01T00:00:00.000Z",
+                "textContent": "Future post 2."
+            }
+        }
+    ],
+    "cursor": "3mbsch000003"
+}

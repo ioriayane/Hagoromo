@@ -1,0 +1,14 @@
+<RCC>
+    <qresource prefix="/">
+        <file>response/repo/blog/xrpc/com.atproto.repo.getRecord</file>
+        <file>response/repo/blog/xrpc/com.atproto.repo.listRecords_site.standard.document</file>
+        <file>response/repo/blog/xrpc/com.atproto.repo.listRecords_site.standard.graph.subscription</file>
+        <file>response/repo/blog/xrpc/com.atproto.repo.listRecords_site.standard.publication</file>
+        <file>response/repo/blog/xrpc/com.atproto.repo.listRecords_tech.relog.test.blog.entry</file>
+        <file>response/repo/blog/xrpc/com.atproto.repo.listRecords_tech.relog.test.blog.entry_c1</file>
+        <file>response/repo/expired/xrpc/com.atproto.repo.getRecord</file>
+        <file>response/repo/expired/xrpc/com.atproto.repo.getRecord.status</file>
+        <file>response/repo/notfound/xrpc/com.atproto.repo.getRecord</file>
+        <file>response/repo/notfound/xrpc/com.atproto.repo.getRecord.status</file>
+    </qresource>
+</RCC>

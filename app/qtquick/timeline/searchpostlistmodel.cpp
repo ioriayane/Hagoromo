@@ -69,8 +69,9 @@ void SearchPostListModel::searchPostsV2Latest()
     posts->searchPostsV2(QString(), 10, condition.query, "recent", QStringList(), QStringList(),
                          QStringList(), QStringList(), QStringList(), QStringList(), QStringList(),
                          QStringList(), QStringList(), QStringList(), QStringList(), QStringList(),
-                         condition.since, condition.until, true, condition.languages, QStringList(),
-                         false, false, QString(), QString(), false, false, false, QString());
+                         QStringList(), condition.since, condition.until, true, condition.languages,
+                         QStringList(), false, false, QString(), QString(), false, false, false,
+                         QString());
 }
 
 void SearchPostListModel::searchPostsV2Next()
@@ -95,8 +96,9 @@ void SearchPostListModel::searchPostsV2Next()
     posts->searchPostsV2(m_cursor, 10, condition.query, "recent", QStringList(), QStringList(),
                          QStringList(), QStringList(), QStringList(), QStringList(), QStringList(),
                          QStringList(), QStringList(), QStringList(), QStringList(), QStringList(),
-                         condition.since, condition.until, true, condition.languages, QStringList(),
-                         false, false, QString(), QString(), false, false, false, QString());
+                         QStringList(), condition.since, condition.until, true, condition.languages,
+                         QStringList(), false, false, QString(), QString(), false, false, false,
+                         QString());
 }
 
 void SearchPostListModel::searchPostsLatest()

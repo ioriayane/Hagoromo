@@ -369,6 +369,7 @@ void copyBskyAppStatePref(const QJsonObject &src, AppBskyActorDefs::BskyAppState
     if (!src.isEmpty()) {
         copyBskyAppProgressGuide(src.value("activeProgressGuide").toObject(),
                                  dest.activeProgressGuide);
+        dest.hidePostViewCounts = src.value("hidePostViewCounts").toBool();
         dest.isBetaUser = src.value("isBetaUser").toBool();
         for (const auto &value : src.value("queuedNudges").toArray()) {
             dest.queuedNudges.append(value.toString());
@@ -886,10 +887,26 @@ void copyViewArticlePublicationTheme(const QJsonObject &src,
         dest.accentForeground = src.value("accentForeground").toString();
     }
 }
+void copyViewArticlePublicationViewerState(
+        const QJsonObject &src, AppBskyEmbedExternal::ViewArticlePublicationViewerState &dest)
+{
+    if (!src.isEmpty()) {
+        dest.subscription = src.value("subscription").toString();
+        for (const auto &s : src.value("knownSubscribers").toArray()) {
+            QSharedPointer<AppBskyActorDefs::ProfileViewBasic> child =
+                    QSharedPointer<AppBskyActorDefs::ProfileViewBasic>(
+                            new AppBskyActorDefs::ProfileViewBasic());
+            AppBskyActorDefs::copyProfileViewBasic(s.toObject(), *child);
+            dest.knownSubscribers.append(child);
+        }
+        dest.knownSubscriberCount = src.value("knownSubscriberCount").toInt();
+    }
+}
 void copyViewArticlePublication(const QJsonObject &src,
                                 AppBskyEmbedExternal::ViewArticlePublication &dest)
 {
     if (!src.isEmpty()) {
+        dest.providerId = src.value("providerId").toString();
         dest.uri = src.value("uri").toString();
         dest.title = src.value("title").toString();
         dest.description = src.value("description").toString();
@@ -915,6 +932,7 @@ void copyViewArticlePublication(const QJsonObject &src,
         dest.logo = src.value("logo").toString();
         dest.image = src.value("image").toString();
         copyViewArticlePublicationTheme(src.value("theme").toObject(), dest.theme);
+        copyViewArticlePublicationViewerState(src.value("viewer").toObject(), dest.viewer);
         dest.subscriptionCount = src.value("subscriptionCount").toInt();
         for (const auto &s : src.value("subscribers").toArray()) {
             QSharedPointer<AppBskyActorDefs::ProfileViewBasic> child =
@@ -925,9 +943,25 @@ void copyViewArticlePublication(const QJsonObject &src,
         }
     }
 }
+void copyViewArticleViewerState(const QJsonObject &src,
+                                AppBskyEmbedExternal::ViewArticleViewerState &dest)
+{
+    if (!src.isEmpty()) {
+        dest.like = src.value("like").toString();
+        for (const auto &s : src.value("knownLikers").toArray()) {
+            QSharedPointer<AppBskyActorDefs::ProfileViewBasic> child =
+                    QSharedPointer<AppBskyActorDefs::ProfileViewBasic>(
+                            new AppBskyActorDefs::ProfileViewBasic());
+            AppBskyActorDefs::copyProfileViewBasic(s.toObject(), *child);
+            dest.knownLikers.append(child);
+        }
+        dest.knownLikerCount = src.value("knownLikerCount").toInt();
+    }
+}
 void copyViewArticle(const QJsonObject &src, AppBskyEmbedExternal::ViewArticle &dest)
 {
     if (!src.isEmpty()) {
+        dest.providerId = src.value("providerId").toString();
         dest.uri = src.value("uri").toString();
         dest.title = src.value("title").toString();
         dest.description = src.value("description").toString();
@@ -953,14 +987,8 @@ void copyViewArticle(const QJsonObject &src, AppBskyEmbedExternal::ViewArticle &
         dest.image = src.value("image").toString();
         copyViewArticlePublication(src.value("publisher").toObject(), dest.publisher);
         dest.readingTime = src.value("readingTime").toInt();
+        copyViewArticleViewerState(src.value("viewer").toObject(), dest.viewer);
         dest.likeCount = src.value("likeCount").toInt();
-        for (const auto &s : src.value("likers").toArray()) {
-            QSharedPointer<AppBskyActorDefs::ProfileViewBasic> child =
-                    QSharedPointer<AppBskyActorDefs::ProfileViewBasic>(
-                            new AppBskyActorDefs::ProfileViewBasic());
-            AppBskyActorDefs::copyProfileViewBasic(s.toObject(), *child);
-            dest.likers.append(child);
-        }
     }
 }
 void copyViewGalleryImage(const QJsonObject &src, AppBskyEmbedExternal::ViewGalleryImage &dest)
@@ -972,9 +1000,25 @@ void copyViewGalleryImage(const QJsonObject &src, AppBskyEmbedExternal::ViewGall
         AppBskyEmbedDefs::copyAspectRatio(src.value("aspectRatio").toObject(), dest.aspectRatio);
     }
 }
+void copyViewGalleryViewerState(const QJsonObject &src,
+                                AppBskyEmbedExternal::ViewGalleryViewerState &dest)
+{
+    if (!src.isEmpty()) {
+        dest.like = src.value("like").toString();
+        for (const auto &s : src.value("knownLikers").toArray()) {
+            QSharedPointer<AppBskyActorDefs::ProfileViewBasic> child =
+                    QSharedPointer<AppBskyActorDefs::ProfileViewBasic>(
+                            new AppBskyActorDefs::ProfileViewBasic());
+            AppBskyActorDefs::copyProfileViewBasic(s.toObject(), *child);
+            dest.knownLikers.append(child);
+        }
+        dest.knownLikerCount = src.value("knownLikerCount").toInt();
+    }
+}
 void copyViewGallery(const QJsonObject &src, AppBskyEmbedExternal::ViewGallery &dest)
 {
     if (!src.isEmpty()) {
+        dest.providerId = src.value("providerId").toString();
         dest.uri = src.value("uri").toString();
         dest.title = src.value("title").toString();
         dest.description = src.value("description").toString();
@@ -1009,19 +1053,15 @@ void copyViewGallery(const QJsonObject &src, AppBskyEmbedExternal::ViewGallery &
                 dest.items_ViewGalleryImage.append(child);
             }
         }
+        dest.photoCount = src.value("photoCount").toInt();
+        copyViewGalleryViewerState(src.value("viewer").toObject(), dest.viewer);
         dest.likeCount = src.value("likeCount").toInt();
-        for (const auto &s : src.value("likers").toArray()) {
-            QSharedPointer<AppBskyActorDefs::ProfileViewBasic> child =
-                    QSharedPointer<AppBskyActorDefs::ProfileViewBasic>(
-                            new AppBskyActorDefs::ProfileViewBasic());
-            AppBskyActorDefs::copyProfileViewBasic(s.toObject(), *child);
-            dest.likers.append(child);
-        }
     }
 }
 void copyViewLivestream(const QJsonObject &src, AppBskyEmbedExternal::ViewLivestream &dest)
 {
     if (!src.isEmpty()) {
+        dest.providerId = src.value("providerId").toString();
         dest.uri = src.value("uri").toString();
         dest.title = src.value("title").toString();
         dest.description = src.value("description").toString();
@@ -1048,6 +1088,7 @@ void copyViewLivestream(const QJsonObject &src, AppBskyEmbedExternal::ViewLivest
         dest.active = src.value("active").toBool();
         dest.startedAt = src.value("startedAt").toString();
         dest.endedAt = src.value("endedAt").toString();
+        dest.lastSeenAt = src.value("lastSeenAt").toString();
     }
 }
 void copyView(const QJsonObject &src, AppBskyEmbedExternal::View &dest)
@@ -1657,6 +1698,7 @@ void copyPostView(const QJsonObject &src, AppBskyFeedDefs::PostView &dest)
         dest.quoteCount = src.value("quoteCount").toInt();
         dest.viewCount = src.value("viewCount").toInt();
         dest.indexedAt = src.value("indexedAt").toString();
+        dest.editedAt = src.value("editedAt").toString();
         copyViewerState(src.value("viewer").toObject(), dest.viewer);
         for (const auto &s : src.value("labels").toArray()) {
             ComAtprotoLabelDefs::Label child;
@@ -2116,6 +2158,7 @@ void copyViewRecord(const QJsonObject &src, AppBskyEmbedRecord::ViewRecord &dest
             }
         }
         dest.indexedAt = src.value("indexedAt").toString();
+        dest.editedAt = src.value("editedAt").toString();
     }
 }
 void copyViewNotFound(const QJsonObject &src, AppBskyEmbedRecord::ViewNotFound &dest)
@@ -2362,6 +2405,102 @@ void copyNotification(const QJsonObject &src, AppBskyContactDefs::Notification &
     }
 }
 }
+// app.bsky.feed.post
+namespace AppBskyFeedPost {
+void copyTopic(const QJsonObject &src, AppBskyFeedPost::Topic &dest)
+{
+    if (!src.isEmpty()) {
+        dest.value = src.value("value").toString();
+    }
+}
+void copyTextSlice(const QJsonObject &src, AppBskyFeedPost::TextSlice &dest)
+{
+    if (!src.isEmpty()) {
+        dest.start = src.value("start").toInt();
+        dest.end = src.value("end").toInt();
+    }
+}
+void copyEntity(const QJsonObject &src, AppBskyFeedPost::Entity &dest)
+{
+    if (!src.isEmpty()) {
+        copyTextSlice(src.value("index").toObject(), dest.index);
+        dest.type = src.value("type").toString();
+        dest.value = src.value("value").toString();
+    }
+}
+void copyReplyRef(const QJsonObject &src, AppBskyFeedPost::ReplyRef &dest)
+{
+    if (!src.isEmpty()) {
+        ComAtprotoRepoStrongRef::copyMain(src.value("root").toObject(), dest.root);
+        ComAtprotoRepoStrongRef::copyMain(src.value("parent").toObject(), dest.parent);
+    }
+}
+void copyMain(const QJsonObject &src, AppBskyFeedPost::Main &dest)
+{
+    if (!src.isEmpty()) {
+        dest.text = src.value("text").toString();
+        for (const auto &s : src.value("facets").toArray()) {
+            AppBskyRichtextFacet::Main child;
+            AppBskyRichtextFacet::copyMain(s.toObject(), child);
+            dest.facets.append(child);
+        }
+        copyReplyRef(src.value("reply").toObject(), dest.reply);
+        QString embed_type = src.value("embed").toObject().value("$type").toString();
+        if (embed_type == QStringLiteral("app.bsky.embed.images")) {
+            dest.embed_type = AppBskyFeedPost::MainEmbedType::embed_AppBskyEmbedImages_Main;
+            AppBskyEmbedImages::copyMain(src.value("embed").toObject(),
+                                         dest.embed_AppBskyEmbedImages_Main);
+        }
+        if (embed_type == QStringLiteral("app.bsky.embed.video")) {
+            dest.embed_type = AppBskyFeedPost::MainEmbedType::embed_AppBskyEmbedVideo_Main;
+            AppBskyEmbedVideo::copyMain(src.value("embed").toObject(),
+                                        dest.embed_AppBskyEmbedVideo_Main);
+        }
+        if (embed_type == QStringLiteral("app.bsky.embed.gallery")) {
+            dest.embed_type = AppBskyFeedPost::MainEmbedType::embed_AppBskyEmbedGallery_Main;
+            AppBskyEmbedGallery::copyMain(src.value("embed").toObject(),
+                                          dest.embed_AppBskyEmbedGallery_Main);
+        }
+        if (embed_type == QStringLiteral("app.bsky.embed.external")) {
+            dest.embed_type = AppBskyFeedPost::MainEmbedType::embed_AppBskyEmbedExternal_Main;
+            AppBskyEmbedExternal::copyMain(src.value("embed").toObject(),
+                                           dest.embed_AppBskyEmbedExternal_Main);
+        }
+        if (embed_type == QStringLiteral("app.bsky.embed.record")) {
+            dest.embed_type = AppBskyFeedPost::MainEmbedType::embed_AppBskyEmbedRecord_Main;
+            AppBskyEmbedRecord::copyMain(src.value("embed").toObject(),
+                                         dest.embed_AppBskyEmbedRecord_Main);
+        }
+        if (embed_type == QStringLiteral("app.bsky.embed.recordWithMedia")) {
+            dest.embed_type =
+                    AppBskyFeedPost::MainEmbedType::embed_AppBskyEmbedRecordWithMedia_Main;
+            AppBskyEmbedRecordWithMedia::copyMain(src.value("embed").toObject(),
+                                                  dest.embed_AppBskyEmbedRecordWithMedia_Main);
+        }
+        for (const auto &value : src.value("langs").toArray()) {
+            dest.langs.append(value.toString());
+        }
+        QString labels_type = src.value("labels").toObject().value("$type").toString();
+        if (labels_type == QStringLiteral("com.atproto.label.defs#selfLabels")) {
+            dest.labels_type =
+                    AppBskyFeedPost::MainLabelsType::labels_ComAtprotoLabelDefs_SelfLabels;
+            ComAtprotoLabelDefs::copySelfLabels(src.value("labels").toObject(),
+                                                dest.labels_ComAtprotoLabelDefs_SelfLabels);
+        }
+        for (const auto &value : src.value("tags").toArray()) {
+            dest.tags.append(value.toString());
+        }
+        copyTopic(src.value("topic").toObject(), dest.topic);
+        dest.createdAt = src.value("createdAt").toString();
+        dest.via = src.value("via").toString();
+        dest.space_aoisora_post_via = src.value("space.aoisora.post.via").toString();
+        dest.uk_skyblur_post_uri = src.value("uk.skyblur.post.uri").toString();
+        dest.uk_skyblur_post_visibility = src.value("uk.skyblur.post.visibility").toString();
+        ComAtprotoRepoStrongRef::copyMain(src.value("site.mochott.longPost").toObject(),
+                                          dest.site_mochott_longPost);
+    }
+}
+}
 // app.bsky.draft.defs
 namespace AppBskyDraftDefs {
 void copyDraftEmbedLocalRef(const QJsonObject &src, AppBskyDraftDefs::DraftEmbedLocalRef &dest)
@@ -2439,6 +2578,7 @@ void copyDraftPost(const QJsonObject &src, AppBskyDraftDefs::DraftPost &dest)
             ComAtprotoLabelDefs::copySelfLabels(src.value("labels").toObject(),
                                                 dest.labels_ComAtprotoLabelDefs_SelfLabels);
         }
+        AppBskyFeedPost::copyTopic(src.value("topic").toObject(), dest.topic);
         for (const auto &s : src.value("embedImages").toArray()) {
             DraftEmbedImage child;
             copyDraftEmbedImage(s.toObject(), child);
@@ -2609,95 +2749,6 @@ void copyMain(const QJsonObject &src, AppBskyFeedLike::Main &dest)
     }
 }
 }
-// app.bsky.feed.post
-namespace AppBskyFeedPost {
-void copyTextSlice(const QJsonObject &src, AppBskyFeedPost::TextSlice &dest)
-{
-    if (!src.isEmpty()) {
-        dest.start = src.value("start").toInt();
-        dest.end = src.value("end").toInt();
-    }
-}
-void copyEntity(const QJsonObject &src, AppBskyFeedPost::Entity &dest)
-{
-    if (!src.isEmpty()) {
-        copyTextSlice(src.value("index").toObject(), dest.index);
-        dest.type = src.value("type").toString();
-        dest.value = src.value("value").toString();
-    }
-}
-void copyReplyRef(const QJsonObject &src, AppBskyFeedPost::ReplyRef &dest)
-{
-    if (!src.isEmpty()) {
-        ComAtprotoRepoStrongRef::copyMain(src.value("root").toObject(), dest.root);
-        ComAtprotoRepoStrongRef::copyMain(src.value("parent").toObject(), dest.parent);
-    }
-}
-void copyMain(const QJsonObject &src, AppBskyFeedPost::Main &dest)
-{
-    if (!src.isEmpty()) {
-        dest.text = src.value("text").toString();
-        for (const auto &s : src.value("facets").toArray()) {
-            AppBskyRichtextFacet::Main child;
-            AppBskyRichtextFacet::copyMain(s.toObject(), child);
-            dest.facets.append(child);
-        }
-        copyReplyRef(src.value("reply").toObject(), dest.reply);
-        QString embed_type = src.value("embed").toObject().value("$type").toString();
-        if (embed_type == QStringLiteral("app.bsky.embed.images")) {
-            dest.embed_type = AppBskyFeedPost::MainEmbedType::embed_AppBskyEmbedImages_Main;
-            AppBskyEmbedImages::copyMain(src.value("embed").toObject(),
-                                         dest.embed_AppBskyEmbedImages_Main);
-        }
-        if (embed_type == QStringLiteral("app.bsky.embed.video")) {
-            dest.embed_type = AppBskyFeedPost::MainEmbedType::embed_AppBskyEmbedVideo_Main;
-            AppBskyEmbedVideo::copyMain(src.value("embed").toObject(),
-                                        dest.embed_AppBskyEmbedVideo_Main);
-        }
-        if (embed_type == QStringLiteral("app.bsky.embed.gallery")) {
-            dest.embed_type = AppBskyFeedPost::MainEmbedType::embed_AppBskyEmbedGallery_Main;
-            AppBskyEmbedGallery::copyMain(src.value("embed").toObject(),
-                                          dest.embed_AppBskyEmbedGallery_Main);
-        }
-        if (embed_type == QStringLiteral("app.bsky.embed.external")) {
-            dest.embed_type = AppBskyFeedPost::MainEmbedType::embed_AppBskyEmbedExternal_Main;
-            AppBskyEmbedExternal::copyMain(src.value("embed").toObject(),
-                                           dest.embed_AppBskyEmbedExternal_Main);
-        }
-        if (embed_type == QStringLiteral("app.bsky.embed.record")) {
-            dest.embed_type = AppBskyFeedPost::MainEmbedType::embed_AppBskyEmbedRecord_Main;
-            AppBskyEmbedRecord::copyMain(src.value("embed").toObject(),
-                                         dest.embed_AppBskyEmbedRecord_Main);
-        }
-        if (embed_type == QStringLiteral("app.bsky.embed.recordWithMedia")) {
-            dest.embed_type =
-                    AppBskyFeedPost::MainEmbedType::embed_AppBskyEmbedRecordWithMedia_Main;
-            AppBskyEmbedRecordWithMedia::copyMain(src.value("embed").toObject(),
-                                                  dest.embed_AppBskyEmbedRecordWithMedia_Main);
-        }
-        for (const auto &value : src.value("langs").toArray()) {
-            dest.langs.append(value.toString());
-        }
-        QString labels_type = src.value("labels").toObject().value("$type").toString();
-        if (labels_type == QStringLiteral("com.atproto.label.defs#selfLabels")) {
-            dest.labels_type =
-                    AppBskyFeedPost::MainLabelsType::labels_ComAtprotoLabelDefs_SelfLabels;
-            ComAtprotoLabelDefs::copySelfLabels(src.value("labels").toObject(),
-                                                dest.labels_ComAtprotoLabelDefs_SelfLabels);
-        }
-        for (const auto &value : src.value("tags").toArray()) {
-            dest.tags.append(value.toString());
-        }
-        dest.createdAt = src.value("createdAt").toString();
-        dest.via = src.value("via").toString();
-        dest.space_aoisora_post_via = src.value("space.aoisora.post.via").toString();
-        dest.uk_skyblur_post_uri = src.value("uk.skyblur.post.uri").toString();
-        dest.uk_skyblur_post_visibility = src.value("uk.skyblur.post.visibility").toString();
-        ComAtprotoRepoStrongRef::copyMain(src.value("site.mochott.longPost").toObject(),
-                                          dest.site_mochott_longPost);
-    }
-}
-}
 // app.bsky.feed.repost
 namespace AppBskyFeedRepost {
 void copyMain(const QJsonObject &src, AppBskyFeedRepost::Main &dest)
@@ -2706,6 +2757,17 @@ void copyMain(const QJsonObject &src, AppBskyFeedRepost::Main &dest)
         ComAtprotoRepoStrongRef::copyMain(src.value("subject").toObject(), dest.subject);
         dest.createdAt = src.value("createdAt").toString();
         ComAtprotoRepoStrongRef::copyMain(src.value("via").toObject(), dest.via);
+    }
+}
+}
+// app.bsky.feed.searchTopics
+namespace AppBskyFeedSearchTopics {
+void copyTopicView(const QJsonObject &src, AppBskyFeedSearchTopics::TopicView &dest)
+{
+    if (!src.isEmpty()) {
+        dest.value = src.value("value").toString();
+        dest.postCount = src.value("postCount").toInt();
+        dest.postCountWindow = src.value("postCountWindow").toInt();
     }
 }
 }
@@ -3483,10 +3545,47 @@ void copyAgeAssuranceEvent(const QJsonObject &src, AppBskyUnspeccedDefs::AgeAssu
     }
 }
 }
+// app.bsky.unspecced.getAtmosphereActivityRecommendations
+namespace AppBskyUnspeccedGetAtmosphereActivityRecommendations {
+void copyItem(const QJsonObject &src,
+              AppBskyUnspeccedGetAtmosphereActivityRecommendations::Item &dest)
+{
+    if (!src.isEmpty()) {
+        dest.uri = src.value("uri").toString();
+        dest.feedContext = src.value("feedContext").toString();
+    }
+}
+}
+// app.bsky.unspecced.getAtmosphereApps
+namespace AppBskyUnspeccedGetAtmosphereApps {
+void copyAppCard(const QJsonObject &src, AppBskyUnspeccedGetAtmosphereApps::AppCard &dest)
+{
+    if (!src.isEmpty()) {
+        dest.id = src.value("id").toString();
+        dest.title = src.value("title").toString();
+        dest.description = src.value("description").toString();
+        dest.logo = src.value("logo").toString();
+        dest.banner = src.value("banner").toString();
+        dest.url = src.value("url").toString();
+        dest.category = src.value("category").toString();
+        AppBskyActorDefs::copyProfileViewDetailed(src.value("profile").toObject(), dest.profile);
+    }
+}
+}
 // app.bsky.unspecced.getAtmosphereExploreArticleRecommendations
 namespace AppBskyUnspeccedGetAtmosphereExploreArticleRecommendations {
 void copyArticle(const QJsonObject &src,
                  AppBskyUnspeccedGetAtmosphereExploreArticleRecommendations::Article &dest)
+{
+    if (!src.isEmpty()) {
+        dest.uri = src.value("uri").toString();
+    }
+}
+}
+// app.bsky.unspecced.getAtmosphereExploreGalleryRecommendations
+namespace AppBskyUnspeccedGetAtmosphereExploreGalleryRecommendations {
+void copyGallery(const QJsonObject &src,
+                 AppBskyUnspeccedGetAtmosphereExploreGalleryRecommendations::Gallery &dest)
 {
     if (!src.isEmpty()) {
         dest.uri = src.value("uri").toString();
@@ -3499,7 +3598,8 @@ void copyArticleItem(const QJsonObject &src,
                      AppBskyUnspeccedGetAtmosphereExploreTab::ArticleItem &dest)
 {
     if (!src.isEmpty()) {
-        dest.featured = src.value("featured").toBool();
+        ComAtprotoRepoStrongRef::copyMain(src.value("bskyPostRef").toObject(), dest.bskyPostRef);
+        AppBskyFeedDefs::copyPostView(src.value("viewBskyPost").toObject(), dest.viewBskyPost);
         AppBskyEmbedExternal::copyViewArticle(src.value("view").toObject(), dest.view);
     }
 }
@@ -3519,7 +3619,6 @@ void copyPublicationItem(const QJsonObject &src,
                          AppBskyUnspeccedGetAtmosphereExploreTab::PublicationItem &dest)
 {
     if (!src.isEmpty()) {
-        dest.featured = src.value("featured").toBool();
         AppBskyEmbedExternal::copyViewArticlePublication(src.value("view").toObject(), dest.view);
     }
 }
@@ -3539,7 +3638,6 @@ void copyGalleryItem(const QJsonObject &src,
                      AppBskyUnspeccedGetAtmosphereExploreTab::GalleryItem &dest)
 {
     if (!src.isEmpty()) {
-        dest.featured = src.value("featured").toBool();
         AppBskyEmbedExternal::copyViewGallery(src.value("view").toObject(), dest.view);
     }
 }
@@ -3559,7 +3657,8 @@ void copyLivestreamItem(const QJsonObject &src,
                         AppBskyUnspeccedGetAtmosphereExploreTab::LivestreamItem &dest)
 {
     if (!src.isEmpty()) {
-        dest.featured = src.value("featured").toBool();
+        ComAtprotoRepoStrongRef::copyMain(src.value("bskyPostRef").toObject(), dest.bskyPostRef);
+        AppBskyFeedDefs::copyPostView(src.value("viewBskyPost").toObject(), dest.viewBskyPost);
         AppBskyEmbedExternal::copyViewLivestream(src.value("view").toObject(), dest.view);
     }
 }
@@ -3596,10 +3695,197 @@ void copyAppCard(const QJsonObject &src, AppBskyUnspeccedGetAtmosphereExploreTab
         dest.description = src.value("description").toString();
         dest.logo = src.value("logo").toString();
         dest.backgroundImage = src.value("backgroundImage").toString();
-        dest.overlayColor = src.value("overlayColor").toString();
-        dest.textColor = src.value("textColor").toString();
         dest.url = src.value("url").toString();
         dest.category = src.value("category").toString();
+        AppBskyActorDefs::copyProfileViewDetailed(src.value("profile").toObject(), dest.profile);
+    }
+}
+}
+// app.bsky.unspecced.getAtmosphereRecommendedActivity
+namespace AppBskyUnspeccedGetAtmosphereRecommendedActivity {
+void copyItem(const QJsonObject &src, AppBskyUnspeccedGetAtmosphereRecommendedActivity::Item &dest)
+{
+    if (!src.isEmpty()) {
+        QString view_type = src.value("view").toObject().value("$type").toString();
+        if (view_type == QStringLiteral("app.bsky.embed.external#viewArticle")) {
+            dest.view_type = AppBskyUnspeccedGetAtmosphereRecommendedActivity::ItemViewType::
+                    view_AppBskyEmbedExternal_ViewArticle;
+            AppBskyEmbedExternal::copyViewArticle(src.value("view").toObject(),
+                                                  dest.view_AppBskyEmbedExternal_ViewArticle);
+        }
+        if (view_type == QStringLiteral("app.bsky.embed.external#viewGallery")) {
+            dest.view_type = AppBskyUnspeccedGetAtmosphereRecommendedActivity::ItemViewType::
+                    view_AppBskyEmbedExternal_ViewGallery;
+            AppBskyEmbedExternal::copyViewGallery(src.value("view").toObject(),
+                                                  dest.view_AppBskyEmbedExternal_ViewGallery);
+        }
+        dest.feedContext = src.value("feedContext").toString();
+    }
+}
+}
+// app.bsky.unspecced.getAtmosphereRecordViews
+namespace AppBskyUnspeccedGetAtmosphereRecordViews {
+void copyRecordRef(const QJsonObject &src,
+                   AppBskyUnspeccedGetAtmosphereRecordViews::RecordRef &dest)
+{
+    if (!src.isEmpty()) {
+        dest.uri = src.value("uri").toString();
+        dest.cid = src.value("cid").toString();
+    }
+}
+void copyRecordView(const QJsonObject &src,
+                    AppBskyUnspeccedGetAtmosphereRecordViews::RecordView &dest)
+{
+    if (!src.isEmpty()) {
+        QString view_type = src.value("view").toObject().value("$type").toString();
+        if (view_type == QStringLiteral("app.bsky.embed.external#viewArticle")) {
+            dest.view_type = AppBskyUnspeccedGetAtmosphereRecordViews::RecordViewViewType::
+                    view_AppBskyEmbedExternal_ViewArticle;
+            AppBskyEmbedExternal::copyViewArticle(src.value("view").toObject(),
+                                                  dest.view_AppBskyEmbedExternal_ViewArticle);
+        }
+        if (view_type == QStringLiteral("app.bsky.embed.external#viewArticlePublication")) {
+            dest.view_type = AppBskyUnspeccedGetAtmosphereRecordViews::RecordViewViewType::
+                    view_AppBskyEmbedExternal_ViewArticlePublication;
+            AppBskyEmbedExternal::copyViewArticlePublication(
+                    src.value("view").toObject(),
+                    dest.view_AppBskyEmbedExternal_ViewArticlePublication);
+        }
+        if (view_type == QStringLiteral("app.bsky.embed.external#viewGallery")) {
+            dest.view_type = AppBskyUnspeccedGetAtmosphereRecordViews::RecordViewViewType::
+                    view_AppBskyEmbedExternal_ViewGallery;
+            AppBskyEmbedExternal::copyViewGallery(src.value("view").toObject(),
+                                                  dest.view_AppBskyEmbedExternal_ViewGallery);
+        }
+        if (view_type == QStringLiteral("app.bsky.embed.external#viewLivestream")) {
+            dest.view_type = AppBskyUnspeccedGetAtmosphereRecordViews::RecordViewViewType::
+                    view_AppBskyEmbedExternal_ViewLivestream;
+            AppBskyEmbedExternal::copyViewLivestream(src.value("view").toObject(),
+                                                     dest.view_AppBskyEmbedExternal_ViewLivestream);
+        }
+        for (const auto &s : src.value("associatedRefs").toArray()) {
+            ComAtprotoRepoStrongRef::Main child;
+            ComAtprotoRepoStrongRef::copyMain(s.toObject(), child);
+            dest.associatedRefs.append(child);
+        }
+    }
+}
+}
+// app.bsky.unspecced.getAtmosphereTimelineV2
+namespace AppBskyUnspeccedGetAtmosphereTimelineV2 {
+void copyActivitySubject(const QJsonObject &src,
+                         AppBskyUnspeccedGetAtmosphereTimelineV2::ActivitySubject &dest)
+{
+    if (!src.isEmpty()) {
+        ComAtprotoRepoStrongRef::copyMain(src.value("ref").toObject(), dest.ref);
+        QString view_type = src.value("view").toObject().value("$type").toString();
+        if (view_type == QStringLiteral("app.bsky.embed.external#viewArticle")) {
+            dest.view_type = AppBskyUnspeccedGetAtmosphereTimelineV2::ActivitySubjectViewType::
+                    view_AppBskyEmbedExternal_ViewArticle;
+            AppBskyEmbedExternal::copyViewArticle(src.value("view").toObject(),
+                                                  dest.view_AppBskyEmbedExternal_ViewArticle);
+        }
+        if (view_type == QStringLiteral("app.bsky.embed.external#viewArticlePublication")) {
+            dest.view_type = AppBskyUnspeccedGetAtmosphereTimelineV2::ActivitySubjectViewType::
+                    view_AppBskyEmbedExternal_ViewArticlePublication;
+            AppBskyEmbedExternal::copyViewArticlePublication(
+                    src.value("view").toObject(),
+                    dest.view_AppBskyEmbedExternal_ViewArticlePublication);
+        }
+        if (view_type == QStringLiteral("app.bsky.embed.external#viewGallery")) {
+            dest.view_type = AppBskyUnspeccedGetAtmosphereTimelineV2::ActivitySubjectViewType::
+                    view_AppBskyEmbedExternal_ViewGallery;
+            AppBskyEmbedExternal::copyViewGallery(src.value("view").toObject(),
+                                                  dest.view_AppBskyEmbedExternal_ViewGallery);
+        }
+        if (view_type == QStringLiteral("app.bsky.embed.external#viewLivestream")) {
+            dest.view_type = AppBskyUnspeccedGetAtmosphereTimelineV2::ActivitySubjectViewType::
+                    view_AppBskyEmbedExternal_ViewLivestream;
+            AppBskyEmbedExternal::copyViewLivestream(src.value("view").toObject(),
+                                                     dest.view_AppBskyEmbedExternal_ViewLivestream);
+        }
+        ComAtprotoRepoStrongRef::copyMain(src.value("bskyPostRef").toObject(), dest.bskyPostRef);
+        AppBskyFeedDefs::copyPostView(src.value("bskyPostView").toObject(), dest.bskyPostView);
+    }
+}
+void copyActivityItemRelatedActivity(
+        const QJsonObject &src,
+        AppBskyUnspeccedGetAtmosphereTimelineV2::ActivityItemRelatedActivity &dest)
+{
+    if (!src.isEmpty()) {
+        ComAtprotoRepoStrongRef::copyMain(src.value("ref").toObject(), dest.ref);
+        dest.collection = src.value("collection").toString();
+        dest.indexedAt = src.value("indexedAt").toString();
+        dest.actor = src.value("actor").toString();
+    }
+}
+void copyActivityItem(const QJsonObject &src,
+                      AppBskyUnspeccedGetAtmosphereTimelineV2::ActivityItem &dest)
+{
+    if (!src.isEmpty()) {
+        ComAtprotoRepoStrongRef::copyMain(src.value("ref").toObject(), dest.ref);
+        dest.collection = src.value("collection").toString();
+        dest.indexedAt = src.value("indexedAt").toString();
+        dest.actor = src.value("actor").toString();
+        copyActivitySubject(src.value("subject").toObject(), dest.subject);
+        for (const auto &s : src.value("relatedActivity").toArray()) {
+            ActivityItemRelatedActivity child;
+            copyActivityItemRelatedActivity(s.toObject(), child);
+            dest.relatedActivity.append(child);
+        }
+    }
+}
+void copyActivityActorGroupItem(
+        const QJsonObject &src,
+        AppBskyUnspeccedGetAtmosphereTimelineV2::ActivityActorGroupItem &dest)
+{
+    if (!src.isEmpty()) {
+        ComAtprotoRepoStrongRef::copyMain(src.value("ref").toObject(), dest.ref);
+        dest.indexedAt = src.value("indexedAt").toString();
+        dest.subject = src.value("subject").toString();
+    }
+}
+void copyActivityActorGroup(const QJsonObject &src,
+                            AppBskyUnspeccedGetAtmosphereTimelineV2::ActivityActorGroup &dest)
+{
+    if (!src.isEmpty()) {
+        dest.collection = src.value("collection").toString();
+        dest.indexedAt = src.value("indexedAt").toString();
+        dest.actor = src.value("actor").toString();
+        for (const auto &s : src.value("subjects").toArray()) {
+            ActivitySubject child;
+            copyActivitySubject(s.toObject(), child);
+            dest.subjects.append(child);
+        }
+        for (const auto &s : src.value("activities").toArray()) {
+            ActivityActorGroupItem child;
+            copyActivityActorGroupItem(s.toObject(), child);
+            dest.activities.append(child);
+        }
+    }
+}
+void copyActivitySubjectGroupItem(
+        const QJsonObject &src,
+        AppBskyUnspeccedGetAtmosphereTimelineV2::ActivitySubjectGroupItem &dest)
+{
+    if (!src.isEmpty()) {
+        ComAtprotoRepoStrongRef::copyMain(src.value("ref").toObject(), dest.ref);
+        dest.indexedAt = src.value("indexedAt").toString();
+        dest.actor = src.value("actor").toString();
+    }
+}
+void copyActivitySubjectGroup(const QJsonObject &src,
+                              AppBskyUnspeccedGetAtmosphereTimelineV2::ActivitySubjectGroup &dest)
+{
+    if (!src.isEmpty()) {
+        dest.collection = src.value("collection").toString();
+        dest.indexedAt = src.value("indexedAt").toString();
+        copyActivitySubject(src.value("subject").toObject(), dest.subject);
+        for (const auto &s : src.value("activities").toArray()) {
+            ActivitySubjectGroupItem child;
+            copyActivitySubjectGroupItem(s.toObject(), child);
+            dest.activities.append(child);
+        }
     }
 }
 }
@@ -5060,6 +5346,52 @@ void copyMain(const QJsonObject &src, ComAtprotoLexiconSchema::Main &dest)
     }
 }
 }
+// com.atproto.managedspace.policy
+namespace ComAtprotoManagedspacePolicy {
+void copyMain(const QJsonObject &src, ComAtprotoManagedspacePolicy::Main &dest)
+{
+    if (!src.isEmpty()) {
+        dest.managingApp = src.value("managingApp").toString();
+        dest.publishPolicy = src.value("publishPolicy").toBool(false);
+    }
+}
+}
+// com.atproto.memberspace.defs
+namespace ComAtprotoMemberspaceDefs {
+void copyMember(const QJsonObject &src, ComAtprotoMemberspaceDefs::Member &dest)
+{
+    if (!src.isEmpty()) {
+        dest.did = src.value("did").toString();
+        dest.read = src.value("read").toBool();
+        dest.write = src.value("write").toBool();
+    }
+}
+}
+// com.atproto.memberspace.member
+namespace ComAtprotoMemberspaceMember {
+void copyMain(const QJsonObject &src, ComAtprotoMemberspaceMember::Main &dest)
+{
+    if (!src.isEmpty()) {
+        dest.read = src.value("read").toBool();
+        dest.write = src.value("write").toBool();
+    }
+}
+}
+// com.atproto.memberspace.policy
+namespace ComAtprotoMemberspacePolicy {
+void copyMain(const QJsonObject &src, ComAtprotoMemberspacePolicy::Main &dest)
+{
+    if (!src.isEmpty()) {
+        dest.publicRead = src.value("publicRead").toBool(false);
+        dest.publicWrite = src.value("publicWrite").toBool(false);
+        for (const auto &value : src.value("allowedApps").toArray()) {
+            dest.allowedApps.append(value.toString());
+        }
+        dest.publishPolicy = src.value("publishPolicy").toBool(false);
+        dest.publishMembers = src.value("publishMembers").toBool(false);
+    }
+}
+}
 // com.atproto.moderation.createReport
 namespace ComAtprotoModerationCreateReport {
 void copyModTool(const QJsonObject &src, ComAtprotoModerationCreateReport::ModTool &dest)
@@ -5068,6 +5400,14 @@ void copyModTool(const QJsonObject &src, ComAtprotoModerationCreateReport::ModTo
         dest.name = src.value("name").toString();
         LexiconsTypeUnknown::copyUnknown(src.value("meta").toObject(), dest.meta);
     }
+}
+}
+// com.atproto.personalspace.policy
+namespace ComAtprotoPersonalspacePolicy {
+void copyMain(const QJsonObject &src, ComAtprotoPersonalspacePolicy::Main &dest)
+{
+    Q_UNUSED(src);
+    Q_UNUSED(dest);
 }
 }
 // com.atproto.repo.applyWrites
@@ -5196,6 +5536,171 @@ void copyAppPassword(const QJsonObject &src, ComAtprotoServerListAppPasswords::A
         dest.name = src.value("name").toString();
         dest.createdAt = src.value("createdAt").toString();
         dest.privileged = src.value("privileged").toBool();
+    }
+}
+}
+// com.atproto.space.applyWrites
+namespace ComAtprotoSpaceApplyWrites {
+void copyCreate(const QJsonObject &src, ComAtprotoSpaceApplyWrites::Create &dest)
+{
+    if (!src.isEmpty()) {
+        dest.collection = src.value("collection").toString();
+        dest.rkey = src.value("rkey").toString();
+        LexiconsTypeUnknown::copyUnknown(src.value("value").toObject(), dest.value);
+    }
+}
+void copyUpdate(const QJsonObject &src, ComAtprotoSpaceApplyWrites::Update &dest)
+{
+    if (!src.isEmpty()) {
+        dest.collection = src.value("collection").toString();
+        dest.rkey = src.value("rkey").toString();
+        LexiconsTypeUnknown::copyUnknown(src.value("value").toObject(), dest.value);
+    }
+}
+void copyDelete(const QJsonObject &src, ComAtprotoSpaceApplyWrites::Delete &dest)
+{
+    if (!src.isEmpty()) {
+        dest.collection = src.value("collection").toString();
+        dest.rkey = src.value("rkey").toString();
+    }
+}
+void copyCreateResult(const QJsonObject &src, ComAtprotoSpaceApplyWrites::CreateResult &dest)
+{
+    if (!src.isEmpty()) {
+        dest.uri = src.value("uri").toString();
+        dest.cid = src.value("cid").toString();
+        dest.validationStatus = src.value("validationStatus").toString();
+    }
+}
+void copyUpdateResult(const QJsonObject &src, ComAtprotoSpaceApplyWrites::UpdateResult &dest)
+{
+    if (!src.isEmpty()) {
+        dest.uri = src.value("uri").toString();
+        dest.cid = src.value("cid").toString();
+        dest.validationStatus = src.value("validationStatus").toString();
+    }
+}
+void copyDeleteResult(const QJsonObject &src, ComAtprotoSpaceApplyWrites::DeleteResult &dest)
+{
+    Q_UNUSED(src);
+    Q_UNUSED(dest);
+}
+}
+// com.atproto.space.authorizeSpaceSync
+namespace ComAtprotoSpaceAuthorizeSpaceSync {
+void copyNotify(const QJsonObject &src, ComAtprotoSpaceAuthorizeSpaceSync::Notify &dest)
+{
+    if (!src.isEmpty()) {
+        dest.endpoint = src.value("endpoint").toString();
+        dest.token = src.value("token").toString();
+    }
+}
+}
+// com.atproto.space.defs
+namespace ComAtprotoSpaceDefs {
+void copyCommit(const QJsonObject &src, ComAtprotoSpaceDefs::Commit &dest)
+{
+    if (!src.isEmpty()) {
+        dest.ver = src.value("ver").toInt();
+        dest.repo = src.value("repo").toString();
+        dest.space = src.value("space").toString();
+        dest.rev = src.value("rev").toString();
+    }
+}
+void copyRepoWrite(const QJsonObject &src, ComAtprotoSpaceDefs::RepoWrite &dest)
+{
+    if (!src.isEmpty()) {
+        dest.repo = src.value("repo").toString();
+        dest.repoRev = src.value("repoRev").toString();
+        dest.spaceRev = src.value("spaceRev").toString();
+        dest.prevSpaceRev = src.value("prevSpaceRev").toString();
+    }
+}
+void copyRepoRemoved(const QJsonObject &src, ComAtprotoSpaceDefs::RepoRemoved &dest)
+{
+    if (!src.isEmpty()) {
+        dest.repo = src.value("repo").toString();
+        dest.spaceRev = src.value("spaceRev").toString();
+        dest.prevSpaceRev = src.value("prevSpaceRev").toString();
+    }
+}
+}
+// com.atproto.space.listRecords
+namespace ComAtprotoSpaceListRecords {
+void copyRecord(const QJsonObject &src, ComAtprotoSpaceListRecords::Record &dest)
+{
+    if (!src.isEmpty()) {
+        dest.collection = src.value("collection").toString();
+        dest.rkey = src.value("rkey").toString();
+        dest.cid = src.value("cid").toString();
+        LexiconsTypeUnknown::copyUnknown(src.value("value").toObject(), dest.value);
+    }
+}
+}
+// com.atproto.space.listRepoOps
+namespace ComAtprotoSpaceListRepoOps {
+void copyOpEntry(const QJsonObject &src, ComAtprotoSpaceListRepoOps::OpEntry &dest)
+{
+    if (!src.isEmpty()) {
+        dest.rev = src.value("rev").toString();
+        dest.collection = src.value("collection").toString();
+        dest.rkey = src.value("rkey").toString();
+        dest.cid = src.value("cid").toString();
+        dest.prev = src.value("prev").toString();
+        LexiconsTypeUnknown::copyUnknown(src.value("value").toObject(), dest.value);
+    }
+}
+}
+// com.atproto.space.listSpaces
+namespace ComAtprotoSpaceListSpaces {
+void copySpaceView(const QJsonObject &src, ComAtprotoSpaceListSpaces::SpaceView &dest)
+{
+    if (!src.isEmpty()) {
+        dest.space = src.value("space").toString();
+        dest.repoRev = src.value("repoRev").toString();
+        dest.spaceRev = src.value("spaceRev").toString();
+    }
+}
+}
+// com.atproto.space.notifySpaceUpdate
+namespace ComAtprotoSpaceNotifySpaceUpdate {
+void copySpaceDeleted(const QJsonObject &src, ComAtprotoSpaceNotifySpaceUpdate::SpaceDeleted &dest)
+{
+    Q_UNUSED(src);
+    Q_UNUSED(dest);
+}
+void copyRegistrationExpired(const QJsonObject &src,
+                             ComAtprotoSpaceNotifySpaceUpdate::RegistrationExpired &dest)
+{
+    if (!src.isEmpty()) {
+        dest.spaceRev = src.value("spaceRev").toString();
+    }
+}
+}
+// com.atproto.space.policy
+namespace ComAtprotoSpacePolicy {
+void copyMain(const QJsonObject &src, ComAtprotoSpacePolicy::Main &dest)
+{
+    if (!src.isEmpty()) {
+        QString policy_type = src.value("policy").toObject().value("$type").toString();
+        if (policy_type == QStringLiteral("com.atproto.personalspace.policy")) {
+            dest.policy_type = ComAtprotoSpacePolicy::MainPolicyType::
+                    policy_ComAtprotoPersonalspacePolicy_Main;
+            ComAtprotoPersonalspacePolicy::copyMain(src.value("policy").toObject(),
+                                                    dest.policy_ComAtprotoPersonalspacePolicy_Main);
+        }
+        if (policy_type == QStringLiteral("com.atproto.memberspace.policy")) {
+            dest.policy_type =
+                    ComAtprotoSpacePolicy::MainPolicyType::policy_ComAtprotoMemberspacePolicy_Main;
+            ComAtprotoMemberspacePolicy::copyMain(src.value("policy").toObject(),
+                                                  dest.policy_ComAtprotoMemberspacePolicy_Main);
+        }
+        if (policy_type == QStringLiteral("com.atproto.managedspace.policy")) {
+            dest.policy_type =
+                    ComAtprotoSpacePolicy::MainPolicyType::policy_ComAtprotoManagedspacePolicy_Main;
+            ComAtprotoManagedspacePolicy::copyMain(src.value("policy").toObject(),
+                                                   dest.policy_ComAtprotoManagedspacePolicy_Main);
+        }
     }
 }
 }
@@ -5625,6 +6130,8 @@ void copyAppealView(const QJsonObject &src, ToolsOzoneInboxDefs::AppealView &des
         dest.appealedAt = src.value("appealedAt").toString();
         dest.resolvedAt = src.value("resolvedAt").toString();
         dest.outcome = src.value("outcome").toString();
+        dest.appealedAction = src.value("appealedAction").toString();
+        dest.resolutionAction = src.value("resolutionAction").toString();
         dest.appealableUntil = src.value("appealableUntil").toString();
     }
 }
@@ -5801,6 +6308,7 @@ void copyItem(const QJsonObject &src, ToolsOzoneInboxClaimPushNotifications::Ite
             ToolsOzoneInboxDefs::copyStandingRef(src.value("target").toObject(),
                                                  dest.target_ToolsOzoneInboxDefs_StandingRef);
         }
+        dest.suspensionDurationHours = src.value("suspensionDurationHours").toInt();
         dest.createdAt = src.value("createdAt").toString();
     }
 }
@@ -7352,6 +7860,29 @@ void copyAssignmentView(const QJsonObject &src, ToolsOzoneReportDefs::Assignment
     }
 }
 }
+// tools.ozone.report.getStatGroupDetails
+namespace ToolsOzoneReportGetStatGroupDetails {
+void copyReportTypeStats(const QJsonObject &src,
+                         ToolsOzoneReportGetStatGroupDetails::ReportTypeStats &dest)
+{
+    if (!src.isEmpty()) {
+        dest.reportType = src.value("reportType").toString();
+        dest.inboundCount = src.value("inboundCount").toInt();
+    }
+}
+void copyReportTypeBreakdown(const QJsonObject &src,
+                             ToolsOzoneReportGetStatGroupDetails::ReportTypeBreakdown &dest)
+{
+    if (!src.isEmpty()) {
+        dest.totalCount = src.value("totalCount").toInt();
+        for (const auto &s : src.value("stats").toArray()) {
+            ReportTypeStats child;
+            copyReportTypeStats(s.toObject(), child);
+            dest.stats.append(child);
+        }
+    }
+}
+}
 // tools.ozone.report.queryModeratorActivity
 namespace ToolsOzoneReportQueryModeratorActivity {
 void copyActivityRow(const QJsonObject &src,
@@ -7839,6 +8370,142 @@ void copyTokenResponse(const QJsonObject &src, OauthDefs::TokenResponse &dest)
         dest.scope = src.value("scope").toString();
         dest.sub = src.value("sub").toString();
         dest.expires_in = src.value("expires_in").toInt();
+    }
+}
+}
+// site.standard.document
+namespace SiteStandardDocument {
+void copyContributor(const QJsonObject &src, SiteStandardDocument::Contributor &dest)
+{
+    if (!src.isEmpty()) {
+        dest.did = src.value("did").toString();
+        dest.role = src.value("role").toString();
+        dest.displayName = src.value("displayName").toString();
+    }
+}
+void copyMain(const QJsonObject &src, SiteStandardDocument::Main &dest)
+{
+    if (!src.isEmpty()) {
+        dest.path = src.value("path").toString();
+        dest.site = src.value("site").toString();
+        for (const auto &value : src.value("tags").toArray()) {
+            dest.tags.append(value.toString());
+        }
+        QString links_type = src.value("links").toObject().value("$type").toString();
+        dest.title = src.value("title").toString();
+        QString labels_type = src.value("labels").toObject().value("$type").toString();
+        if (labels_type == QStringLiteral("com.atproto.label.defs#selfLabels")) {
+            dest.labels_type =
+                    SiteStandardDocument::MainLabelsType::labels_ComAtprotoLabelDefs_SelfLabels;
+            ComAtprotoLabelDefs::copySelfLabels(src.value("labels").toObject(),
+                                                dest.labels_ComAtprotoLabelDefs_SelfLabels);
+        }
+        QString content_type = src.value("content").toObject().value("$type").toString();
+        dest.updatedAt = src.value("updatedAt").toString();
+        LexiconsTypeUnknown::copyBlob(src.value("coverImage").toObject(), dest.coverImage);
+        ComAtprotoRepoStrongRef::copyMain(src.value("bskyPostRef").toObject(), dest.bskyPostRef);
+        dest.description = src.value("description").toString();
+        dest.publishedAt = src.value("publishedAt").toString();
+        dest.textContent = src.value("textContent").toString();
+        for (const auto &s : src.value("contributors").toArray()) {
+            Contributor child;
+            copyContributor(s.toObject(), child);
+            dest.contributors.append(child);
+        }
+    }
+}
+}
+// site.standard.graph.subscription
+namespace SiteStandardGraphSubscription {
+void copyMain(const QJsonObject &src, SiteStandardGraphSubscription::Main &dest)
+{
+    if (!src.isEmpty()) {
+        dest.createdAt = src.value("createdAt").toString();
+        dest.publication = src.value("publication").toString();
+    }
+}
+}
+// site.standard.theme.color
+namespace SiteStandardThemeColor {
+void copyRgb(const QJsonObject &src, SiteStandardThemeColor::Rgb &dest)
+{
+    if (!src.isEmpty()) {
+        dest.b = src.value("b").toInt();
+        dest.g = src.value("g").toInt();
+        dest.r = src.value("r").toInt();
+    }
+}
+void copyRgba(const QJsonObject &src, SiteStandardThemeColor::Rgba &dest)
+{
+    if (!src.isEmpty()) {
+        dest.a = src.value("a").toInt();
+        dest.b = src.value("b").toInt();
+        dest.g = src.value("g").toInt();
+        dest.r = src.value("r").toInt();
+    }
+}
+}
+// site.standard.theme.basic
+namespace SiteStandardThemeBasic {
+void copyMain(const QJsonObject &src, SiteStandardThemeBasic::Main &dest)
+{
+    if (!src.isEmpty()) {
+        QString accent_type = src.value("accent").toObject().value("$type").toString();
+        if (accent_type == QStringLiteral("site.standard.theme.color#rgb")) {
+            dest.accent_type =
+                    SiteStandardThemeBasic::MainAccentType::accent_SiteStandardThemeColor_Rgb;
+            SiteStandardThemeColor::copyRgb(src.value("accent").toObject(),
+                                            dest.accent_SiteStandardThemeColor_Rgb);
+        }
+        QString background_type = src.value("background").toObject().value("$type").toString();
+        if (background_type == QStringLiteral("site.standard.theme.color#rgb")) {
+            dest.background_type = SiteStandardThemeBasic::MainBackgroundType::
+                    background_SiteStandardThemeColor_Rgb;
+            SiteStandardThemeColor::copyRgb(src.value("background").toObject(),
+                                            dest.background_SiteStandardThemeColor_Rgb);
+        }
+        QString foreground_type = src.value("foreground").toObject().value("$type").toString();
+        if (foreground_type == QStringLiteral("site.standard.theme.color#rgb")) {
+            dest.foreground_type = SiteStandardThemeBasic::MainForegroundType::
+                    foreground_SiteStandardThemeColor_Rgb;
+            SiteStandardThemeColor::copyRgb(src.value("foreground").toObject(),
+                                            dest.foreground_SiteStandardThemeColor_Rgb);
+        }
+        QString accentForeground_type =
+                src.value("accentForeground").toObject().value("$type").toString();
+        if (accentForeground_type == QStringLiteral("site.standard.theme.color#rgb")) {
+            dest.accentForeground_type = SiteStandardThemeBasic::MainAccentForegroundType::
+                    accentForeground_SiteStandardThemeColor_Rgb;
+            SiteStandardThemeColor::copyRgb(src.value("accentForeground").toObject(),
+                                            dest.accentForeground_SiteStandardThemeColor_Rgb);
+        }
+    }
+}
+}
+// site.standard.publication
+namespace SiteStandardPublication {
+void copyPreferences(const QJsonObject &src, SiteStandardPublication::Preferences &dest)
+{
+    if (!src.isEmpty()) {
+        dest.showInDiscover = src.value("showInDiscover").toBool(true);
+    }
+}
+void copyMain(const QJsonObject &src, SiteStandardPublication::Main &dest)
+{
+    if (!src.isEmpty()) {
+        dest.url = src.value("url").toString();
+        LexiconsTypeUnknown::copyBlob(src.value("icon").toObject(), dest.icon);
+        dest.name = src.value("name").toString();
+        QString labels_type = src.value("labels").toObject().value("$type").toString();
+        if (labels_type == QStringLiteral("com.atproto.label.defs#selfLabels")) {
+            dest.labels_type =
+                    SiteStandardPublication::MainLabelsType::labels_ComAtprotoLabelDefs_SelfLabels;
+            ComAtprotoLabelDefs::copySelfLabels(src.value("labels").toObject(),
+                                                dest.labels_ComAtprotoLabelDefs_SelfLabels);
+        }
+        SiteStandardThemeBasic::copyMain(src.value("basicTheme").toObject(), dest.basicTheme);
+        dest.description = src.value("description").toString();
+        copyPreferences(src.value("preferences").toObject(), dest.preferences);
     }
 }
 }

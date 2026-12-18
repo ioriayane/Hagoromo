@@ -13,8 +13,7 @@ class AppBskyUnspeccedGetAtmosphereExploreTab : public AccessAtProtocol
 public:
     explicit AppBskyUnspeccedGetAtmosphereExploreTab(QObject *parent = nullptr);
 
-    void getAtmosphereExploreTab(const QList<QString> &langs, const QString &countryCode,
-                                 const QString &regionCode);
+    void getAtmosphereExploreTab(const QList<QString> &langs);
 
     const AtProtocolType::AppBskyUnspeccedGetAtmosphereExploreTab::AnnouncementBanner &
     announcementBanner() const;

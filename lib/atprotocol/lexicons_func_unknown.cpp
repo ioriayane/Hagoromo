@@ -80,6 +80,18 @@ void copyUnknown(const QJsonObject &src, QVariant &dest)
         UkSkyblurPost::Main record;
         UkSkyblurPost::copyMain(src, record);
         dest.setValue(record);
+    } else if (type == QStringLiteral("site.standard.document")) {
+        SiteStandardDocument::Main record;
+        SiteStandardDocument::copyMain(src, record);
+        dest.setValue(record);
+    } else if (type == QStringLiteral("site.standard.publication")) {
+        SiteStandardPublication::Main record;
+        SiteStandardPublication::copyMain(src, record);
+        dest.setValue(record);
+    } else if (type == QStringLiteral("site.standard.graph.subscription")) {
+        SiteStandardGraphSubscription::Main record;
+        SiteStandardGraphSubscription::copyMain(src, record);
+        dest.setValue(record);
     } else if (context.contains("https://www.w3.org/ns/did/v1")) {
         DirectoryPlcDefs::DidDoc doc;
         DirectoryPlcDefs::copyDidDoc(src, doc);

@@ -24,9 +24,11 @@
 #include "extension/com/atproto/repo/comatprotorepocreaterecordex.h"
 #include "extension/com/atproto/server/comatprotoserverrefreshsessionex.h"
 #include "extension/com/atproto/repo/comatprotorepogetrecordex.h"
+#include "extension/com/atproto/repo/comatprotorepolistrecordsex.h"
 #include "extension/com/atproto/repo/comatprotorepoputrecordex.h"
 #include "extension/com/atproto/server/comatprotoservercreatesessionex.h"
 #include "atprotocol/lexicons_func_unknown.h"
+#include "extension/site/standard/sitestandardutil.h"
 #include "content/opengraphprotocol.h"
 #include "moderation/configurablelabels.h"
 #include "moderation/labelerprovider.h"
@@ -72,6 +74,13 @@ private slots:
     void test_ServiceUrl();
     void test_ComAtprotoRepoGetRecord_profile();
     void test_ComAtprotoRepoPutRecord_profile();
+    void test_ComAtprotoRepoListRecords_standardDocuments();
+    void test_ComAtprotoRepoListRecords_standardSubscriptions();
+    void test_SiteStandardUtil_makeDocumentUrl();
+    void test_SiteStandardUtil_isPublished();
+    void test_SiteStandardUtil_sortDateTime();
+    void test_SiteStandardUtil_findDocumentUri();
+    void test_SiteStandardUtil_isSameDocumentUrl();
     void test_ListItemsCache();
     void test_checkPartialMatchLanguage();
 
@@ -2060,6 +2069,287 @@ void atprotocol_test::test_ComAtprotoRepoPutRecord_profile()
         QList<QVariant> arguments = spy.takeFirst();
         QVERIFY(arguments.at(0).toBool());
     }
+}
+
+void atprotocol_test::test_ComAtprotoRepoListRecords_standardDocuments()
+{
+    AtProtocolInterface::ComAtprotoRepoListRecordsEx record;
+    record.setAccount(m_account);
+    record.setService(
+            QString("http://127.0.0.1:%1/response/standardsite/documents").arg(m_listenPort));
+
+    {
+        QSignalSpy spy(&record, SIGNAL(finished(bool)));
+        record.listStandardDocuments("did:plc:standardsitetest01", QString());
+        spy.wait();
+        QCOMPARE(spy.count(), 1);
+        QList<QVariant> arguments = spy.takeFirst();
+        QVERIFY(arguments.at(0).toBool());
+    }
+
+    QCOMPARE(record.cursor(), "3mbdoc000002");
+    QCOMPARE(record.recordsList().count(), 4);
+
+    {
+        const auto &r = record.recordsList().at(1);
+        QCOMPARE(r.uri, "at://did:plc:standardsitetest01/site.standard.document/3mbdoc000004");
+        const SiteStandardDocument::Main value =
+                LexiconsTypeUnknown::fromQVariant<SiteStandardDocument::Main>(r.value);
+        QCOMPARE(value.site, "https://loose.example.com/");
+        QCOMPARE(value.path, QString());
+        QCOMPARE(value.title, "Loose document");
+        QCOMPARE(value.publishedAt, "2026-11-01T09:00:00+09:00");
+        QCOMPARE(value.updatedAt, QString());
+        QCOMPARE(value.description, "A document without publication record.");
+        QCOMPARE(value.textContent, QString());
+    }
+    {
+        const auto &r = record.recordsList().at(2);
+        const SiteStandardDocument::Main value =
+                LexiconsTypeUnknown::fromQVariant<SiteStandardDocument::Main>(r.value);
+        QCOMPARE(value.title, "No leading slash");
+        QCOMPARE(value.updatedAt, "2026-11-20T08:30:00.123Z");
+        QVERIFY(value.labels_type
+                == SiteStandardDocument::MainLabelsType::labels_ComAtprotoLabelDefs_SelfLabels);
+        QCOMPARE(value.labels_ComAtprotoLabelDefs_SelfLabels.values.count(), 1);
+        QCOMPARE(value.labels_ComAtprotoLabelDefs_SelfLabels.values.first().val, "graphic-media");
+    }
+    {
+        const auto &r = record.recordsList().at(3);
+        QCOMPARE(r.uri, "at://did:plc:standardsitetest01/site.standard.document/3mbdoc000002");
+        QCOMPARE(r.cid, "bafyreidoc000002");
+        const SiteStandardDocument::Main value =
+                LexiconsTypeUnknown::fromQVariant<SiteStandardDocument::Main>(r.value);
+        QCOMPARE(value.site,
+                 "at://did:plc:standardsitetest01/site.standard.publication/3mbpub000001");
+        QCOMPARE(value.path, "/posts/getting-started");
+        QCOMPARE(value.title, "Getting started");
+        QCOMPARE(value.publishedAt, "2026-09-01T10:00:00.000Z");
+        QCOMPARE(value.description, "How to get started.");
+        QCOMPARE(value.textContent, "Plain text body of the document.\nSecond line.");
+        QCOMPARE(value.tags,
+                 QStringList() << "atproto"
+                               << "blog");
+        QCOMPARE(value.coverImage.cid, "bafkreicoverimage0001");
+        QCOMPARE(value.coverImage.mimeType, "image/jpeg");
+        QCOMPARE(value.coverImage.size, 12345);
+        QCOMPARE(value.bskyPostRef.uri,
+                 "at://did:plc:standardsitetest01/app.bsky.feed.post/3mbpost00001");
+        QCOMPARE(value.bskyPostRef.cid, "bafyreipost000001");
+        QCOMPARE(value.contributors.count(), 1);
+        QCOMPARE(value.contributors.first().did, "did:plc:standardsitetest02");
+        QCOMPARE(value.contributors.first().role, "editor");
+        QCOMPARE(value.contributors.first().displayName, "Editor Name");
+        QVERIFY(value.labels_type == SiteStandardDocument::MainLabelsType::none);
+    }
+}
+
+void atprotocol_test::test_ComAtprotoRepoListRecords_standardSubscriptions()
+{
+    AtProtocolInterface::ComAtprotoRepoListRecordsEx record;
+    record.setAccount(m_account);
+    record.setService(
+            QString("http://127.0.0.1:%1/response/standardsite/subscriptions").arg(m_listenPort));
+
+    {
+        QSignalSpy spy(&record, SIGNAL(finished(bool)));
+        record.listStandardSubscriptions("did:plc:standardsitetest02", QString());
+        spy.wait();
+        QCOMPARE(spy.count(), 1);
+        QList<QVariant> arguments = spy.takeFirst();
+        QVERIFY(arguments.at(0).toBool());
+    }
+
+    QCOMPARE(record.cursor(), QString());
+    QCOMPARE(record.recordsList().count(), 2);
+    {
+        const SiteStandardGraphSubscription::Main value =
+                LexiconsTypeUnknown::fromQVariant<SiteStandardGraphSubscription::Main>(
+                        record.recordsList().at(0).value);
+        QCOMPARE(value.publication,
+                 "at://did:plc:standardsitetest03/site.standard.publication/3mbpub000003");
+        QCOMPARE(value.createdAt, "2026-11-02T00:00:00.000Z");
+    }
+    {
+        const SiteStandardGraphSubscription::Main value =
+                LexiconsTypeUnknown::fromQVariant<SiteStandardGraphSubscription::Main>(
+                        record.recordsList().at(1).value);
+        QCOMPARE(value.publication,
+                 "at://did:plc:standardsitetest01/site.standard.publication/3mbpub000001");
+        QCOMPARE(value.createdAt, QString());
+    }
+}
+
+void atprotocol_test::test_SiteStandardUtil_makeDocumentUrl()
+{
+    SiteStandardDocument::Main doc;
+
+    // publicationレコードを参照するドキュメント
+    doc.site = "at://did:plc:standardsitetest01/site.standard.publication/3mbpub000001";
+    doc.path = "/posts/getting-started";
+    QVERIFY(SiteStandardUtil::isPublicationUri(doc.site));
+    QCOMPARE(SiteStandardUtil::makeDocumentUrl(doc, "https://blog.example.com"),
+             "https://blog.example.com/posts/getting-started");
+    QCOMPARE(SiteStandardUtil::makeDocumentUrl(doc, "https://blog.example.com/"),
+             "https://blog.example.com/posts/getting-started");
+    QCOMPARE(SiteStandardUtil::makeDocumentUrl(doc, "https://example.com/blog"),
+             "https://example.com/blog/posts/getting-started");
+    // publicationのurlが未解決
+    QCOMPARE(SiteStandardUtil::makeDocumentUrl(doc, QString()), QString());
+    // publicationのurlが不正
+    QCOMPARE(SiteStandardUtil::makeDocumentUrl(doc, "blog.example.com"), QString());
+    QCOMPARE(SiteStandardUtil::makeDocumentUrl(doc, "ftp://blog.example.com"), QString());
+    // publicationのurlにクエリやフラグメントが含まれる
+    QCOMPARE(SiteStandardUtil::makeDocumentUrl(doc, "https://example.com/blog?lang=ja"), QString());
+    QCOMPARE(SiteStandardUtil::makeDocumentUrl(doc, "https://example.com/blog?"), QString());
+    QCOMPARE(SiteStandardUtil::makeDocumentUrl(doc, "https://example.com/blog#top"), QString());
+
+    // 先頭にスラッシュがないpath
+    doc.path = "posts/no-leading-slash";
+    QCOMPARE(SiteStandardUtil::makeDocumentUrl(doc, "https://blog.example.com"),
+             "https://blog.example.com/posts/no-leading-slash");
+    // pathなし
+    doc.path.clear();
+    QCOMPARE(SiteStandardUtil::makeDocumentUrl(doc, "https://blog.example.com//"),
+             "https://blog.example.com");
+
+    // publicationに属さないドキュメント
+    doc.site = "https://loose.example.com/";
+    doc.path = "/article";
+    QVERIFY(!SiteStandardUtil::isPublicationUri(doc.site));
+    QCOMPARE(SiteStandardUtil::makeDocumentUrl(doc, "https://blog.example.com"),
+             "https://loose.example.com/article");
+    QCOMPARE(SiteStandardUtil::makeDocumentUrl(doc, QString()),
+             "https://loose.example.com/article");
+    doc.path.clear();
+    QCOMPARE(SiteStandardUtil::makeDocumentUrl(doc, QString()), "https://loose.example.com");
+    doc.site = "https://loose.example.com/?lang=ja";
+    QCOMPARE(SiteStandardUtil::makeDocumentUrl(doc, QString()), QString());
+
+    // siteが空
+    doc.site.clear();
+    doc.path = "/article";
+    QCOMPARE(SiteStandardUtil::makeDocumentUrl(doc, "https://blog.example.com"), QString());
+}
+
+void atprotocol_test::test_SiteStandardUtil_isPublished()
+{
+    const QDateTime now = QDateTime::fromString("2026-12-01T00:00:00Z", Qt::ISODateWithMs);
+    QVERIFY(now.isValid());
+    SiteStandardDocument::Main doc;
+
+    doc.publishedAt = "2026-11-30T23:59:59.999Z";
+    QVERIFY(SiteStandardUtil::isPublished(doc, now));
+    doc.publishedAt = "2026-12-01T00:00:00Z";
+    QVERIFY(SiteStandardUtil::isPublished(doc, now));
+    doc.publishedAt = "2026-12-01T00:00:00.001Z";
+    QVERIFY(!SiteStandardUtil::isPublished(doc, now));
+    // タイムゾーン付き(UTCでは2026-11-30T23:00:00Z)
+    doc.publishedAt = "2026-12-01T08:00:00+09:00";
+    QVERIFY(SiteStandardUtil::isPublished(doc, now));
+    // UTCでは2026-12-01T01:00:00Z
+    doc.publishedAt = "2026-12-01T10:00:00+09:00";
+    QVERIFY(!SiteStandardUtil::isPublished(doc, now));
+    // 不正な日時と未設定
+    doc.publishedAt = "invalid";
+    QVERIFY(!SiteStandardUtil::isPublished(doc, now));
+    doc.publishedAt.clear();
+    QVERIFY(!SiteStandardUtil::isPublished(doc, now));
+}
+
+void atprotocol_test::test_SiteStandardUtil_sortDateTime()
+{
+    SiteStandardDocument::Main doc;
+    doc.publishedAt = "2026-10-15T12:00:00Z";
+    QCOMPARE(SiteStandardUtil::sortDateTime(doc),
+             QDateTime::fromString("2026-10-15T12:00:00Z", Qt::ISODateWithMs));
+
+    doc.updatedAt = "2026-11-20T08:30:00.123Z";
+    QCOMPARE(SiteStandardUtil::sortDateTime(doc),
+             QDateTime::fromString("2026-11-20T08:30:00.123Z", Qt::ISODateWithMs));
+
+    doc.updatedAt = "invalid";
+    QCOMPARE(SiteStandardUtil::sortDateTime(doc),
+             QDateTime::fromString("2026-10-15T12:00:00Z", Qt::ISODateWithMs));
+
+    doc.publishedAt.clear();
+    QVERIFY(!SiteStandardUtil::sortDateTime(doc).isValid());
+}
+
+void atprotocol_test::test_SiteStandardUtil_findDocumentUri()
+{
+    QVERIFY(SiteStandardUtil::isDocumentUri(
+            "at://did:plc:standardsitetest01/site.standard.document/3mbdoc000001"));
+    QVERIFY(!SiteStandardUtil::isDocumentUri(
+            "at://did:plc:standardsitetest01/site.standard.publication/3mbpub000001"));
+    QVERIFY(!SiteStandardUtil::isDocumentUri(
+            "at://did:plc:standardsitetest01/site.standard.document"));
+    QVERIFY(!SiteStandardUtil::isDocumentUri(
+            "at://did:plc:standardsitetest01/site.standard.document/"));
+    QVERIFY(!SiteStandardUtil::isDocumentUri(
+            "at://did:plc:standardsitetest01/site.standard.document/3mbdoc000001/extra"));
+    QVERIFY(!SiteStandardUtil::isDocumentUri(
+            "https://example.com/site.standard.document/3mbdoc000001/a"));
+
+    QList<ComAtprotoRepoStrongRef::Main> refs;
+    QCOMPARE(SiteStandardUtil::findDocumentUri(refs), QString());
+    ComAtprotoRepoStrongRef::Main ref;
+    ref.uri = "at://did:plc:standardsitetest01/site.standard.publication/3mbpub000001";
+    refs.append(ref);
+    ref.uri = "at://did:plc:standardsitetest01/site.standard.document";
+    refs.append(ref);
+    QCOMPARE(SiteStandardUtil::findDocumentUri(refs), QString());
+    // 最初に見つかったドキュメント
+    ref.uri = "at://did:plc:standardsitetest01/site.standard.document/3mbdoc000001";
+    refs.append(ref);
+    ref.uri = "at://did:plc:standardsitetest01/site.standard.document/3mbdoc000002";
+    refs.append(ref);
+    QCOMPARE(SiteStandardUtil::findDocumentUri(refs),
+             "at://did:plc:standardsitetest01/site.standard.document/3mbdoc000001");
+}
+
+void atprotocol_test::test_SiteStandardUtil_isSameDocumentUrl()
+{
+    // 同じページとみなす
+    QVERIFY(SiteStandardUtil::isSameDocumentUrl("https://blog.example.com/posts/a",
+                                                "https://blog.example.com/posts/a"));
+    QVERIFY(SiteStandardUtil::isSameDocumentUrl("https://blog.example.com/posts/a/",
+                                                "https://Blog.Example.com/posts/a"));
+    QVERIFY(SiteStandardUtil::isSameDocumentUrl("http://blog.example.com/posts/a",
+                                                "https://blog.example.com/posts/a"));
+    QVERIFY(SiteStandardUtil::isSameDocumentUrl("https://blog.example.com/posts/a?utm_source=x#top",
+                                                "https://blog.example.com/posts/a"));
+    QVERIFY(SiteStandardUtil::isSameDocumentUrl("https://blog.example.com:443/posts/a",
+                                                "https://blog.example.com/posts/a"));
+    QVERIFY(SiteStandardUtil::isSameDocumentUrl(
+            "https://blog.example.com/posts/%E8%A8%98%E4%BA%8B",
+            QString::fromUtf8("https://blog.example.com/posts/記事")));
+    QVERIFY(SiteStandardUtil::isSameDocumentUrl("https://blog.example.com",
+                                                "https://blog.example.com/"));
+
+    // 違うページ
+    QVERIFY(!SiteStandardUtil::isSameDocumentUrl("https://blog.example.com/posts/a",
+                                                 "https://blog.example.com/posts/b"));
+    QVERIFY(!SiteStandardUtil::isSameDocumentUrl("https://blog.example.com/posts/a",
+                                                 "https://evil.example.com/posts/a"));
+    QVERIFY(!SiteStandardUtil::isSameDocumentUrl("https://blog.example.com/posts/a",
+                                                 "https://blog.example.com.evil.example/posts/a"));
+    // 符号化された/は区切りとは別のパス
+    QVERIFY(!SiteStandardUtil::isSameDocumentUrl("https://blog.example.com/posts/a%2Fb",
+                                                 "https://blog.example.com/posts/a/b"));
+    // 16進数の大文字小文字の違いは同じ
+    QVERIFY(SiteStandardUtil::isSameDocumentUrl(
+            "https://blog.example.com/posts/%e8%a8%98%e4%ba%8b",
+            "https://blog.example.com/posts/%E8%A8%98%E4%BA%8B"));
+    QVERIFY(!SiteStandardUtil::isSameDocumentUrl("https://blog.example.com:8443/posts/a",
+                                                 "https://blog.example.com/posts/a"));
+    // URLとして扱えない
+    QVERIFY(!SiteStandardUtil::isSameDocumentUrl("", "https://blog.example.com/posts/a"));
+    QVERIFY(!SiteStandardUtil::isSameDocumentUrl("https://blog.example.com/posts/a", ""));
+    QVERIFY(!SiteStandardUtil::isSameDocumentUrl("ftp://blog.example.com/posts/a",
+                                                 "ftp://blog.example.com/posts/a"));
+    QVERIFY(!SiteStandardUtil::isSameDocumentUrl("blog.example.com/posts/a",
+                                                 "blog.example.com/posts/a"));
 }
 
 void atprotocol_test::test_ListItemsCache()

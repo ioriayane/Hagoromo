@@ -4,6 +4,9 @@
 #include <QJsonArray>
 #include <QJsonValue>
 #include <QJsonDocument>
+#include <QTcpServer>
+#include <QUrlQuery>
+#include <QWebSocket>
 #include <QWebSocketServer>
 
 #include "webserver.h"
@@ -31,6 +34,7 @@ private slots:
     void test_PostSelector();
     void test_FirehoseReceiver();
     void test_FirehoseReceiver_initialCursor();
+    void test_FirehoseReceiver_changeServiceEndpoint();
     void test_FirehoseReceiver_catchingUp();
     void test_FirehoseReceiver_retainReceivedData();
     void test_JetStreamV2MessageParsing();
@@ -41,6 +45,7 @@ private slots:
     void test_RealtimeFeedListModel_backfill();
     void test_RealtimeFeedListModel_retainedData();
     void test_RealtimeFeedListModel_repostSamePost();
+    void test_RealtimeFeedListModel_editedPost();
     void test_EditSelectorListModel();
     void test_EditSelectorListModel_append();
     void test_EditSelectorListModel_save();
@@ -256,6 +261,113 @@ void realtime_test::test_FirehoseReceiver_initialCursor()
     QCOMPARE(recv->testTakeCursor(), QString("24664288882"));
 
     recv->testResetCursorState();
+}
+
+void realtime_test::test_FirehoseReceiver_changeServiceEndpoint()
+{
+    FirehoseReceiver *recv = FirehoseReceiver::getInstance();
+    recv->removeAllSelector();
+    recv->testResetCursorState();
+    const QString original_endpoint = recv->serviceEndpoint();
+
+    QWebSocketServer server1("server1", QWebSocketServer::NonSecureMode);
+    QWebSocketServer server2("server2", QWebSocketServer::NonSecureMode);
+    QVERIFY(server1.listen(QHostAddress::LocalHost, 0));
+    QVERIFY(server2.listen(QHostAddress::LocalHost, 0));
+    const QString endpoint1 = QString("ws://127.0.0.1:%1").arg(server1.serverPort());
+    const QString endpoint2 = QString("ws://127.0.0.1:%1").arg(server2.serverPort());
+    QString refused_endpoint; // 接続できないサーバー
+    {
+        QTcpServer closed;
+        QVERIFY(closed.listen(QHostAddress::LocalHost, 0));
+        refused_endpoint = QString("ws://127.0.0.1:%1").arg(closed.serverPort());
+    }
+    auto cursor_of = [](QWebSocket *socket) {
+        return QUrlQuery(socket->requestUrl()).queryItemValue("cursor");
+    };
+    auto message_of = [this](const QDateTime &time, qint64 seq) {
+        QJsonObject json =
+                QJsonDocument::fromJson(makeJetStreamMessage("did:plc:test", "app.bsky.feed.post",
+                                                             "rkey", "cid", QJsonObject(), time))
+                        .object();
+        QJsonObject payload = json.value("payload").toObject();
+        payload.insert("seq", seq);
+        json.insert("payload", payload);
+        return QString::fromUtf8(QJsonDocument(json).toJson(QJsonDocument::Compact));
+    };
+
+    // 失敗して抜けるときも他のテストに影響しないように戻す
+    struct Restore
+    {
+        FirehoseReceiver *recv;
+        QString endpoint;
+        ~Restore()
+        {
+            recv->removeAllSelector();
+            QTest::qWait(500);
+            recv->setServiceEndpoint(endpoint);
+            recv->testResetCursorState();
+            recv->testClearRetainedEvents();
+            recv->forUnittest = true;
+        }
+    } restore { recv, original_endpoint };
+
+    // 開始していないときは切り替えても接続しない
+    recv->forUnittest = false;
+    QObject parent;
+    recv->appendSelector(AbstractPostSelector::create(
+            QJsonDocument::fromJson("{\"not\":{\"me\":{}}}").object(), &parent));
+    QCOMPARE(recv->countSelector(), 1);
+    recv->changeServiceEndpoint(endpoint1);
+    QTest::qWait(300);
+    QVERIFY(!server1.hasPendingConnections());
+
+    recv->start();
+    QTRY_VERIFY(server1.hasPendingConnections());
+    QScopedPointer<QWebSocket> client1(server1.nextPendingConnection());
+    const QDateTime time = QDateTime::currentDateTimeUtc().addSecs(-60);
+    {
+        QSignalSpy spy(recv, SIGNAL(receivingChanged(bool)));
+        client1->sendTextMessage(message_of(time, 29768009922LL));
+        QTRY_VERIFY(spy.count() > 0);
+    }
+
+    // 監視タイマー(約40秒)を待たずに切り替わり、seqではなく時刻から再開する
+    recv->changeServiceEndpoint(endpoint2);
+    QTRY_VERIFY(server2.hasPendingConnections());
+    QScopedPointer<QWebSocket> client2(server2.nextPendingConnection());
+    QCOMPARE(cursor_of(client2.data()), QString::number(time.toMSecsSinceEpoch() * 1000));
+    {
+        QSignalSpy spy(recv, SIGNAL(receivingChanged(bool)));
+        client2->sendTextMessage(message_of(time.addSecs(1), 28784486505LL));
+        QTRY_VERIFY(spy.count() > 0);
+    }
+    // 同じサーバーへの再接続はseqから再開する
+    QCOMPARE(recv->testTakeCursor(), QString("28784486506"));
+
+    // 接続に失敗しているときに切り替えても接続する
+    {
+        QSignalSpy spy(recv, SIGNAL(errorOccurred(const QString &, const QString &)));
+        recv->changeServiceEndpoint(refused_endpoint);
+        QTRY_VERIFY(spy.count() > 0);
+        QTRY_COMPARE(recv->status(), FirehoseReceiver::FirehoseReceiverStatus::Error);
+    }
+    recv->changeServiceEndpoint(endpoint1);
+    QTRY_VERIFY(server1.hasPendingConnections());
+    QScopedPointer<QWebSocket> client3(server1.nextPendingConnection());
+    QCOMPARE(cursor_of(client3.data()),
+             QString::number(time.addSecs(1).toMSecsSinceEpoch() * 1000));
+
+    // 接続処理の途中(応答を返さないサーバー)で切り替えても接続する
+    QTcpServer silent;
+    QVERIFY(silent.listen(QHostAddress::LocalHost, 0));
+    recv->changeServiceEndpoint(QString("ws://127.0.0.1:%1").arg(silent.serverPort()));
+    QTRY_VERIFY(silent.hasPendingConnections());
+    QTRY_COMPARE(recv->status(), FirehoseReceiver::FirehoseReceiverStatus::Connecting);
+    recv->changeServiceEndpoint(endpoint2);
+    QTRY_VERIFY(server2.hasPendingConnections());
+    QScopedPointer<QWebSocket> client4(server2.nextPendingConnection());
+    QTRY_COMPARE(recv->status(), FirehoseReceiver::FirehoseReceiverStatus::Connected);
 }
 
 void realtime_test::test_FirehoseReceiver_catchingUp()
@@ -925,6 +1037,58 @@ void realtime_test::test_RealtimeFeedListModel_repostSamePost()
     QCOMPARE(model.item(0, TimelineListModel::CidRole).toString(), post_cid);
     QCOMPARE(model.item(0, TimelineListModel::RepostedByHandleRole).toString(),
              "ioriayane.relog.tech");
+
+    recv->removeSelector(&model);
+}
+
+void realtime_test::test_RealtimeFeedListModel_editedPost()
+{
+    // 編集前のポストが一覧にあるときは、行を追加せずに編集後の内容にする
+    FirehoseReceiver *recv = FirehoseReceiver::getInstance();
+    recv->testResetCursorState();
+
+    QString uuid = AccountManager::getInstance()->updateAccount(
+            QString(), m_service + "/realtime/1", "id", "pass", "did:plc:mqxsuw5b5rhpwo4lw6iwlid5",
+            "handle", "email", "accessJwt", "refreshJwt", true);
+
+    RealtimeFeedListModel model;
+    model.setAccount(uuid);
+    model.setSelectorJson("{\"or\": [{\"following\": {}},{\"followers\": {}}]}");
+    {
+        QSignalSpy spy(&model, SIGNAL(runningChanged()));
+        model.getLatest();
+        spy.wait(20 * 1000);
+        QCOMPARE(spy.count(), 2);
+    }
+
+    const QString post_uri =
+            "at://did:plc:73l5atmh7p3fn3xigbp6ao5x/app.bsky.feed.post/3kxfojryix22r";
+    const QString old_cid = "bafyreiadfsi4feaygror6ekk5j7mlhquau7zbf3jlxasmjjcsdjs75zbjq";
+    const QString new_cid = "bafyreieditedpost";
+    const QDateTime now = QDateTime::currentDateTimeUtc();
+    const auto receiveRepost = [&](const QString &response, const QString &rkey, int offset) {
+        model.setAccount(AccountManager::getInstance()->updateAccount(
+                QString(), m_service + response, "id", "pass", "did:plc:mqxsuw5b5rhpwo4lw6iwlid5",
+                "handle", "email", "accessJwt", "refreshJwt", true));
+        recv->testReceived(makeRepostData("did:plc:l4fsx4ujos7uw7n4ijq2ulgs", rkey,
+                                          "bafyreirepost" + rkey, post_uri, old_cid,
+                                          now.addSecs(offset)));
+    };
+
+    receiveRepost("/realtime/2", "3kxqbv4cbm32k", 0);
+    QTRY_COMPARE(model.rowCount(), 1);
+    QCOMPARE(model.item(0, TimelineListModel::CidRole).toString(), old_cid);
+
+    receiveRepost("/realtime/6", "3kxqbv4cbm33k", 1);
+    QTRY_COMPARE(model.item(0, TimelineListModel::CidRole).toString(), new_cid);
+    QCOMPARE(model.rowCount(), 1);
+    QCOMPARE(model.item(0, TimelineListModel::RecordTextPlainRole).toString(), "edited text");
+
+    // 取り込みの遅れた応答で編集前に戻さない
+    receiveRepost("/realtime/2", "3kxqbv4cbm34k", 2);
+    QTest::qWait(500);
+    QCOMPARE(model.rowCount(), 1);
+    QCOMPARE(model.item(0, TimelineListModel::CidRole).toString(), new_cid);
 
     recv->removeSelector(&model);
 }

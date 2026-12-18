@@ -23,6 +23,9 @@ public:
                  const QString &target_service_endpoint,
                  std::function<void(bool success, const QString &service_endpoint)> callback);
 
+    // 解決済みの接続先を捨てる(移行などで接続先にアクセスできなくなったときに解決し直すため)
+    void clearResolved(const QString &target_did);
+
     QString plcDirectory() const;
     void setPlcDirectory(const QString &newPlcDirectory);
 

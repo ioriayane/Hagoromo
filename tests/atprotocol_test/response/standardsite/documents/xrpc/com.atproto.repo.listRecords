@@ -1,0 +1,89 @@
+{
+    "records": [
+        {
+            "uri": "at://did:plc:standardsitetest01/site.standard.document/3mbdoc000005",
+            "cid": "bafyreidoc000005",
+            "value": {
+                "$type": "site.standard.document",
+                "site": "at://did:plc:standardsitetest01/site.standard.publication/3mbpub000001",
+                "path": "/posts/future-post",
+                "title": "Future post",
+                "publishedAt": "2999-01-01T00:00:00.000Z",
+                "textContent": "This document is scheduled in the future."
+            }
+        },
+        {
+            "uri": "at://did:plc:standardsitetest01/site.standard.document/3mbdoc000004",
+            "cid": "bafyreidoc000004",
+            "value": {
+                "$type": "site.standard.document",
+                "site": "https://loose.example.com/",
+                "title": "Loose document",
+                "publishedAt": "2026-11-01T09:00:00+09:00",
+                "description": "A document without publication record."
+            }
+        },
+        {
+            "uri": "at://did:plc:standardsitetest01/site.standard.document/3mbdoc000003",
+            "cid": "bafyreidoc000003",
+            "value": {
+                "$type": "site.standard.document",
+                "site": "at://did:plc:standardsitetest01/site.standard.publication/3mbpub000001",
+                "path": "posts/no-leading-slash",
+                "title": "No leading slash",
+                "publishedAt": "2026-10-15T12:00:00Z",
+                "updatedAt": "2026-11-20T08:30:00.123Z",
+                "textContent": "Updated later than published.",
+                "labels": {
+                    "$type": "com.atproto.label.defs#selfLabels",
+                    "values": [
+                        {
+                            "val": "graphic-media"
+                        }
+                    ]
+                }
+            }
+        },
+        {
+            "uri": "at://did:plc:standardsitetest01/site.standard.document/3mbdoc000002",
+            "cid": "bafyreidoc000002",
+            "value": {
+                "$type": "site.standard.document",
+                "site": "at://did:plc:standardsitetest01/site.standard.publication/3mbpub000001",
+                "path": "/posts/getting-started",
+                "title": "Getting started",
+                "publishedAt": "2026-09-01T10:00:00.000Z",
+                "description": "How to get started.",
+                "textContent": "Plain text body of the document.\nSecond line.",
+                "tags": [
+                    "atproto",
+                    "blog"
+                ],
+                "coverImage": {
+                    "$type": "blob",
+                    "ref": {
+                        "$link": "bafkreicoverimage0001"
+                    },
+                    "mimeType": "image/jpeg",
+                    "size": 12345
+                },
+                "bskyPostRef": {
+                    "uri": "at://did:plc:standardsitetest01/app.bsky.feed.post/3mbpost00001",
+                    "cid": "bafyreipost000001"
+                },
+                "contributors": [
+                    {
+                        "did": "did:plc:standardsitetest02",
+                        "role": "editor",
+                        "displayName": "Editor Name"
+                    }
+                ],
+                "content": {
+                    "$type": "pub.leaflet.content",
+                    "pages": []
+                }
+            }
+        }
+    ],
+    "cursor": "3mbdoc000002"
+}

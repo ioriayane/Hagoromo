@@ -154,6 +154,7 @@ ColumnLayout {
         ProfileTabButton {
             id: followButton
             Layout.fillWidth: true
+            Layout.preferredWidth: 1
             ButtonGroup.group: group
             value: 7
             contentItem: RowLayout {
@@ -191,6 +192,7 @@ ColumnLayout {
         ProfileTabButton {
             id: followedButton
             Layout.fillWidth: true
+            Layout.preferredWidth: 1
             ButtonGroup.group: group
             value: 8
             contentItem: RowLayout {
@@ -222,6 +224,19 @@ ColumnLayout {
             onWidthChanged: {
                 if(checked){
                     moveIndicator(followedButton)
+                }
+            }
+        }
+        ProfileTabButton {
+            id: documentButton
+            Layout.fillWidth: true
+            Layout.preferredWidth: 1
+            ButtonGroup.group: group
+            value: 9
+            source: "../images/document.png"
+            onWidthChanged: {
+                if(checked){
+                    moveIndicator(documentButton)
                 }
             }
         }

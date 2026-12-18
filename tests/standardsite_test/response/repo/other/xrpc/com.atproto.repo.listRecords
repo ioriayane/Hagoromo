@@ -1,0 +1,64 @@
+{
+    "records": [
+        {
+            "uri": "at://did:plc:standardsite_author/site.standard.document/3mbdoc000003",
+            "cid": "bafyrei3mbodoc00004",
+            "value": {
+                "$type": "site.standard.document",
+                "site": "at://did:plc:standardsite_other/site.standard.publication/3mbpub000002",
+                "path": "/posts/3mbodoc00004",
+                "title": "Impersonates author document",
+                "publishedAt": "2999-01-01T00:00:00.000Z",
+                "textContent": "Impersonates author document."
+            }
+        },
+        {
+            "uri": "at://did:plc:standardsite_other/app.bsky.feed.post/3mbodoc00005",
+            "cid": "bafyrei3mbodoc00005",
+            "value": {
+                "$type": "site.standard.document",
+                "site": "at://did:plc:standardsite_other/site.standard.publication/3mbpub000002",
+                "path": "/posts/3mbodoc00005",
+                "title": "Wrong collection",
+                "publishedAt": "2026-11-06T00:00:00.000Z",
+                "textContent": "Wrong collection."
+            }
+        },
+        {
+            "uri": "at://did:plc:standardsite_other/site.standard.document/3mbodoc00003",
+            "cid": "bafyrei3mbodoc00003",
+            "value": {
+                "$type": "site.standard.document",
+                "site": "at://did:plc:standardsite_other/site.standard.publication/3mbpub000002",
+                "path": "/posts/3mbodoc00003",
+                "title": "Other scheduled",
+                "publishedAt": "2999-01-01T00:00:00.000Z",
+                "textContent": "Other scheduled."
+            }
+        },
+        {
+            "uri": "at://did:plc:standardsite_other/site.standard.document/3mbodoc00002",
+            "cid": "bafyrei3mbodoc00002",
+            "value": {
+                "$type": "site.standard.document",
+                "site": "at://did:plc:standardsite_author/site.standard.publication/3mbpub000001",
+                "path": "/posts/3mbodoc00002",
+                "title": "Claims author publication",
+                "publishedAt": "2026-11-10T00:00:00.000Z",
+                "textContent": "Claims author publication."
+            }
+        },
+        {
+            "uri": "at://did:plc:standardsite_other/site.standard.document/3mbodoc00001",
+            "cid": "bafyrei3mbodoc00001",
+            "value": {
+                "$type": "site.standard.document",
+                "site": "at://did:plc:standardsite_other/site.standard.publication/3mbpub000002",
+                "path": "/posts/3mbodoc00001",
+                "title": "Other magazine article",
+                "publishedAt": "2026-11-05T00:00:00.000Z",
+                "textContent": "Other magazine article."
+            }
+        }
+    ]
+}

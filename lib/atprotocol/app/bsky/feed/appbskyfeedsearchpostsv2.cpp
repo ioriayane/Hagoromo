@@ -21,11 +21,11 @@ void AppBskyFeedSearchPostsV2::searchPostsV2(
         const QList<QString> &authors, const QList<QString> &mentions,
         const QList<QString> &domains, const QList<QString> &urls,
         const QList<QString> &embeddedAtUris, const QList<QString> &hashtags,
-        const QList<QString> &excludeAuthors, const QList<QString> &excludeMentions,
-        const QList<QString> &excludeDomains, const QList<QString> &excludeUrls,
-        const QList<QString> &excludeEmbeddedAtUris, const QList<QString> &excludeHashtags,
-        const QString &since, const QString &until, const bool allTime,
-        const QList<QString> &languages, const QList<QString> &excludeLanguages,
+        const QList<QString> &topics, const QList<QString> &excludeAuthors,
+        const QList<QString> &excludeMentions, const QList<QString> &excludeDomains,
+        const QList<QString> &excludeUrls, const QList<QString> &excludeEmbeddedAtUris,
+        const QList<QString> &excludeHashtags, const QString &since, const QString &until,
+        const bool allTime, const QList<QString> &languages, const QList<QString> &excludeLanguages,
         const bool hasMedia, const bool hasVideo, const QString &replyParentUri,
         const QString &threadRootUri, const bool excludeReplies, const bool repliesOnly,
         const bool following, const QString &queryLanguage)
@@ -60,6 +60,9 @@ void AppBskyFeedSearchPostsV2::searchPostsV2(
     }
     for (const auto &value : hashtags) {
         url_query.addQueryItem(QStringLiteral("hashtags"), value);
+    }
+    for (const auto &value : topics) {
+        url_query.addQueryItem(QStringLiteral("topics"), value);
     }
     for (const auto &value : excludeAuthors) {
         url_query.addQueryItem(QStringLiteral("excludeAuthors"), value);

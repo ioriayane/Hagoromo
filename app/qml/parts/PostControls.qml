@@ -9,8 +9,11 @@ import "../controls"
 import "../compat"
 
 RowLayout {
+    id: postControlsLayout
     spacing: 0
+    enabled: !readOnly
 
+    property bool readOnly: false   // アイコンと数の表示のみで操作させない
     property bool isReposted: false
     property bool isLiked: false
     property bool pinned: false
@@ -22,6 +25,7 @@ RowLayout {
     property string handle: ""
     property bool mine: false
     property bool logMode: false
+    property var canEditPost    // 編集できるか返す関数（メニューを開いたときに判定する）
     property int repostCount: 0
     property int quoteCount: 0
 
@@ -43,6 +47,7 @@ RowLayout {
     signal triggeredRequestViewRepostedBy()
     signal triggeredRequestViewQuotes()
     signal triggeredRequestUpdateThreadGate()
+    signal triggeredRequestEditPost()
     signal triggeredRequestPin()
     signal triggeredRequestMuteThread()
     signal triggeredRequestDetachQuote()
@@ -93,7 +98,7 @@ RowLayout {
             }
             BusyIndicator {
                 anchors.fill: parent
-                visible: !parent.enabled
+                visible: !parent.enabled && !postControlsLayout.readOnly
             }
         }
         IconButton {
@@ -105,7 +110,7 @@ RowLayout {
             flat: true
             BusyIndicator {
                 anchors.fill: parent
-                visible: !parent.enabled
+                visible: !parent.enabled && !postControlsLayout.readOnly
             }
         }
         Item {
@@ -127,7 +132,7 @@ RowLayout {
             }
             BusyIndicator {
                 anchors.fill: parent
-                visible: !parent.enabled
+                visible: !parent.enabled && !postControlsLayout.readOnly
             }
         }
         Item {
@@ -147,7 +152,7 @@ RowLayout {
             flat: true
             BusyIndicator {
                 anchors.fill: parent
-                visible: !parent.enabled
+                visible: !parent.enabled && !postControlsLayout.readOnly
             }
         }
         IconButton {
@@ -159,6 +164,7 @@ RowLayout {
             flat: true
             onClicked:{
                 if(mine){
+                    editPostAction.enabled = canEditPost ? canEditPost() : false
                     myMorePopup.open()
                 }else{
                     theirMorePopup.open()
@@ -166,7 +172,7 @@ RowLayout {
             }
             BusyIndicator {
                 anchors.fill: parent
-                visible: !parent.enabled
+                visible: !parent.enabled && !postControlsLayout.readOnly
             }
             MenuEx {
                 id: myMorePopup
@@ -229,6 +235,13 @@ RowLayout {
                     onTriggered: triggeredRequestUpdateThreadGate()
                 }
                 MenuSeparator {}
+                Action {
+                    id: editPostAction
+                    text: qsTr("Edit post")
+                    enabled: false
+                    icon.source: "../images/edit.png"
+                    onTriggered: triggeredRequestEditPost()
+                }
                 Action {
                     text: qsTr("Delete post")
                     enabled: mine

@@ -1,0 +1,28 @@
+{
+    "records": [
+        {
+            "uri": "at://did:plc:standardsite_scheduled/site.standard.document/3mbsch000002",
+            "cid": "bafyrei3mbsch000002",
+            "value": {
+                "$type": "site.standard.document",
+                "site": "https://scheduled.example.com",
+                "path": "/posts/3mbsch000002",
+                "title": "Published post",
+                "publishedAt": "2026-10-01T00:00:00.000Z",
+                "textContent": "Published post."
+            }
+        },
+        {
+            "uri": "at://did:plc:standardsite_scheduled/site.standard.document/3mbsch000001",
+            "cid": "bafyrei3mbsch000001",
+            "value": {
+                "$type": "site.standard.document",
+                "site": "https://scheduled.example.com",
+                "path": "/posts/3mbsch000001",
+                "title": "Old post",
+                "publishedAt": "2026-09-01T00:00:00.000Z",
+                "textContent": "Old post."
+            }
+        }
+    ]
+}

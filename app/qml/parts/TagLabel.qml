@@ -16,6 +16,7 @@ Rectangle {
     property alias source: image.source
     property alias text: label.text
     property alias fontPointSize: label.font.pointSize
+    property alias textFormat: label.textFormat
     property int spacing: 0
     property bool enableLayer: true
 

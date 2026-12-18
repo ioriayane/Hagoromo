@@ -109,6 +109,8 @@ add_library(HagoromoGuiLib STATIC
     operation/draftoperator.h
     operation/mochottlinkoperator.cpp
     operation/mochottlinkoperator.h
+    operation/posteditoperator.cpp
+    operation/posteditoperator.h
     operation/mochottoperator.cpp
     operation/mochottoperator.h
     operation/recordoperator.cpp
@@ -143,6 +145,12 @@ add_library(HagoromoGuiLib STATIC
     realtime/realtimefeedstatusgraph.h
     realtime/realtimefeedstatuslistmodel.cpp
     realtime/realtimefeedstatuslistmodel.h
+    standardsite/standarddocumentlistmodel.cpp
+    standardsite/standarddocumentlistmodel.h
+    standardsite/standarddocumentmodel.cpp
+    standardsite/standarddocumentmodel.h
+    standardsite/subscriptiondocumentlistmodel.cpp
+    standardsite/subscriptiondocumentlistmodel.h
     systemtool.cpp
     systemtool.h
     thumbnailprovider.h
@@ -158,6 +166,8 @@ add_library(HagoromoGuiLib STATIC
     timeline/customfeedlistmodel.h
     timeline/postthreadlistmodel.cpp
     timeline/postthreadlistmodel.h
+    timeline/postversionlistmodel.cpp
+    timeline/postversionlistmodel.h
     timeline/quotedpostlistmodel.cpp
     timeline/quotedpostlistmodel.h
     timeline/searchpostlistmodel.cpp

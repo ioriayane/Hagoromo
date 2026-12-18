@@ -1,0 +1,9 @@
+{
+    "uri": "at://did:plc:standardsite_other/site.standard.publication/3mbpub000002",
+    "cid": "bafyreipub000002",
+    "value": {
+        "$type": "site.standard.publication",
+        "url": "https://other.example.com/magazine",
+        "name": "Other Magazine"
+    }
+}
