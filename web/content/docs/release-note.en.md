@@ -8,6 +8,8 @@ description: This is a multi-column Bluesky client.
 
 ## 2026
 
+### v0.69.0 - 2026/12/18
+
 - Add
   - Add the ability to change the position of a column by dragging and dropping its header
   - Add a feature to display articles compatible with Standard.site that the user subscribes to in a column
