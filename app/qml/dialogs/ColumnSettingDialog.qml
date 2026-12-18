@@ -175,6 +175,8 @@ Dialog {
                     ComboBoxEx {
                         id: updateMethodCombo
                         Layout.fillWidth: true
+                        // 既定では選択中の文言で幅が決まり、"None"選択時に他の選択肢が見切れるため、最長の文言に合わせる
+                        implicitContentWidthPolicy: ComboBox.WidestText
                         Layout.preferredHeight: implicitHeight * AdjustedValues.ratio
                         model: ListModel {
                             ListElement { value: 0; text: qsTr("None") }
@@ -223,7 +225,7 @@ Dialog {
                 RowLayout {
                     Slider {
                         id: columnWidthSlider
-                        Layout.preferredWidth: 175 * AdjustedValues.ratio
+                        Layout.preferredWidth: 250 * AdjustedValues.ratio
                         from: 300
                         to: 700
                         stepSize: 50
