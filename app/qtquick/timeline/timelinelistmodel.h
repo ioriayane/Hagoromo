@@ -226,6 +226,11 @@ public:
     Q_INVOKABLE bool muteThread(int row);
     Q_INVOKABLE bool detachQuote(int row);
     Q_INVOKABLE bool bookmark(int row);
+    // 投稿後の編集
+    Q_INVOKABLE bool canEditPost(int row) const;
+    Q_INVOKABLE QVariantMap editPostSource(int row) const;
+    // 一覧にあるポストを取得し直す
+    Q_INVOKABLE void reloadPost(const QString &uri);
 
     bool visibleReplyToUnfollowedUsers() const;
     void setVisibleReplyToUnfollowedUsers(bool newVisibleReplyToUnfollowedUser);
@@ -263,6 +268,17 @@ protected:
     copyFromNext(const QList<AtProtocolType::AppBskyFeedDefs::FeedViewPost> &feed_view_post_list);
     QString getReferenceTime(const AtProtocolType::AppBskyFeedDefs::FeedViewPost &view_post);
 
+    // ポストを編集するとuriは同じままcidが変わる
+    // 一覧に同じポストの古い版があれば新しい版の行にする
+    // 受け取ったポストが一覧にある版より古いときはfalseを返す(一覧に反映しないこと)
+    bool acceptPostVersion(const AtProtocolType::AppBskyFeedDefs::PostView &post);
+    // 一覧、または表示待ちのキューにあるか
+    bool isListedCid(const QString &cid) const;
+    // 同じuriの版を1行にまとめるか
+    virtual bool mergesPostVersions() const;
+    // cidで管理している情報を新しいcidに移す
+    virtual void replaceCid(const QString &old_cid, const QString &new_cid);
+
     virtual void updateExtendMediaFile(const QString &parent_cid);
     virtual bool hasPinnedPost() const;
     void getPinnedPost();
@@ -272,6 +288,7 @@ protected:
 
     QHash<QString, AtProtocolType::AppBskyFeedDefs::FeedViewPost> m_viewPostHash;
     QHash<QString, ThreadConnector> m_threadConnectorHash;
+    QHash<QString, QString> m_uriCidHash; // QHash<uri, 一覧で使っているcid>
 
 private:
     bool runningRepost(int row) const;

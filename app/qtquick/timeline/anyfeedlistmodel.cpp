@@ -253,6 +253,15 @@ void AnyFeedListModel::finishedDisplayingQueuedPosts()
     QTimer::singleShot(0, this, &AnyFeedListModel::getPosts);
 }
 
+void AnyFeedListModel::replaceCid(const QString &old_cid, const QString &new_cid)
+{
+    TimelineListModel::replaceCid(old_cid, new_cid);
+    if (m_repostRefHash.contains(old_cid)) {
+        const AtProtocolType::ComAtprotoRepoStrongRef::Main ref = m_repostRefHash.take(old_cid);
+        m_repostRefHash[new_cid] = ref;
+    }
+}
+
 void AnyFeedListModel::getPosts()
 {
     if (m_cueGetPost.isEmpty()) {
@@ -280,6 +289,9 @@ void AnyFeedListModel::getPosts()
                  item++) {
                 AtProtocolType::AppBskyFeedDefs::FeedViewPost view_post;
                 view_post.post = *item;
+                // レコードのsubjectは編集前のcidを参照している場合がある
+                if (!acceptPostVersion(view_post.post))
+                    continue;
                 if (feedType() == AnyFeedListModelFeedType::RepostFeedType
                     && m_repostRefHash.contains(view_post.post.cid)) {
                     const auto ref = m_repostRefHash.value(view_post.post.cid);
@@ -320,7 +332,14 @@ QString AnyFeedListModel::appendGetPostCue(const QVariant &record)
     if (!data.subject.cid.isEmpty() && !m_cueGetPost.contains(data.subject.uri)) {
         if (!data.subject.uri.contains("/app.bsky.feed.generator/")) {
             m_cueGetPost.append(data.subject.uri);
-            cid = data.subject.cid;
+            // 編集されたポストが既に一覧にあれば、一覧で使っているcidにする
+            const QString current_cid = m_uriCidHash.value(data.subject.uri);
+            if (isListedCid(current_cid)) {
+                cid = current_cid;
+            } else {
+                cid = data.subject.cid;
+                m_uriCidHash[data.subject.uri] = cid;
+            }
         }
     }
     return cid;

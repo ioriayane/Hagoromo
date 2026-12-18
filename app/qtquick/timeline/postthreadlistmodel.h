@@ -29,6 +29,7 @@ public slots:
 
 protected:
     virtual void finishedDisplayingQueuedPosts();
+    void replaceCid(const QString &old_cid, const QString &new_cid) override;
 
 private:
     QString m_postThreadCid;

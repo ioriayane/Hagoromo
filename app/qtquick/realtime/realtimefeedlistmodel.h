@@ -33,6 +33,9 @@ signals:
     void selectorJsonChanged();
     void receivingChanged();
 
+protected:
+    void replaceCid(const QString &old_cid, const QString &new_cid) override;
+
 private:
     void getFollowing();
     void getFollowers();

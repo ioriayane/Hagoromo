@@ -90,3 +90,8 @@ void PostVersionListModel::finishedDisplayingQueuedPosts()
 {
     setRunning(false);
 }
+
+bool PostVersionListModel::mergesPostVersions() const
+{
+    return false;
+}

@@ -3,7 +3,7 @@
 投稿済みのポストを編集する機能について、サーバー側の制約、編集処理の流れ、画面の動作をまとめる。
 
 - 対象: Hagoromo の開発者
-- 状態: 未実装(この文書は実装前に決めた仕様)
+- 状態: 実装済み(実際のサーバーでの確認は未実施)
 - 図は Mermaid で記述している(GitHub 上で表示される)
 
 ## 目次
@@ -101,32 +101,39 @@ AppView は次の条件をすべて満たす編集だけを反映する。**PDS 
 
 ## 5. 編集処理
 
-`RecordOperator` に `editPost()` を追加する。引数はポストの `uri`、編集開始時の `cid`、`indexedAt`、本文、言語、ALT の一覧とする。
+`PostEditOperator`(`app/qtquick/operation/posteditoperator.h`)で行う。通信を伴わない処理は `PostEdit`(`lib/content/postedit.h`)に置く。
+
+1. ダイアログを開いたときに `load()` を呼び、PDS からレコードを取得する。引数はポストの `uri`、一覧で表示中の `cid`、`indexedAt` とする。
+2. 保存するときに `save()` を呼ぶ。引数は本文、言語、ALT の一覧とする。
+
+`load()` の後に他の端末などで変更された場合は、`putRecord` の `swapRecord` によって書き込みが拒否される。
 
 ### 5.1 シーケンス
 
 ```mermaid
 sequenceDiagram
     participant QML as EditPostDialog.qml
-    participant RO as RecordOperator
+    participant PE as PostEditOperator
     participant PDS
     participant AV as AppView
 
-    QML->>RO: editPost()
-    RO->>PDS: getRecord
-    PDS-->>RO: cid / 元のレコード
-    RO->>RO: cid の確認、編集後のレコードの作成、期限の確認
-    RO->>PDS: putRecord(swapRecord = 元の cid)
-    PDS-->>RO: 新しい cid
+    QML->>PE: load()
+    PE->>PDS: getRecord
+    PDS-->>PE: cid / 元のレコード
+    PE->>PE: cid の確認
+    QML->>PE: save()
+    PE->>PE: 編集後のレコードの作成、期限の確認
+    PE->>PDS: putRecord(swapRecord = 元の cid)
+    PDS-->>PE: 新しい cid
     loop 1 秒ごと、最大 15 回
-        RO->>AV: getPosts
-        AV-->>RO: 表示中の cid
+        PE->>AV: getPosts
+        AV-->>PE: 表示中の cid
     end
     alt 新しい cid が返った
-        RO-->>QML: finished(true)
+        PE-->>QML: finished(true)
     else 反映されない
-        RO->>RO: 復旧(7 章)
-        RO-->>QML: errorOccurred() / finished(false)
+        PE->>PE: 復旧(7 章)
+        PE-->>QML: errorOccurred() / finished(false)
     end
 ```
 
@@ -145,11 +152,11 @@ sequenceDiagram
 
 次のどれかに当てはまるときは、PDS に書き込まずにエラーにする。
 
-- 取得した `cid` が編集開始時の `cid` と異なる
-- 編集の締め切りを過ぎている(`putRecord` の直前にも確認する)
+- 取得した `cid` が一覧で表示中の `cid` と異なる(`load()` で確認する)
+- 編集の締め切りを過ぎている
 - 変更がない
 - 本文が空で、`embed` もない
-- 本文が 300 文字(書記素単位)または 3000 バイトを超えている
+- 変更した本文が 300 文字または 3000 バイトを超えている(文字数の数え方は新規投稿と同じ `QStringEx` を使う)
 - ファセットの位置を更新できない
 
 ### 5.4 `putRecord` の結果
@@ -158,8 +165,8 @@ sequenceDiagram
 |---|---|
 | 成功 | 反映の確認に進む |
 | `InvalidSwap` | 他の端末などで変更されている。書き込まれていないので、エラーにして終了する |
-| その他のエラー応答 | 書き込まれていないものとして、エラーにして終了する |
-| 応答がない(通信エラー、タイムアウト) | `getRecord` で PDS の状態を確認する。元の `cid` のままならエラーにして終了し、変わっていれば反映の確認に進む。確認できなければ [7.3](#73-再編集の禁止) の対象にする |
+| その他の 4xx の応答、送信前のエラー | 書き込まれていないので、エラーにして終了する |
+| 応答がない(通信エラー、タイムアウト)、5xx の応答、`cid` のない応答 | 書き込まれた可能性があるので `getRecord` で PDS の状態を確認する。元の `cid` のままならエラーにして終了する。送った内容と一致すれば反映の確認に進む。別の内容なら `PostEditChanged` にする。確認できなければ [7.3](#73-再編集の禁止) の対象にする |
 
 ---
 
@@ -197,8 +204,10 @@ sequenceDiagram
 |---|---|
 | 新しい `cid` が返った | 反映された。成功として終了する |
 | 元の `cid` が返り続けた | 反映されていない。復旧する |
-| ポストが返らない(削除された) | 復旧せずにエラーにする |
+| ポストが返らない(削除された)、またはどちらでもない `cid` が返った | 書き戻さず、[7.3](#73-再編集の禁止) の対象にする |
 | 一度も取得できない(通信エラーなど) | 反映されたか分からない。書き戻さず、[7.3](#73-再編集の禁止) の対象にする |
+
+途中で取得に失敗した場合は、最後に取得できた結果で判定する。
 
 ### 7.2 復旧
 
@@ -233,7 +242,7 @@ PDS と AppView がそろっていることを確認できなかったポスト�
 
 ### 8.1 同じ `uri` のポストの置き換え
 
-一覧に同じ `uri` で `cid` が異なるポストがあるときは、行を追加せず、`editedAt` で新旧を判定する。`editedAt` がない版は最も古いものとして扱う。
+一覧に同じ `uri` で `cid` が異なるポストがあるときは、行を追加せず、`editedAt` で新旧を判定する。`editedAt` がない版は最も古いものとして扱う。どちらの版にも `editedAt` がないときは編集による違いではないので、置き換えずに別の行のままにする。
 
 | 受け取った版 | 処理 |
 |---|---|
@@ -290,7 +299,7 @@ PDS と AppView がそろっていることを確認できなかったポスト�
 
 ## 10. エラー
 
-`RecordOperator::errorOccurred(code, message)` で通知する。PDS が返したエラーは、そのままのコードで通知する。
+`PostEditOperator::errorOccurred(code, message)` で通知する。PDS が返したエラーは、そのままのコードで通知する。
 
 | コード | 状況 | 利用者に伝える内容 |
 |---|---|---|
@@ -299,6 +308,7 @@ PDS と AppView がそろっていることを確認できなかったポスト�
 | `PostEditFacetChanged` | ファセットの位置を更新できない | リンクなどは変更・削除できない。該当する文字列 |
 | `PostEditNotAccepted` | 反映されず、復旧できた | 編集は反映されず、元の内容に戻した |
 | `PostEditUnconfirmed` | 反映または復旧を確認できない | 結果を確認できなかった。時間をおいてポストを確認する必要がある |
+| `PostEditInvalid` | 変更がない、本文が空、または長すぎる | この内容では保存できない。通常は保存ボタンが無効なので発生しない |
 
 ポストの本文はログに出さない。
 

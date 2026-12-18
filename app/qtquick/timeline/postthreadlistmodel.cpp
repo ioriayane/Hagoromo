@@ -47,6 +47,14 @@ void PostThreadListModel::finishedDisplayingQueuedPosts()
     setRunning(false);
 }
 
+void PostThreadListModel::replaceCid(const QString &old_cid, const QString &new_cid)
+{
+    TimelineListModel::replaceCid(old_cid, new_cid);
+    if (m_postThreadCid == old_cid) {
+        m_postThreadCid = new_cid;
+    }
+}
+
 void PostThreadListModel::copyFrom(
         const QList<AtProtocolType::AppBskyUnspeccedGetPostThreadV2::ThreadItem> &thread_list)
 {
@@ -60,6 +68,9 @@ void PostThreadListModel::copyFrom(
             continue;
 
         const AppBskyFeedDefs::PostView &post = item.value_AppBskyUnspeccedDefs_ThreadItemPost.post;
+
+        if (!acceptPostVersion(post))
+            continue;
 
         if (item.depth == 0)
             m_postThreadCid = post.cid;
