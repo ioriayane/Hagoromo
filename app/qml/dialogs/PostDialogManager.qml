@@ -159,13 +159,16 @@ Item {
                 loader_item.item.dialog_z = 0
             }
             // zオーダーを再設定しつつ、管理リストから既に消えているdialog_noを消す
+            // 最前面を0、それより後ろを負の値にする。正の値にすると、後から開くz=0のPopup
+            // (メニューや他のダイアログ、新しいポストダイアログ)がポストダイアログの背面に表示される
+            var top_index = repeater.depth_list.length - 1
             var living_dialog = []
             repeater.depth_list.forEach((list_no, list_index) => {
                                             for(var i=0;i<count;i++){
                                                 var loader_item = itemAt(i)
                                                 if(loader_item.item.dialog_no === list_no){
                                                     living_dialog.push(list_no)
-                                                    loader_item.item.dialog_z = list_index + 1
+                                                    loader_item.item.dialog_z = list_index - top_index
                                                 }
                                             }
                                         })
