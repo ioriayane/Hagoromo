@@ -17,11 +17,13 @@ description: This is a multi-column Bluesky client.
   - Add a feature to display a simplified version of Standard.site-compatible articles within Hagoromo
   - Add a pencil icon to posts that have been edited
   - Add a feature to view the edit history of a post (accounts logged in with OAuth need to log in again)
+  - Add a feature to edit a post once within 5 minutes of posting (text, languages, and image ALT text)
 - Update
   - Add a tooltip to the icon button
   - Strengthen connection security (login credentials are no longer passed on when a server redirects a request to a different server)
 - Fix
   - Fix an issue where the real-time feed could fail to connect after switching its server
+  - Fix an issue where posting could sometimes result in an error
 
 ### v0.68.0 - 2026/11/23
 
