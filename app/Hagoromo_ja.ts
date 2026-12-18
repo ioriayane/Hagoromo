@@ -643,47 +643,47 @@ Please recreate AppPassword in the official application.</source>
     </message>
     <message>
         <location filename="qml/dialogs/ColumnSettingDialog.qml" line="165"/>
-        <location filename="qml/dialogs/ColumnSettingDialog.qml" line="181"/>
+        <location filename="qml/dialogs/ColumnSettingDialog.qml" line="183"/>
         <source>Auto loading</source>
         <translation>自動更新</translation>
     </message>
     <message>
-        <location filename="qml/dialogs/ColumnSettingDialog.qml" line="195"/>
+        <location filename="qml/dialogs/ColumnSettingDialog.qml" line="197"/>
         <source>Interval</source>
         <translation>間隔</translation>
     </message>
     <message>
-        <location filename="qml/dialogs/ColumnSettingDialog.qml" line="202"/>
+        <location filename="qml/dialogs/ColumnSettingDialog.qml" line="204"/>
         <source>1 min.</source>
         <translation>1分</translation>
     </message>
     <message>
-        <location filename="qml/dialogs/ColumnSettingDialog.qml" line="203"/>
+        <location filename="qml/dialogs/ColumnSettingDialog.qml" line="205"/>
         <source>3 min.</source>
         <translation>3分</translation>
     </message>
     <message>
-        <location filename="qml/dialogs/ColumnSettingDialog.qml" line="204"/>
+        <location filename="qml/dialogs/ColumnSettingDialog.qml" line="206"/>
         <source>5 min.</source>
         <translation>5分</translation>
     </message>
     <message>
-        <location filename="qml/dialogs/ColumnSettingDialog.qml" line="205"/>
+        <location filename="qml/dialogs/ColumnSettingDialog.qml" line="207"/>
         <source>10 min.</source>
         <translation>10分</translation>
     </message>
     <message>
-        <location filename="qml/dialogs/ColumnSettingDialog.qml" line="206"/>
+        <location filename="qml/dialogs/ColumnSettingDialog.qml" line="208"/>
         <source>15 min.</source>
         <translation>15分</translation>
     </message>
     <message>
-        <location filename="qml/dialogs/ColumnSettingDialog.qml" line="207"/>
+        <location filename="qml/dialogs/ColumnSettingDialog.qml" line="209"/>
         <source>20 min.</source>
         <translation>20分</translation>
     </message>
     <message>
-        <location filename="qml/dialogs/ColumnSettingDialog.qml" line="182"/>
+        <location filename="qml/dialogs/ColumnSettingDialog.qml" line="184"/>
         <source>Realtime update</source>
         <translation>リアルタイム更新</translation>
     </message>
@@ -693,122 +693,122 @@ Please recreate AppPassword in the official application.</source>
         <translation>更新方法</translation>
     </message>
     <message>
-        <location filename="qml/dialogs/ColumnSettingDialog.qml" line="180"/>
+        <location filename="qml/dialogs/ColumnSettingDialog.qml" line="182"/>
         <source>None</source>
         <translation>なし</translation>
     </message>
     <message>
-        <location filename="qml/dialogs/ColumnSettingDialog.qml" line="221"/>
+        <location filename="qml/dialogs/ColumnSettingDialog.qml" line="223"/>
         <source>Column width</source>
         <translation>カラムの幅</translation>
     </message>
     <message>
-        <location filename="qml/dialogs/ColumnSettingDialog.qml" line="244"/>
+        <location filename="qml/dialogs/ColumnSettingDialog.qml" line="246"/>
         <source>Image layout</source>
         <translation>画像のレイアウト</translation>
     </message>
     <message>
-        <location filename="qml/dialogs/ColumnSettingDialog.qml" line="252"/>
+        <location filename="qml/dialogs/ColumnSettingDialog.qml" line="254"/>
         <source>Compact</source>
         <translation>コンパクト</translation>
     </message>
     <message>
-        <location filename="qml/dialogs/ColumnSettingDialog.qml" line="253"/>
+        <location filename="qml/dialogs/ColumnSettingDialog.qml" line="255"/>
         <source>Normal</source>
         <translation>ふつう</translation>
     </message>
     <message>
-        <location filename="qml/dialogs/ColumnSettingDialog.qml" line="254"/>
+        <location filename="qml/dialogs/ColumnSettingDialog.qml" line="256"/>
         <source>When one is whole</source>
         <translation>1枚のときは全体</translation>
     </message>
     <message>
-        <location filename="qml/dialogs/ColumnSettingDialog.qml" line="255"/>
+        <location filename="qml/dialogs/ColumnSettingDialog.qml" line="257"/>
         <source>All whole</source>
         <translation>すべて全体</translation>
     </message>
     <message>
-        <location filename="qml/dialogs/ColumnSettingDialog.qml" line="283"/>
+        <location filename="qml/dialogs/ColumnSettingDialog.qml" line="285"/>
         <source>Display</source>
         <translation>表示</translation>
     </message>
     <message>
-        <location filename="qml/dialogs/ColumnSettingDialog.qml" line="292"/>
+        <location filename="qml/dialogs/ColumnSettingDialog.qml" line="294"/>
         <source>Like</source>
         <translation>いいね</translation>
     </message>
     <message>
-        <location filename="qml/dialogs/ColumnSettingDialog.qml" line="300"/>
+        <location filename="qml/dialogs/ColumnSettingDialog.qml" line="302"/>
         <source>Repost</source>
         <translation>リポスト</translation>
     </message>
     <message>
-        <location filename="qml/dialogs/ColumnSettingDialog.qml" line="308"/>
+        <location filename="qml/dialogs/ColumnSettingDialog.qml" line="310"/>
         <source>Follow</source>
         <translation>フォロー</translation>
     </message>
     <message>
-        <location filename="qml/dialogs/ColumnSettingDialog.qml" line="316"/>
+        <location filename="qml/dialogs/ColumnSettingDialog.qml" line="318"/>
         <source>Mention</source>
         <translation>メンション</translation>
     </message>
     <message>
-        <location filename="qml/dialogs/ColumnSettingDialog.qml" line="324"/>
+        <location filename="qml/dialogs/ColumnSettingDialog.qml" line="326"/>
         <source>Reply</source>
         <translation>リプライ</translation>
     </message>
     <message>
-        <location filename="qml/dialogs/ColumnSettingDialog.qml" line="332"/>
+        <location filename="qml/dialogs/ColumnSettingDialog.qml" line="334"/>
         <source>Quote</source>
         <translation>引用</translation>
     </message>
     <message>
-        <location filename="qml/dialogs/ColumnSettingDialog.qml" line="341"/>
+        <location filename="qml/dialogs/ColumnSettingDialog.qml" line="343"/>
         <source>Like via repost</source>
         <translation>リポストのいいね</translation>
     </message>
     <message>
-        <location filename="qml/dialogs/ColumnSettingDialog.qml" line="349"/>
+        <location filename="qml/dialogs/ColumnSettingDialog.qml" line="351"/>
         <source>Repost via repost</source>
         <translation>リポストのリポスト</translation>
     </message>
     <message>
-        <location filename="qml/dialogs/ColumnSettingDialog.qml" line="357"/>
+        <location filename="qml/dialogs/ColumnSettingDialog.qml" line="359"/>
         <source>Subscribed post</source>
         <translation>投稿の購読</translation>
     </message>
     <message>
-        <location filename="qml/dialogs/ColumnSettingDialog.qml" line="366"/>
+        <location filename="qml/dialogs/ColumnSettingDialog.qml" line="368"/>
         <source>Reply to unfollowed users</source>
         <translation>フォローしていないユーザーへの返信</translation>
     </message>
     <message>
-        <location filename="qml/dialogs/ColumnSettingDialog.qml" line="374"/>
+        <location filename="qml/dialogs/ColumnSettingDialog.qml" line="376"/>
         <source>Reposts by the user</source>
         <translation>本人によるリポスト</translation>
     </message>
     <message>
-        <location filename="qml/dialogs/ColumnSettingDialog.qml" line="382"/>
+        <location filename="qml/dialogs/ColumnSettingDialog.qml" line="384"/>
         <source>Reposts of users followed</source>
         <translation>フォローしているユーザーのポストのリポスト</translation>
     </message>
     <message>
-        <location filename="qml/dialogs/ColumnSettingDialog.qml" line="390"/>
+        <location filename="qml/dialogs/ColumnSettingDialog.qml" line="392"/>
         <source>Reposts of users you do not follow</source>
         <translation>フォローしていないユーザーのポストのリポスト</translation>
     </message>
     <message>
-        <location filename="qml/dialogs/ColumnSettingDialog.qml" line="398"/>
+        <location filename="qml/dialogs/ColumnSettingDialog.qml" line="400"/>
         <source>Reposts of your posts</source>
         <translation>カラムのアカウントのポストのリポスト</translation>
     </message>
     <message>
-        <location filename="qml/dialogs/ColumnSettingDialog.qml" line="406"/>
+        <location filename="qml/dialogs/ColumnSettingDialog.qml" line="408"/>
         <source>Reposts by you</source>
         <translation>カラムのアカウントによるリポスト</translation>
     </message>
     <message>
-        <location filename="qml/dialogs/ColumnSettingDialog.qml" line="414"/>
+        <location filename="qml/dialogs/ColumnSettingDialog.qml" line="416"/>
         <source>Aggregate reactions</source>
         <translation>リアクションを集約する</translation>
     </message>
@@ -825,12 +825,12 @@ Please recreate AppPassword in the official application.</source>
         <translation type="vanished">フォローしていないユーザーのリポスト</translation>
     </message>
     <message>
-        <location filename="qml/dialogs/ColumnSettingDialog.qml" line="425"/>
+        <location filename="qml/dialogs/ColumnSettingDialog.qml" line="427"/>
         <source>Cancel</source>
         <translation>キャンセル</translation>
     </message>
     <message>
-        <location filename="qml/dialogs/ColumnSettingDialog.qml" line="435"/>
+        <location filename="qml/dialogs/ColumnSettingDialog.qml" line="437"/>
         <source>OK</source>
         <translation>OK</translation>
     </message>
@@ -1118,62 +1118,62 @@ Please recreate AppPassword in the official application.</source>
 <context>
     <name>EditPostDialog</name>
     <message>
-        <location filename="qml/dialogs/EditPostDialog.qml" line="19"/>
+        <location filename="qml/dialogs/EditPostDialog.qml" line="20"/>
         <source>Edit post</source>
         <translation>ポストを編集</translation>
     </message>
     <message>
-        <location filename="qml/dialogs/EditPostDialog.qml" line="56"/>
+        <location filename="qml/dialogs/EditPostDialog.qml" line="69"/>
         <source>Discard changes?</source>
         <translation>変更を破棄しますか？</translation>
     </message>
     <message>
-        <location filename="qml/dialogs/EditPostDialog.qml" line="155"/>
+        <location filename="qml/dialogs/EditPostDialog.qml" line="185"/>
         <source>Discard</source>
         <translation>破棄</translation>
     </message>
     <message>
-        <location filename="qml/dialogs/EditPostDialog.qml" line="168"/>
+        <location filename="qml/dialogs/EditPostDialog.qml" line="198"/>
         <source>Post languages</source>
         <translation>ポストの言語</translation>
     </message>
     <message>
-        <location filename="qml/dialogs/EditPostDialog.qml" line="184"/>
+        <location filename="qml/dialogs/EditPostDialog.qml" line="214"/>
         <source>The time limit for editing has passed</source>
         <translation>編集できる時間を過ぎました</translation>
     </message>
     <message>
-        <location filename="qml/dialogs/EditPostDialog.qml" line="185"/>
+        <location filename="qml/dialogs/EditPostDialog.qml" line="215"/>
         <source>Time left: %1</source>
         <translation>残り時間: %1</translation>
     </message>
     <message>
-        <location filename="qml/dialogs/EditPostDialog.qml" line="242"/>
+        <location filename="qml/dialogs/EditPostDialog.qml" line="334"/>
         <source>Alt text</source>
         <translation>代替テキスト</translation>
     </message>
     <message>
-        <location filename="qml/dialogs/EditPostDialog.qml" line="263"/>
+        <location filename="qml/dialogs/EditPostDialog.qml" line="355"/>
         <source>Links, mentions and tags cannot be changed or removed: %1</source>
         <translation>リンク・メンション・タグは変更・削除できません: %1</translation>
     </message>
     <message>
-        <location filename="qml/dialogs/EditPostDialog.qml" line="273"/>
+        <location filename="qml/dialogs/EditPostDialog.qml" line="365"/>
         <source>These will not become links: %1</source>
         <translation>次の文字列はリンクになりません: %1</translation>
     </message>
     <message>
-        <location filename="qml/dialogs/EditPostDialog.qml" line="291"/>
+        <location filename="qml/dialogs/EditPostDialog.qml" line="383"/>
         <source>Cancel</source>
         <translation>キャンセル</translation>
     </message>
     <message>
-        <location filename="qml/dialogs/EditPostDialog.qml" line="309"/>
+        <location filename="qml/dialogs/EditPostDialog.qml" line="401"/>
         <source>Saving ...</source>
         <translation>保存中 ...</translation>
     </message>
     <message>
-        <location filename="qml/dialogs/EditPostDialog.qml" line="309"/>
+        <location filename="qml/dialogs/EditPostDialog.qml" line="401"/>
         <source>Save</source>
         <translation>保存</translation>
     </message>

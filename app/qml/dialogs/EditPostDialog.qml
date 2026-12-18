@@ -9,6 +9,7 @@ import tech.relog.hagoromo.systemtool 1.0
 import tech.relog.hagoromo.singleton 1.0
 
 import "../controls"
+import "../compat"
 import "../data"
 
 Dialog {
@@ -42,6 +43,18 @@ Dialog {
                                        missingTexts.length === 0 &&
                                        (postText.text.trim().length > 0 || postEditOperator.hasEmbed))
 
+    // 入力欄のサイズ（AdjustedValues.ratio適用前の値。SettingsCで保存）
+    readonly property real editorMinimumWidth: 420
+    readonly property real editorMinimumHeight: 120
+    property real editorWidth: editorMinimumWidth
+    property real editorHeight: editorMinimumHeight
+
+    SettingsC {
+        category: "EditPostDialog"
+        property alias editorWidth: editPostDialog.editorWidth
+        property alias editorHeight: editPostDialog.editorHeight
+    }
+
     property alias account: account
     Account {
         id: account
@@ -64,11 +77,28 @@ Dialog {
         new_alts[index] = alt
         alts = new_alts
     }
+    // 要求サイズ(ratio適用前)を表示可能な範囲に収めて入力欄に適用し、適用後のサイズ(ratio適用前)を返す
+    function fitEditorSize(request_width, request_height) {
+        var ratio = AdjustedValues.ratio
+        var others_width = editPostDialog.width - postTextFrame.width
+        var others_height = editPostDialog.height - postTextFrame.height
+        var max_width = editPostDialog.parent.width - others_width
+        var max_height = editPostDialog.parent.height - others_height
+        var w = Math.max(editorMinimumWidth * ratio, Math.min(request_width * ratio, max_width))
+        var h = Math.max(editorMinimumHeight * ratio, Math.min(request_height * ratio, max_height))
+        postTextFrame.Layout.preferredWidth = w
+        postTextFrame.Layout.preferredHeight = h
+        return Qt.size(w / ratio, h / ratio)
+    }
     function formatTime(msec) {
         var sec = Math.ceil(msec / 1000)
         return Math.floor(sec / 60) + ":" + ("0" + (sec % 60)).slice(-2)
     }
 
+    onAboutToShow: {
+        // 保存値はウインドウが広い場合に備えて維持し、表示サイズのみ収める
+        fitEditorSize(editorWidth, editorHeight)
+    }
     onOpened: {
         errorMessage = ""
         postEditOperator.setAccount(account.uuid)
@@ -186,22 +216,84 @@ Dialog {
             }
         }
 
-        ScrollView {
-            Layout.preferredWidth: 420 * AdjustedValues.ratio
-            Layout.preferredHeight: 120 * AdjustedValues.ratio
-            TextArea {
-                id: postText
-                verticalAlignment: TextInput.AlignTop
-                // 失敗や期限切れのあとも本文を選択してコピーできるようにする
-                readOnly: !postEditOperator.loaded || postEditOperator.running
-                wrapMode: TextInput.WordWrap
-                selectByMouse: true
-                font.pointSize: AdjustedValues.f10
-                property int realTextLength: systemTool.countText(text)
+        Item {
+            id: postTextFrame
+            Layout.preferredWidth: editPostDialog.editorMinimumWidth * AdjustedValues.ratio
+            Layout.preferredHeight: editPostDialog.editorMinimumHeight * AdjustedValues.ratio
+            ScrollView {
+                anchors.fill: parent
+                TextArea {
+                    id: postText
+                    verticalAlignment: TextInput.AlignTop
+                    // 失敗や期限切れのあとも本文を選択してコピーできるようにする
+                    readOnly: !postEditOperator.loaded || postEditOperator.running
+                    wrapMode: TextInput.WordWrap
+                    selectByMouse: true
+                    font.pointSize: AdjustedValues.f10
+                    property int realTextLength: systemTool.countText(text)
+                }
             }
             BusyIndicator {
                 anchors.centerIn: parent
                 visible: postEditOperator.running
+            }
+            Canvas {
+                id: postTextResizeHandle
+                anchors.right: parent.right
+                anchors.bottom: parent.bottom
+                width: AdjustedValues.i12
+                height: AdjustedValues.i12
+                property color lineColor: Material.color(Material.Grey)
+                onLineColorChanged: requestPaint()
+                onPaint: {
+                    var ctx = getContext("2d")
+                    ctx.reset()
+                    ctx.strokeStyle = lineColor
+                    ctx.lineWidth = 1
+                    ctx.beginPath()
+                    for(var i = 1; i <= 3; i++){
+                        var d = width * i / 3
+                        ctx.moveTo(width - d, height)
+                        ctx.lineTo(width, height - d)
+                    }
+                    ctx.stroke()
+                }
+                MouseArea {
+                    // ハンドルの外側まで掴めるように少し広げる
+                    anchors.fill: parent
+                    anchors.margins: -4
+                    cursorShape: Qt.SizeFDiagCursor
+                    preventStealing: true
+                    property point startScenePos
+                    property size startSize
+                    onPressed: (mouse) => {
+                        startScenePos = mapToItem(null, mouse.x, mouse.y)
+                        startSize = Qt.size(postTextFrame.width / AdjustedValues.ratio,
+                                            postTextFrame.height / AdjustedValues.ratio)
+                    }
+                    onPositionChanged: (mouse) => {
+                        if(!pressed){
+                            return
+                        }
+                        // ハンドル自体が移動するのでシーン座標で差分をとる
+                        // ダイアログは中央に配置されていて左右上下へ均等に広がるため、
+                        // ハンドルがマウスに追従するように差分を2倍する
+                        var pos = mapToItem(null, mouse.x, mouse.y)
+                        var applied = editPostDialog.fitEditorSize(
+                                    startSize.width + (pos.x - startScenePos.x) * 2 / AdjustedValues.ratio,
+                                    startSize.height + (pos.y - startScenePos.y) * 2 / AdjustedValues.ratio)
+                        editPostDialog.editorWidth = applied.width
+                        editPostDialog.editorHeight = applied.height
+                    }
+                    onReleased: postText.forceActiveFocus()
+                    onDoubleClicked: {
+                        var applied = editPostDialog.fitEditorSize(
+                                    editPostDialog.editorMinimumWidth,
+                                    editPostDialog.editorMinimumHeight)
+                        editPostDialog.editorWidth = applied.width
+                        editPostDialog.editorHeight = applied.height
+                    }
+                }
             }
         }
 
