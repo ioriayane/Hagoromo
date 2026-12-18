@@ -25,6 +25,7 @@ RowLayout {
     property string handle: ""
     property bool mine: false
     property bool logMode: false
+    property var canEditPost    // 編集できるか返す関数（メニューを開いたときに判定する）
     property int repostCount: 0
     property int quoteCount: 0
 
@@ -46,6 +47,7 @@ RowLayout {
     signal triggeredRequestViewRepostedBy()
     signal triggeredRequestViewQuotes()
     signal triggeredRequestUpdateThreadGate()
+    signal triggeredRequestEditPost()
     signal triggeredRequestPin()
     signal triggeredRequestMuteThread()
     signal triggeredRequestDetachQuote()
@@ -162,6 +164,7 @@ RowLayout {
             flat: true
             onClicked:{
                 if(mine){
+                    editPostAction.enabled = canEditPost ? canEditPost() : false
                     myMorePopup.open()
                 }else{
                     theirMorePopup.open()
@@ -232,6 +235,13 @@ RowLayout {
                     onTriggered: triggeredRequestUpdateThreadGate()
                 }
                 MenuSeparator {}
+                Action {
+                    id: editPostAction
+                    text: qsTr("Edit post")
+                    enabled: false
+                    icon.source: "../images/edit.png"
+                    onTriggered: triggeredRequestEditPost()
+                }
                 Action {
                     text: qsTr("Delete post")
                     enabled: mine

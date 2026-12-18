@@ -43,6 +43,7 @@ ScrollView {
     signal requestViewSearchPosts(string text)
     signal requestAddMutedWord(string text)
     signal requestUpdateThreadGate(string uri, string threadgate_uri, string type, var rules, var callback)
+    signal requestEditPost(var source, var callback)
     signal requestReportPost(string uri, string cid)
 
     signal scrollPositionChanged(bool top)
@@ -287,6 +288,13 @@ ScrollView {
             postControls.onTriggeredRequestViewRepostedBy: timelineView.requestViewRepostedBy(model.uri)
             postControls.onTriggeredRequestViewQuotes: timelineView.requestViewQuotes(model.uri)
             postControls.onTriggeredRequestUpdateThreadGate: timelineView.requestUpdateThreadGate(model.uri, model.threadGateUri, model.threadGateType, model.threadGateRules, updatedThreadGate)
+            postControls.canEditPost: () => rootListView.model.canEditPost(model.index)
+            postControls.onTriggeredRequestEditPost: {
+                // 編集中に行の位置が変わる場合があるのでuriで更新する
+                const list_model = rootListView.model
+                const uri = model.uri
+                timelineView.requestEditPost(list_model.editPostSource(model.index), () => list_model.reloadPost(uri))
+            }
             postControls.onTriggeredRequestPin: rootListView.model.pin(model.index)
             postControls.onTriggeredRequestMuteThread: rootListView.model.muteThread(model.index)
             postControls.onTriggeredRequestDetachQuote: rootListView.model.detachQuote(model.index)

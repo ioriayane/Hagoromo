@@ -253,6 +253,8 @@ add_library(HagoromoLib STATIC
     content/mochottlongpost.h
     content/opengraphprotocol.cpp
     content/opengraphprotocol.h
+    content/postedit.cpp
+    content/postedit.h
     content/supportprovider.cpp
     content/supportprovider.h
     crypto/encryption.cpp

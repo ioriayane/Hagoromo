@@ -28,6 +28,8 @@ private:
     WebServer m_mockServer;
     quint16 m_listenPort;
     QString m_service;
+    // 受信したPOSTのヘッダー(小文字の名前と値)
+    QList<QPair<QByteArray, QByteArray>> m_postHeaders;
 };
 
 http_test::http_test()
@@ -41,6 +43,10 @@ http_test::http_test()
     connect(&m_mockServer, &WebServer::receivedPost,
             [=](const QHttpServerRequest &request, bool &result, QString &json) {
                 qDebug() << "receive POST" << request.url().path();
+                m_postHeaders.clear();
+                for (const auto &header : request.headers().toListOfPairs()) {
+                    m_postHeaders.append(qMakePair(header.first.toLower(), header.second));
+                }
                 QByteArray data;
                 if (request.url().path() == "/response/xrpc/com.atproto.repo.uploadBlob") {
                     for (const auto &header : request.headers().toListOfPairs()) {
@@ -372,6 +378,15 @@ void http_test::test_get_redirect()
 void http_test::test_post()
 {
     HttpAccessManager manager;
+    // 同じ名前のヘッダーを重複して送らない(PDSは値を連結して判定する)
+    const auto headerValues = [&](const QByteArray &name) {
+        QList<QByteArray> values;
+        for (const auto &header : std::as_const(m_postHeaders)) {
+            if (header.first == name)
+                values.append(header.second);
+        }
+        return values;
+    };
     QNetworkRequest request(m_service + "/xrpc/com.atproto.repo.createRecord");
     QByteArray expect_data;
 
@@ -391,6 +406,9 @@ void http_test::test_post()
         QCOMPARE(reply->readAll(), expect_data);
         QCOMPARE(reply->rawHeader("Content-Length").toInt(), expect_data.size());
         QCOMPARE(reply->rawHeader("Content-Type"), "application/json");
+        QCOMPARE(headerValues("content-type"), QList<QByteArray>() << "application/json");
+        QCOMPARE(headerValues("content-length"),
+                 QList<QByteArray>() << QByteArray::number(actual_data.size()));
     }
 
     {
@@ -415,6 +433,9 @@ void http_test::test_post()
         QCOMPARE(reply->readAll(), expect_data);
         QCOMPARE(reply->rawHeader("Content-Length").toInt(), expect_data.size());
         QCOMPARE(reply->rawHeader("Content-Type"), "application/json");
+        QCOMPARE(headerValues("content-type"), QList<QByteArray>() << "image/png");
+        QCOMPARE(headerValues("content-length"),
+                 QList<QByteArray>() << QByteArray::number(data.size()));
     }
 }
 

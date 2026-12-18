@@ -109,6 +109,8 @@ add_library(HagoromoGuiLib STATIC
     operation/draftoperator.h
     operation/mochottlinkoperator.cpp
     operation/mochottlinkoperator.h
+    operation/posteditoperator.cpp
+    operation/posteditoperator.h
     operation/mochottoperator.cpp
     operation/mochottoperator.h
     operation/recordoperator.cpp

@@ -146,6 +146,11 @@ bool HttpAccess::Private::process(HttpReply *reply)
             qDebug().noquote() << LOG_DATETIME << "  header:" << header
                                << reply->request().rawHeader(header);
         }
+        if (reply->operation() == HttpReply::PostOperation && header_key == "content-type") {
+            // POSTではcli.Post()の引数で渡すので、重複して送らない
+            // (PDSは重複した値を連結して判定し、InvalidRequestを返す)
+            continue;
+        }
         headers.emplace(header.toStdString(), reply->request().rawHeader(header).toStdString());
     }
     QUrlQuery url_query(reply->request().url());

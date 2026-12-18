@@ -7,6 +7,7 @@
 #include "qtquick/account/createsession.h"
 #include "qtquick/account/oauthlogin.h"
 #include "qtquick/operation/mochottlinkoperator.h"
+#include "qtquick/operation/posteditoperator.h"
 #include "qtquick/operation/recordoperator.h"
 #include "qtquick/operation/draftoperator.h"
 #include "qtquick/draft/draftlistmodel.h"
@@ -98,6 +99,8 @@ int main(int argc, char *argv[])
     qmlRegisterType<RecordOperator>("tech.relog.hagoromo.recordoperator", 1, 0, "RecordOperator");
     qmlRegisterType<MochottLinkOperator>("tech.relog.hagoromo.mochottlinkoperator", 1, 0,
                                          "MochottLinkOperator");
+    qmlRegisterType<PostEditOperator>("tech.relog.hagoromo.posteditoperator", 1, 0,
+                                      "PostEditOperator");
     qmlRegisterType<DraftOperator>("tech.relog.hagoromo.draftoperator", 1, 0, "DraftOperator");
     qmlRegisterType<DraftListModel>("tech.relog.hagoromo.draftlistmodel", 1, 0, "DraftListModel");
     qmlRegisterType<AccountListModel>("tech.relog.hagoromo.accountlistmodel", 1, 0,

@@ -40,6 +40,7 @@ ApplicationWindow {
                                   selectThreadGateDialog.visible ||
                                   addMutedWordDialog.visible ||
                                   editProfileDialog.visible ||
+                                  editPostDialog.visible ||
                                   addListDialog.visible ||
                                   addToListDialog.visible ||
                                   reportMessageDialog.visible ||
@@ -52,6 +53,14 @@ ApplicationWindow {
                                   searchDialog.visible ||
                                   settingDialog.visible ||
                                   postDialogRepeater.working
+
+    function editPost(account_uuid, source, callback) {
+        if(source.uri && editPostDialog.account.set(accountListModel, account_uuid)){
+            editPostDialog.source = source
+            editPostDialog.callback = callback
+            editPostDialog.open()
+        }
+    }
 
     function errorHandler(account_uuid, code, message) {
         // OAuthのアクセストークンの期限切れはinvalid_tokenで返る
@@ -343,6 +352,10 @@ ApplicationWindow {
         }
 
     }
+    EditPostDialog {
+        id: editPostDialog
+        onErrorOccurred: (account_uuid, code, message) => appWindow.errorHandler(account_uuid, code, message)
+    }
     UpdateActivitySubscriptionDialog {
         id: updateActivitySubscriptionDialog
         onErrorOccurred: (account_uuid, code, message) => appWindow.errorHandler(account_uuid, code, message)
@@ -471,6 +484,7 @@ ApplicationWindow {
                 addMutedWordDialog.open()
             }
         }
+        onRequestEditPost: (account_uuid, source, callback) => appWindow.editPost(account_uuid, source, callback)
         onRequestUpdateThreadGate: (account_uuid, uri, threadgate_uri, type, rules, callback) => {
             if(selectThreadGateDialog.account.set(accountListModel, account_uuid)){
                 selectThreadGateDialog.postUri = uri
@@ -718,6 +732,7 @@ ApplicationWindow {
                     updateActivitySubscriptionDialog.open()
                 }
             }
+            onRequestEditPost: (account_uuid, source, callback) => appWindow.editPost(account_uuid, source, callback)
             onRequestUpdateThreadGate: (account_uuid, uri, threadgate_uri, type, rules, callback) => {
                 if(selectThreadGateDialog.account.set(accountListModel, account_uuid)){
                     selectThreadGateDialog.postUri = uri

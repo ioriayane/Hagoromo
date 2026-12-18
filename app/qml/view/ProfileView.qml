@@ -56,6 +56,7 @@ ColumnLayout {
     signal requestViewSearchPosts(string text)
     signal requestViewListDetail(string uri)
     signal requestUpdateThreadGate(string uri, string threadgate_uri, string type, var rules, var callback)
+    signal requestEditPost(var source, var callback)
     signal requestReportPost(string uri, string cid)
     signal requestReportAccount(string did)
     signal requestViewDocument(string uri, string link_url)
@@ -761,6 +762,7 @@ ColumnLayout {
             onRequestReportPost: (uri, cid) => profileView.requestReportPost(uri, cid)
             onRequestAddMutedWord: (text) => profileView.requestAddMutedWord(text)
             onRequestUpdateThreadGate: (uri, threadgate_uri, type, rules, callback) => profileView.requestUpdateThreadGate(uri, threadgate_uri, type, rules, callback)
+            onRequestEditPost: (source, callback) => profileView.requestEditPost(source, callback)
             onHoveredLinkChanged: profileView.hoveredLink = hoveredLink
             onScrollPositionChanged: (top) => userProfileColumnLayout.viewChange(top)
         }
@@ -805,6 +807,7 @@ ColumnLayout {
             onRequestReportPost: (uri, cid) => profileView.requestReportPost(uri, cid)
             onRequestAddMutedWord: (text) => profileView.requestAddMutedWord(text)
             onRequestUpdateThreadGate: (uri, threadgate_uri, type, rules, callback) => profileView.requestUpdateThreadGate(uri, threadgate_uri, type, rules, callback)
+            onRequestEditPost: (source, callback) => profileView.requestEditPost(source, callback)
             onHoveredLinkChanged: profileView.hoveredLink = hoveredLink
             onScrollPositionChanged: (top) => userProfileColumnLayout.viewChange(top)
         }
@@ -847,6 +850,7 @@ ColumnLayout {
             onRequestReportPost: (uri, cid) => profileView.requestReportPost(uri, cid)
             onRequestAddMutedWord: (text) => profileView.requestAddMutedWord(text)
             onRequestUpdateThreadGate: (uri, threadgate_uri, type, rules, callback) => profileView.requestUpdateThreadGate(uri, threadgate_uri, type, rules, callback)
+            onRequestEditPost: (source, callback) => profileView.requestEditPost(source, callback)
             onHoveredLinkChanged: profileView.hoveredLink = hoveredLink
             onScrollPositionChanged: (top) => userProfileColumnLayout.viewChange(top)
         }
@@ -888,6 +892,7 @@ ColumnLayout {
             onRequestReportPost: (uri, cid) => profileView.requestReportPost(uri, cid)
             onRequestAddMutedWord: (text) => profileView.requestAddMutedWord(text)
             onRequestUpdateThreadGate: (uri, threadgate_uri, type, rules, callback) => profileView.requestUpdateThreadGate(uri, threadgate_uri, type, rules, callback)
+            onRequestEditPost: (source, callback) => profileView.requestEditPost(source, callback)
             onHoveredLinkChanged: profileView.hoveredLink = hoveredLink
             onScrollPositionChanged: (top) => userProfileColumnLayout.viewChange(top)
         }
@@ -929,6 +934,7 @@ ColumnLayout {
             onRequestReportPost: (uri, cid) => profileView.requestReportPost(uri, cid)
             onRequestAddMutedWord: (text) => profileView.requestAddMutedWord(text)
             onRequestUpdateThreadGate: (uri, threadgate_uri, type, rules, callback) => profileView.requestUpdateThreadGate(uri, threadgate_uri, type, rules, callback)
+            onRequestEditPost: (source, callback) => profileView.requestEditPost(source, callback)
             onHoveredLinkChanged: profileView.hoveredLink = hoveredLink
             onScrollPositionChanged: (top) => userProfileColumnLayout.viewChange(top)
         }

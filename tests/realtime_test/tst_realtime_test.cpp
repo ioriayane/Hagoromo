@@ -45,6 +45,7 @@ private slots:
     void test_RealtimeFeedListModel_backfill();
     void test_RealtimeFeedListModel_retainedData();
     void test_RealtimeFeedListModel_repostSamePost();
+    void test_RealtimeFeedListModel_editedPost();
     void test_EditSelectorListModel();
     void test_EditSelectorListModel_append();
     void test_EditSelectorListModel_save();
@@ -1036,6 +1037,58 @@ void realtime_test::test_RealtimeFeedListModel_repostSamePost()
     QCOMPARE(model.item(0, TimelineListModel::CidRole).toString(), post_cid);
     QCOMPARE(model.item(0, TimelineListModel::RepostedByHandleRole).toString(),
              "ioriayane.relog.tech");
+
+    recv->removeSelector(&model);
+}
+
+void realtime_test::test_RealtimeFeedListModel_editedPost()
+{
+    // 編集前のポストが一覧にあるときは、行を追加せずに編集後の内容にする
+    FirehoseReceiver *recv = FirehoseReceiver::getInstance();
+    recv->testResetCursorState();
+
+    QString uuid = AccountManager::getInstance()->updateAccount(
+            QString(), m_service + "/realtime/1", "id", "pass", "did:plc:mqxsuw5b5rhpwo4lw6iwlid5",
+            "handle", "email", "accessJwt", "refreshJwt", true);
+
+    RealtimeFeedListModel model;
+    model.setAccount(uuid);
+    model.setSelectorJson("{\"or\": [{\"following\": {}},{\"followers\": {}}]}");
+    {
+        QSignalSpy spy(&model, SIGNAL(runningChanged()));
+        model.getLatest();
+        spy.wait(20 * 1000);
+        QCOMPARE(spy.count(), 2);
+    }
+
+    const QString post_uri =
+            "at://did:plc:73l5atmh7p3fn3xigbp6ao5x/app.bsky.feed.post/3kxfojryix22r";
+    const QString old_cid = "bafyreiadfsi4feaygror6ekk5j7mlhquau7zbf3jlxasmjjcsdjs75zbjq";
+    const QString new_cid = "bafyreieditedpost";
+    const QDateTime now = QDateTime::currentDateTimeUtc();
+    const auto receiveRepost = [&](const QString &response, const QString &rkey, int offset) {
+        model.setAccount(AccountManager::getInstance()->updateAccount(
+                QString(), m_service + response, "id", "pass", "did:plc:mqxsuw5b5rhpwo4lw6iwlid5",
+                "handle", "email", "accessJwt", "refreshJwt", true));
+        recv->testReceived(makeRepostData("did:plc:l4fsx4ujos7uw7n4ijq2ulgs", rkey,
+                                          "bafyreirepost" + rkey, post_uri, old_cid,
+                                          now.addSecs(offset)));
+    };
+
+    receiveRepost("/realtime/2", "3kxqbv4cbm32k", 0);
+    QTRY_COMPARE(model.rowCount(), 1);
+    QCOMPARE(model.item(0, TimelineListModel::CidRole).toString(), old_cid);
+
+    receiveRepost("/realtime/6", "3kxqbv4cbm33k", 1);
+    QTRY_COMPARE(model.item(0, TimelineListModel::CidRole).toString(), new_cid);
+    QCOMPARE(model.rowCount(), 1);
+    QCOMPARE(model.item(0, TimelineListModel::RecordTextPlainRole).toString(), "edited text");
+
+    // 取り込みの遅れた応答で編集前に戻さない
+    receiveRepost("/realtime/2", "3kxqbv4cbm34k", 2);
+    QTest::qWait(500);
+    QCOMPARE(model.rowCount(), 1);
+    QCOMPARE(model.item(0, TimelineListModel::CidRole).toString(), new_cid);
 
     recv->removeSelector(&model);
 }

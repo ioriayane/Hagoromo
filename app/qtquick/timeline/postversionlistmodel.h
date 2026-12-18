@@ -26,6 +26,8 @@ signals:
 
 protected:
     void finishedDisplayingQueuedPosts() override;
+    // 編集履歴は同じuriの版をすべて表示する
+    bool mergesPostVersions() const override;
 
 private:
     QString m_postUri;

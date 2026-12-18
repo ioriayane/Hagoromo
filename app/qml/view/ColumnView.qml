@@ -66,6 +66,7 @@ ColumnLayout {
     signal requestEditProfile(string account_uuid, string did, string avatar, string banner, string display_name, string description, string pronouns, string website, var links, var callback)
     signal requestEditList(string account_uuid, string uri, string avatar, string name, string description)
     signal requestUpdateThreadGate(string account_uuid, string uri, string threadgate_uri, string type, var rules, var callback)
+    signal requestEditPost(string account_uuid, var source, var callback)
     signal requestSubscribeToPosts(string account_uuid, string did, bool post, bool reply)
     // link_url: リンクカードから開くときのリンク先(ドキュメントのURLとの照合用)
     signal requestViewDocument(string account_uuid, string uri, string link_url, string current_column_key)
@@ -150,6 +151,7 @@ ColumnLayout {
             onRequestReportPost: (uri, cid) => columnView.requestReportPost(account.uuid, uri, cid)
             onRequestAddMutedWord: (text) => columnView.requestAddMutedWord(account.uuid, text)
             onRequestUpdateThreadGate: (uri, threadgate_uri, type, rules, callback) => columnView.requestUpdateThreadGate(account.uuid, uri, threadgate_uri, type, rules, callback)
+            onRequestEditPost: (source, callback) => columnView.requestEditPost(account.uuid, source, callback)
             onHoveredLinkChanged: columnView.hoveredLink = hoveredLink
         }
     }
@@ -240,6 +242,7 @@ ColumnLayout {
             onRequestReportPost: (uri, cid) => columnView.requestReportPost(account.uuid, uri, cid)
             onRequestAddMutedWord: (text) => columnView.requestAddMutedWord(account.uuid, text)
             onRequestUpdateThreadGate: (uri, threadgate_uri, type, rules, callback) => columnView.requestUpdateThreadGate(account.uuid, uri, threadgate_uri, type, rules, callback)
+            onRequestEditPost: (source, callback) => columnView.requestEditPost(account.uuid, source, callback)
 
             onHoveredLinkChanged: columnView.hoveredLink = hoveredLink
             onBack: {
@@ -289,6 +292,7 @@ ColumnLayout {
             onRequestReportPost: (uri, cid) => columnView.requestReportPost(account.uuid, uri, cid)
             onRequestAddMutedWord: (text) => columnView.requestAddMutedWord(account.uuid, text)
             onRequestUpdateThreadGate: (uri, threadgate_uri, type, rules, callback) => columnView.requestUpdateThreadGate(account.uuid, uri, threadgate_uri, type, rules, callback)
+            onRequestEditPost: (source, callback) => columnView.requestEditPost(account.uuid, source, callback)
 
             onHoveredLinkChanged: columnView.hoveredLink = hoveredLink
             onBack: {
@@ -381,6 +385,7 @@ ColumnLayout {
             onRequestReportAccount: (did) => columnView.requestReportAccount(account.uuid, did)
             onRequestAddMutedWord: (text) => columnView.requestAddMutedWord(account.uuid, text)
             onRequestUpdateThreadGate: (uri, threadgate_uri, type, rules, callback) => columnView.requestUpdateThreadGate(account.uuid, uri, threadgate_uri, type, rules, callback)
+            onRequestEditPost: (source, callback) => columnView.requestEditPost(account.uuid, source, callback)
             onRequestAddRemoveFromLists: (did) => columnView.requestAddRemoveFromLists(account.uuid, did)
             onRequestEditProfile: (did, avatar, banner, display_name, description, pronouns, website, links, callback) => {
                                       columnView.requestEditProfile(account.uuid, did, avatar, banner, display_name, description, pronouns, website, links, callback)
@@ -435,6 +440,7 @@ ColumnLayout {
             onRequestReportPost: (uri, cid) => columnView.requestReportPost(account.uuid, uri, cid)
             onRequestAddMutedWord: (text) => columnView.requestAddMutedWord(account.uuid, text)
             onRequestUpdateThreadGate: (uri, threadgate_uri, type, rules, callback) => columnView.requestUpdateThreadGate(account.uuid, uri, threadgate_uri, type, rules, callback)
+            onRequestEditPost: (source, callback) => columnView.requestEditPost(account.uuid, source, callback)
 
             onHoveredLinkChanged: columnView.hoveredLink = hoveredLink
         }
@@ -495,6 +501,7 @@ ColumnLayout {
             onRequestReportPost: (uri, cid) => columnView.requestReportPost(account.uuid, uri, cid)
             onRequestAddMutedWord: (text) => columnView.requestAddMutedWord(account.uuid, text)
             onRequestUpdateThreadGate: (uri, threadgate_uri, type, rules, callback) => columnView.requestUpdateThreadGate(account.uuid, uri, threadgate_uri, type, rules, callback)
+            onRequestEditPost: (source, callback) => columnView.requestEditPost(account.uuid, source, callback)
 
             onHoveredLinkChanged: columnView.hoveredLink = hoveredLink
         }
@@ -538,6 +545,7 @@ ColumnLayout {
             onRequestReportPost: (uri, cid) => columnView.requestReportPost(account.uuid, uri, cid)
             onRequestAddMutedWord: (text) => columnView.requestAddMutedWord(account.uuid, text)
             onRequestUpdateThreadGate: (uri, threadgate_uri, type, rules, callback) => columnView.requestUpdateThreadGate(account.uuid, uri, threadgate_uri, type, rules, callback)
+            onRequestEditPost: (source, callback) => columnView.requestEditPost(account.uuid, source, callback)
 
             onHoveredLinkChanged: columnView.hoveredLink = hoveredLink
         }
@@ -647,6 +655,7 @@ ColumnLayout {
             onRequestReportPost: (uri, cid) => columnView.requestReportPost(account.uuid, uri, cid)
             onRequestAddMutedWord: (text) => columnView.requestAddMutedWord(account.uuid, text)
             onRequestUpdateThreadGate: (uri, threadgate_uri, type, rules, callback) => columnView.requestUpdateThreadGate(account.uuid, uri, threadgate_uri, type, rules, callback)
+            onRequestEditPost: (source, callback) => columnView.requestEditPost(account.uuid, source, callback)
 
             onHoveredLinkChanged: columnView.hoveredLink = hoveredLink
         }
@@ -737,6 +746,7 @@ ColumnLayout {
             onRequestReportPost: (uri, cid) => columnView.requestReportPost(account.uuid, uri, cid)
             onRequestAddMutedWord: (text) => columnView.requestAddMutedWord(account.uuid, text)
             onRequestUpdateThreadGate: (uri, threadgate_uri, type, rules, callback) => columnView.requestUpdateThreadGate(account.uuid, uri, threadgate_uri, type, rules, callback)
+            onRequestEditPost: (source, callback) => columnView.requestEditPost(account.uuid, source, callback)
             onHoveredLinkChanged: columnView.hoveredLink = hoveredLink
         }
     }
@@ -777,6 +787,7 @@ ColumnLayout {
             onRequestReportPost: (uri, cid) => columnView.requestReportPost(account.uuid, uri, cid)
             onRequestAddMutedWord: (text) => columnView.requestAddMutedWord(account.uuid, text)
             onRequestUpdateThreadGate: (uri, threadgate_uri, type, rules, callback) => columnView.requestUpdateThreadGate(account.uuid, uri, threadgate_uri, type, rules, callback)
+            onRequestEditPost: (source, callback) => columnView.requestEditPost(account.uuid, source, callback)
 
             onHoveredLinkChanged: columnView.hoveredLink = hoveredLink
         }

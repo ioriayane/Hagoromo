@@ -3,11 +3,16 @@
 #include "atprotocol/app/bsky/graph/appbskygraphmutethread.h"
 #include "atprotocol/app/bsky/graph/appbskygraphunmutethread.h"
 #include "atprotocol/lexicons_func_unknown.h"
+#include "content/mochottlongpost.h"
+#include "content/postedit.h"
 #include "operation/recordoperator.h"
 #include "operation/skybluroperator.h"
+#include "operation/tokimekipolloperator.h"
 #include "cache/pinnedpostcache.h"
 
 #include <QDebug>
+
+#include <algorithm>
 
 using AtProtocolInterface::AccountData;
 using AtProtocolInterface::AppBskyFeedGetPosts;
@@ -1318,6 +1323,8 @@ void TimelineListModel::copyFrom(const QList<AppBskyFeedDefs::FeedViewPost> &fee
         reference_time = QDateTime::currentDateTimeUtc();
     }
     for (auto item = feed_view_post_list.crbegin(); item != feed_view_post_list.crend(); item++) {
+        if (!acceptPostVersion(item->post))
+            continue;
         m_viewPostHash[item->post.cid] = *item;
 
         PostCueItem post;
@@ -1344,6 +1351,8 @@ void TimelineListModel::copyFromNext(
     QDateTime reference_time = QDateTime::currentDateTimeUtc();
 
     for (auto item = feed_view_post_list.crbegin(); item != feed_view_post_list.crend(); item++) {
+        if (!acceptPostVersion(item->post))
+            continue;
         m_viewPostHash[item->post.cid] = *item;
 
         PostCueItem post;
@@ -1371,6 +1380,84 @@ TimelineListModel::getReferenceTime(const AtProtocolType::AppBskyFeedDefs::FeedV
         return view_post.reason_ReasonRepost.indexedAt;
     } else {
         return view_post.post.indexedAt;
+    }
+}
+
+bool TimelineListModel::acceptPostVersion(const AppBskyFeedDefs::PostView &post)
+{
+    if (!mergesPostVersions() || post.uri.isEmpty() || post.cid.isEmpty())
+        return true;
+
+    const QString current_cid = m_uriCidHash.value(post.uri);
+    if (current_cid != post.cid && isListedCid(current_cid)) {
+        // editedAtがない版は編集前なので最も古い
+        const QDateTime current_time = QDateTime::fromString(
+                m_viewPostHash.value(current_cid).post.editedAt, Qt::ISODateWithMs);
+        const QDateTime new_time = QDateTime::fromString(post.editedAt, Qt::ISODateWithMs);
+        // 内容が未取得の行は新旧を比較せずに置き換える
+        const bool fetched = m_viewPostHash.contains(current_cid);
+        if (fetched && current_time.isValid()
+            && (!new_time.isValid() || new_time <= current_time)) {
+            qDebug().noquote() << "Ignore an old version of the post:" << post.uri << post.cid;
+            return false;
+        }
+        // どちらにもeditedAtがなければ編集による版の違いではないので、別の行のままにする
+        if (!fetched || new_time.isValid()) {
+            replaceCid(current_cid, post.cid);
+        }
+    }
+    m_uriCidHash[post.uri] = post.cid;
+    return true;
+}
+
+bool TimelineListModel::isListedCid(const QString &cid) const
+{
+    return !cid.isEmpty()
+            && (m_originalCidList.contains(cid)
+                || std::any_of(m_cuePost.constBegin(), m_cuePost.constEnd(),
+                               [&cid](const PostCueItem &item) { return item.cid == cid; }));
+}
+
+bool TimelineListModel::mergesPostVersions() const
+{
+    return true;
+}
+
+void TimelineListModel::replaceCid(const QString &old_cid, const QString &new_cid)
+{
+    std::replace(m_cidList.begin(), m_cidList.end(), old_cid, new_cid);
+    std::replace(m_originalCidList.begin(), m_originalCidList.end(), old_cid, new_cid);
+    for (auto &item : m_cuePost) {
+        if (item.cid == old_cid) {
+            item.cid = new_cid;
+        }
+    }
+    // 実行中の表示を引き継ぐ
+    for (QString *running_cid :
+         { &m_runningRepostCid, &m_runningLikeCid, &m_runningBookmarkCid, &m_runningDeletePostCid,
+           &m_runningPostPinningCid, &m_runningOtherProcessingCid, &m_runningSkyblurPostTextCid,
+           &m_runningVoteToPollCid }) {
+        if (*running_cid == old_cid) {
+            *running_cid = new_cid;
+        }
+    }
+    // 内容は呼び出し元で新しい版に更新する
+    if (m_viewPostHash.contains(old_cid)) {
+        const AppBskyFeedDefs::FeedViewPost view_post = m_viewPostHash.take(old_cid);
+        m_viewPostHash[new_cid] = view_post;
+    }
+    if (m_threadConnectorHash.contains(old_cid)) {
+        const ThreadConnector connector = m_threadConnectorHash.take(old_cid);
+        m_threadConnectorHash[new_cid] = connector;
+    }
+    m_mutedPosts.remove(old_cid);
+    if (m_currentPinnedPost == old_cid) {
+        m_currentPinnedPost = new_cid;
+    }
+    for (auto it = m_pinnedUriCid.begin(); it != m_pinnedUriCid.end(); ++it) {
+        if (it.value() == old_cid) {
+            it.value() = new_cid;
+        }
     }
 }
 
@@ -1407,10 +1494,15 @@ void TimelineListModel::getPinnedPost()
 
             QString new_cid = post->postsList().at(0).cid;
 
-            if (!m_viewPostHash.contains(new_cid)) {
-                AppBskyFeedDefs::FeedViewPost feed_view_post;
-                feed_view_post.post = post->postsList().at(0);
-                m_viewPostHash[new_cid] = feed_view_post;
+            if (!acceptPostVersion(post->postsList().at(0))) {
+                // 一覧に新しい版がある
+                new_cid = m_uriCidHash.value(post->postsList().at(0).uri);
+            } else if (m_viewPostHash.value(new_cid).post.cid != new_cid) {
+                // 一覧にないか、古い版から置き換わった
+                m_viewPostHash[new_cid].post = post->postsList().at(0);
+                for (const auto row : indexsOf(new_cid)) {
+                    emit dataChanged(index(row), index(row));
+                }
             }
 
             // 前のを消す
@@ -1538,6 +1630,83 @@ bool TimelineListModel::runningVoteToPoll(int row) const
 void TimelineListModel::setRunningVoteToPoll(int row, bool running)
 {
     update(row, RunningVoteToPollRole, running);
+}
+
+bool TimelineListModel::canEditPost(int row) const
+{
+    if (row < 0 || row >= m_cidList.count())
+        return false;
+
+    const AppBskyFeedDefs::PostView &post = m_viewPostHash.value(m_cidList.at(row)).post;
+    if (post.uri.isEmpty() || post.author.did != account().did || !post.editedAt.isEmpty()
+        || PostEdit::isUnconfirmed(post.uri)
+        || PostEdit::remainingTime(post.indexedAt, QDateTime::currentDateTimeUtc()) <= 0) {
+        return false;
+    }
+    // ポストだけを編集すると記事と食い違う
+    if (MochottLongPost::parseReference(
+                LexiconsTypeUnknown::fromQVariant<AppBskyFeedPost::Main>(post.record),
+                post.author.did)
+                .isValid()) {
+        return false;
+    }
+    // 投票のレコードは編集前のcidを参照している
+    const TokimekiPollOperator poll;
+    return poll.convertUrlToUri(post.embed_AppBskyEmbedExternal_View.external.uri).isEmpty()
+            && poll.convertUrlToUri(post.embed_AppBskyEmbedRecordWithMedia_View
+                                            .media_AppBskyEmbedExternal_View.external.uri)
+                       .isEmpty();
+}
+
+QVariantMap TimelineListModel::editPostSource(int row) const
+{
+    QVariantMap source;
+    if (row < 0 || row >= m_cidList.count())
+        return source;
+
+    const AppBskyFeedDefs::PostView &post = m_viewPostHash.value(m_cidList.at(row)).post;
+    source.insert("uri", post.uri);
+    source.insert("cid", post.cid);
+    source.insert("indexedAt", post.indexedAt);
+    source.insert("images",
+                  LexiconsTypeUnknown::copyImagesFromPostView(
+                          post, LexiconsTypeUnknown::CopyImageType::Thumb));
+    return source;
+}
+
+void TimelineListModel::reloadPost(const QString &uri)
+{
+    if (!m_uriCidHash.contains(uri))
+        return;
+
+    AppBskyFeedGetPosts *posts = new AppBskyFeedGetPosts(this);
+    connect(posts, &AppBskyFeedGetPosts::finished, this, [=](bool success) {
+        if (!success) {
+            emit errorOccurred(posts->errorCode(), posts->errorMessage());
+        } else if (!posts->postsList().isEmpty() && acceptPostVersion(posts->postsList().first())) {
+            const AppBskyFeedDefs::PostView &post = posts->postsList().first();
+            // リポストしたユーザーなどの情報は維持する
+            m_viewPostHash[post.cid].post = post;
+            const bool visible = checkVisibility(post.cid);
+            for (int row = m_cidList.count() - 1; row >= 0; row--) {
+                if (m_cidList.at(row) != post.cid)
+                    continue;
+                if (visible) {
+                    emit dataChanged(index(row), index(row));
+                } else {
+                    beginRemoveRows(QModelIndex(), row, row);
+                    m_cidList.removeAt(row);
+                    endRemoveRows();
+                }
+            }
+            copyImagesFromPostViewToCue(post);
+            getExtendMediaFiles();
+        }
+        posts->deleteLater();
+    });
+    posts->setAccount(account());
+    posts->setLabelers(labelerDids());
+    posts->getPosts(QStringList() << uri);
 }
 
 bool TimelineListModel::visibleReplyToUnfollowedUsers() const
