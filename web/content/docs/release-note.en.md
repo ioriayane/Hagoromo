@@ -8,6 +8,12 @@ description: This is a multi-column Bluesky client.
 
 ## 2026
 
+- Update
+  - Allow resizing the text input area in the post edit dialog
+- Fix
+  - Fix an issue where other dialogs and menus appeared behind post dialogs after changing the stacking order of the post dialogs
+  - Fix an issue where the options of the update method were cut off in the column settings dialog
+
 ### v0.69.0 - 2026/12/18
 
 - Add
