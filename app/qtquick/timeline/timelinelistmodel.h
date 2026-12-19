@@ -278,6 +278,9 @@ protected:
     virtual bool mergesPostVersions() const;
     // cidで管理している情報を新しいcidに移す
     virtual void replaceCid(const QString &old_cid, const QString &new_cid);
+    // 取得し直したポストの内容を、行の位置を変えずに一覧へ反映する
+    // (acceptPostVersion()がtrueを返したポストに使うこと)
+    virtual void applyReloadedPost(const AtProtocolType::AppBskyFeedDefs::PostView &post);
 
     virtual void updateExtendMediaFile(const QString &parent_cid);
     virtual bool hasPinnedPost() const;

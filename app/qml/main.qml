@@ -501,6 +501,7 @@ ApplicationWindow {
     RealtimeFeedEditorDialog {
         id: realtimeFeedEditorDialog
         onAccepted: addColumnDialog.reloadRealtimeFeedRules()
+        onErrorOccurred: (account_uuid, code, message) => appWindow.errorHandler(account_uuid, code, message)
     }
 
     MessageDialog {

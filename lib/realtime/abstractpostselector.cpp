@@ -11,6 +11,7 @@
 #include <QJsonObject>
 #include <QJsonArray>
 #include <QDebug>
+#include <QMutexLocker>
 
 namespace RealtimeFeed {
 
@@ -328,6 +329,8 @@ QList<OperationInfo> AbstractPostSelector::getOperationInfos(const QJsonObject &
         OperationInfo info;
         if (action == "create") {
             info.action = OperationActionType::Create;
+        } else if (action == "update") {
+            info.action = OperationActionType::Update;
         } else if (action == "delete") {
             info.action = OperationActionType::Delete;
         } else {
@@ -335,6 +338,10 @@ QList<OperationInfo> AbstractPostSelector::getOperationInfos(const QJsonObject &
         }
         info.time = time;
         const QString path = item.toObject().value("path").toString();
+        if (info.action == OperationActionType::Update && !path.startsWith("app.bsky.feed.post/")) {
+            // 更新はポストの編集だけを対象にする
+            continue;
+        }
         if (!path.isEmpty()) {
             const QString cid = item.toObject().value("cid").toObject().value("$link").toString();
             QString uri = QString("at://%1/%2").arg(repo, path);
@@ -392,6 +399,7 @@ QList<OperationInfo> AbstractPostSelector::getOperationInfos(const QJsonObject &
                                                     .value("uri")
                                                     .toString();
                 } else if (info.action == OperationActionType::Delete) {
+                    QMutexLocker locker(&m_reactionMutex);
                     info.cid = m_reationCandidatesCids.value(info.uri, QString());
                 }
                 infos.append(info);
@@ -411,10 +419,15 @@ bool AbstractPostSelector::judgeReaction(const QJsonObject &object)
     QString action;
     for (const auto item : object.value("ops").toArray()) {
         action = item.toObject().value("action").toString();
+        const QString path = item.toObject().value("path").toString();
+        if (action == "update" && path.startsWith("app.bsky.feed.post/")) {
+            // 編集されるまでに候補から外れることがあるので、候補かどうかはここでは判断しない
+            // (件数は少ないので、一覧にあるかはUI側で判断する)
+            return true;
+        }
         if (action != "create" && action != "delete") {
             continue;
         }
-        const QString path = item.toObject().value("path").toString();
         if (!path.isEmpty()) {
             QString uri = QString("at://%1/%2").arg(repo, path);
             if (path.startsWith("app.bsky.feed.repost/")) {
@@ -426,7 +439,7 @@ bool AbstractPostSelector::judgeReaction(const QJsonObject &object)
                                                         .toObject()
                                                         .value("uri")
                                                         .toString();
-                    if (m_reationCandidates.contains(reacted_uri)) {
+                    if (isReactionCandidate(reacted_uri)) {
                         return true;
                     }
                 }
@@ -439,12 +452,12 @@ bool AbstractPostSelector::judgeReaction(const QJsonObject &object)
                                                         .toObject()
                                                         .value("uri")
                                                         .toString();
-                    if (m_reationCandidates.contains(reacted_uri)) {
+                    if (isReactionCandidate(reacted_uri)) {
                         return true;
                     }
                 }
             } else if (path.startsWith("app.bsky.feed.post/")) {
-                if (action == "delete" && m_reationCandidates.contains(uri)) {
+                if (action == "delete" && isReactionCandidate(uri)) {
                     return true;
                 }
             }
@@ -454,8 +467,15 @@ bool AbstractPostSelector::judgeReaction(const QJsonObject &object)
     return false;
 }
 
+bool AbstractPostSelector::isReactionCandidate(const QString &uri) const
+{
+    QMutexLocker locker(&m_reactionMutex);
+    return m_reationCandidates.contains(uri);
+}
+
 void AbstractPostSelector::appendReactionCandidate(const QString &uri, const QString &cid)
 {
+    QMutexLocker locker(&m_reactionMutex);
     if (m_reationCandidates.contains(uri))
         return;
     m_reationCandidates.push_back(uri);
@@ -574,6 +594,10 @@ bool AbstractPostSelector::matchImageCondition(const QJsonObject &object) const
 {
     if (!hasImage())
         return true;
+    if (isRepostOperation(object)) {
+        // リポストのレコードにはembedがないので判定できない(条件を付けたら除外する)
+        return false;
+    }
 
     int count = 0;
     for (const auto item : object.value("blocks").toArray()) {
@@ -617,6 +641,10 @@ bool AbstractPostSelector::matchMovieCondition(const QJsonObject &object) const
 {
     if (!hasMovie())
         return true;
+    if (isRepostOperation(object)) {
+        // リポストのレコードにはembedがないので判定できない(条件を付けたら除外する)
+        return false;
+    }
 
     int count = 0;
     for (const auto item : object.value("blocks").toArray()) {
@@ -644,6 +672,10 @@ bool AbstractPostSelector::matchQuoteCondition(const QJsonObject &object) const
 {
     if (!hasQuote())
         return true;
+    if (isRepostOperation(object)) {
+        // リポストのレコードにはembedがないので判定できない(条件を付けたら除外する)
+        return false;
+    }
 
     bool has = false;
     for (const auto item : object.value("blocks").toArray()) {
@@ -663,10 +695,14 @@ bool AbstractPostSelector::matchRepostCondition(const QJsonObject &object) const
     if (!isRepost())
         return true;
 
-    QJsonObject op = getOperation(object, "app.bsky.feed.repost");
-    bool is = !op.isEmpty();
+    const bool is = isRepostOperation(object);
 
     return (repostCondition() == 0) ? is : !is; // only : exclude
+}
+
+bool AbstractPostSelector::isRepostOperation(const QJsonObject &object) const
+{
+    return !getOperation(object, "app.bsky.feed.repost").isEmpty();
 }
 
 QString AbstractPostSelector::getRepo(const QJsonObject &object) const

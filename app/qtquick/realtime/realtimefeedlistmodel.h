@@ -35,6 +35,7 @@ signals:
 
 protected:
     void replaceCid(const QString &old_cid, const QString &new_cid) override;
+    void applyReloadedPost(const AtProtocolType::AppBskyFeedDefs::PostView &post) override;
 
 private:
     void getFollowing();
@@ -53,6 +54,11 @@ private:
                              bool increment);
     void flushReactionCounts();
     bool isReactionCountIncluded(const QString &cid, const QString &time) const;
+    QString listedCid(const RealtimeFeed::OperationInfo &info) const;
+    void receiveEditedPost(const RealtimeFeed::OperationInfo &info);
+    bool needsReloadEditedPost(const QString &uri) const;
+    void scheduleReloadEditedPost(const QString &uri, int attempt);
+    void reloadEditedPost(const QString &uri, int attempt);
     void onCatchingUpChanged(bool catching_up);
     void appendBackfillPosts(RealtimeFeed::AbstractPostSelector *selector,
                              const QList<QJsonObject> &objects);
@@ -78,6 +84,16 @@ private:
     // ポストを取得した時刻。これより前のリアクションは取得したカウントに含まれている
     // (さかのぼり受信で過去のリアクションを二重にカウントしないようにする)
     QHash<QString, qint64> m_postFetchedTime; // QHash<cid, msecs since epoch>
+
+    // 受信したポストの編集
+    // (AppViewへの反映が遅れたときの再取得と、取得待ちの間に編集されたポストの確認に使う)
+    struct EditedPost
+    {
+        QString cid; // 編集後のcid
+        qint64 edited_time = 0; // 編集された時刻(msecs since epoch)
+        qint64 received_time = 0; // 受信した時刻(msecs since epoch)
+    };
+    QHash<QString, EditedPost> m_editedPosts; // QHash<uri, EditedPost>
 };
 
 #endif // REALTIMEFEEDLISTMODEL_H

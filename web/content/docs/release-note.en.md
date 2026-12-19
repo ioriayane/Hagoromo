@@ -10,9 +10,17 @@ description: This is a multi-column Bluesky client.
 
 - Update
   - Allow resizing the text input area in the post edit dialog
+  - Prevent the repost condition "Only" from being combined with the image, video, or quote conditions in the realtime feed editor
+  - Update displayed posts in realtime feeds when they are edited
 - Fix
   - Fix an issue where other dialogs and menus appeared behind post dialogs after changing the stacking order of the post dialogs
   - Fix an issue where the options of the update method were cut off in the column settings dialog
+  - Fix an issue where reposts were displayed in realtime feeds even when the conditions were set to no images, no videos, or excluding quotes
+  - Fix an issue that could, in rare cases, cause a crash while receiving realtime feeds
+  - Fix an issue where the list name was not displayed when a list condition was selected immediately after opening the realtime feed editor
+  - Fix an issue where lists beyond the first 50 could not be selected in the realtime feed editor
+  - Fix an issue where no error was displayed when fetching lists failed in the realtime feed editor
+  - Fix an issue in realtime feeds where deletions of edited posts, and likes and reposts made before the edit, were not reflected
 
 ### v0.69.0 - 2026/12/18
 
