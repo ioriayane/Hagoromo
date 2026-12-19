@@ -92,7 +92,7 @@ The following additional conditions can be set as detailed settings for account 
 - Image
   - Selection items
     - `0` : Posts without images attached
-    - `1`～`4` : Post with only the selected number of images attached
+    - `1`～`10` : Post with only the selected number of images attached
     - `>=1` : Posts with images attached
   - Videos are exclusive.
   - If you set this, reposts will be excluded from the feed.
@@ -106,7 +106,7 @@ The following additional conditions can be set as detailed settings for account 
   - Selection items
     - `Only` : Only posts that include quotations
     - `Exclude` : Exclude posts that contain quotes
-  - If you select `Only`, reposts will be excluded from the feed
+  - If you set this, reposts will be excluded from the feed.
 - Repost
   - Selection items
     - `Only` : Only reposts
