@@ -60,7 +60,7 @@ if [ "${PLATFORM_TYPE}" == "mac" ]; then
     mkdir -p build-hagoromo/tests/Frameworks
     cp zlib/lib/libz.1.* build-hagoromo/tests/Frameworks
 else
-    LD_LIBRARY_PATH=$ROOT_FOLDER/openssl/lib64:$ROOT_FOLDER/zlib/lib
+    LD_LIBRARY_PATH=$ROOT_FOLDER/openssl/lib:$ROOT_FOLDER/zlib/lib
     export LD_LIBRARY_PATH
 fi
 
