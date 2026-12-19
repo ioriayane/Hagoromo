@@ -329,6 +329,8 @@ QList<OperationInfo> AbstractPostSelector::getOperationInfos(const QJsonObject &
         OperationInfo info;
         if (action == "create") {
             info.action = OperationActionType::Create;
+        } else if (action == "update") {
+            info.action = OperationActionType::Update;
         } else if (action == "delete") {
             info.action = OperationActionType::Delete;
         } else {
@@ -336,6 +338,10 @@ QList<OperationInfo> AbstractPostSelector::getOperationInfos(const QJsonObject &
         }
         info.time = time;
         const QString path = item.toObject().value("path").toString();
+        if (info.action == OperationActionType::Update && !path.startsWith("app.bsky.feed.post/")) {
+            // 更新はポストの編集だけを対象にする
+            continue;
+        }
         if (!path.isEmpty()) {
             const QString cid = item.toObject().value("cid").toObject().value("$link").toString();
             QString uri = QString("at://%1/%2").arg(repo, path);
@@ -413,10 +419,15 @@ bool AbstractPostSelector::judgeReaction(const QJsonObject &object)
     QString action;
     for (const auto item : object.value("ops").toArray()) {
         action = item.toObject().value("action").toString();
+        const QString path = item.toObject().value("path").toString();
+        if (action == "update" && path.startsWith("app.bsky.feed.post/")) {
+            // 編集されるまでに候補から外れることがあるので、候補かどうかはここでは判断しない
+            // (件数は少ないので、一覧にあるかはUI側で判断する)
+            return true;
+        }
         if (action != "create" && action != "delete") {
             continue;
         }
-        const QString path = item.toObject().value("path").toString();
         if (!path.isEmpty()) {
             QString uri = QString("at://%1/%2").arg(repo, path);
             if (path.startsWith("app.bsky.feed.repost/")) {

@@ -9,7 +9,7 @@
 
 namespace RealtimeFeed {
 
-enum class OperationActionType : int { Create, Delete };
+enum class OperationActionType : int { Create, Update, Delete };
 
 struct UserInfo
 {
