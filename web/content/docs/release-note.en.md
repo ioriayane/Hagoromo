@@ -16,6 +16,9 @@ description: This is a multi-column Bluesky client.
   - Fix an issue where the options of the update method were cut off in the column settings dialog
   - Fix an issue where reposts were displayed in realtime feeds even when the conditions were set to no images, no videos, or excluding quotes
   - Fix an issue that could, in rare cases, cause a crash while receiving realtime feeds
+  - Fix an issue where the list name was not displayed when a list condition was selected immediately after opening the realtime feed editor
+  - Fix an issue where lists beyond the first 50 could not be selected in the realtime feed editor
+  - Fix an issue where no error was displayed when fetching lists failed in the realtime feed editor
 
 ### v0.69.0 - 2026/12/18
 
