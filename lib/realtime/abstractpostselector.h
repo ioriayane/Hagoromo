@@ -130,6 +130,7 @@ protected:
     bool matchMovieCondition(const QJsonObject &object) const;
     bool matchQuoteCondition(const QJsonObject &object) const;
     bool matchRepostCondition(const QJsonObject &object) const;
+    bool isRepostOperation(const QJsonObject &object) const;
     QString getRepo(const QJsonObject &object) const;
     QJsonObject getOperation(const QJsonObject &object, const QString &id) const;
     QJsonObject getBlock(const QJsonObject &object, const QString &path) const;
@@ -152,7 +153,7 @@ private:
     QObject *m_key;
 
     bool m_hasImage;
-    int m_imageCount; // -1: >=1, 0: nothing only, 1~4: match count
+    int m_imageCount; // -1: >=1, 0: nothing only, 1~10: match count
     bool m_hasMovie;
     int m_movieCount; // 0: nothing only, 1: match count
     bool m_hasQuote;

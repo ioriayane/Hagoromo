@@ -574,6 +574,10 @@ bool AbstractPostSelector::matchImageCondition(const QJsonObject &object) const
 {
     if (!hasImage())
         return true;
+    if (isRepostOperation(object)) {
+        // リポストのレコードにはembedがないので判定できない(条件を付けたら除外する)
+        return false;
+    }
 
     int count = 0;
     for (const auto item : object.value("blocks").toArray()) {
@@ -617,6 +621,10 @@ bool AbstractPostSelector::matchMovieCondition(const QJsonObject &object) const
 {
     if (!hasMovie())
         return true;
+    if (isRepostOperation(object)) {
+        // リポストのレコードにはembedがないので判定できない(条件を付けたら除外する)
+        return false;
+    }
 
     int count = 0;
     for (const auto item : object.value("blocks").toArray()) {
@@ -644,6 +652,10 @@ bool AbstractPostSelector::matchQuoteCondition(const QJsonObject &object) const
 {
     if (!hasQuote())
         return true;
+    if (isRepostOperation(object)) {
+        // リポストのレコードにはembedがないので判定できない(条件を付けたら除外する)
+        return false;
+    }
 
     bool has = false;
     for (const auto item : object.value("blocks").toArray()) {
@@ -663,10 +675,14 @@ bool AbstractPostSelector::matchRepostCondition(const QJsonObject &object) const
     if (!isRepost())
         return true;
 
-    QJsonObject op = getOperation(object, "app.bsky.feed.repost");
-    bool is = !op.isEmpty();
+    const bool is = isRepostOperation(object);
 
     return (repostCondition() == 0) ? is : !is; // only : exclude
+}
+
+bool AbstractPostSelector::isRepostOperation(const QJsonObject &object) const
+{
+    return !getOperation(object, "app.bsky.feed.repost").isEmpty();
 }
 
 QString AbstractPostSelector::getRepo(const QJsonObject &object) const
