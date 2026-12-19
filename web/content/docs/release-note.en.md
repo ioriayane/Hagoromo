@@ -10,6 +10,7 @@ description: This is a multi-column Bluesky client.
 
 - Update
   - Allow resizing the text input area in the post edit dialog
+  - Prevent the repost condition "Only" from being combined with the image, video, or quote conditions in the realtime feed editor
 - Fix
   - Fix an issue where other dialogs and menus appeared behind post dialogs after changing the stacking order of the post dialogs
   - Fix an issue where the options of the update method were cut off in the column settings dialog

@@ -111,6 +111,7 @@ The following additional conditions can be set as detailed settings for account 
   - Selection items
     - `Only` : Only reposts
     - `Exclude` : Exclude reposts
+  - `Only` cannot be combined with Image, Video, or Quote.
 
 ## Editing and deleting Realtime feeds
 
