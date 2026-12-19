@@ -3,6 +3,7 @@
 
 #include <QObject>
 #include <QJsonObject>
+#include <QMutex>
 
 #include <atomic>
 
@@ -138,6 +139,8 @@ protected:
     QString extractRkey(const QString &path) const;
 
 private:
+    bool isReactionCandidate(const QString &uri) const;
+
     QList<AbstractPostSelector *> m_children;
     QString m_did; // of account
     QString m_handle; // of account
@@ -163,6 +166,8 @@ private:
     QString m_listUri;
     QString m_listName;
     // リアクションを受信したときにUI側に上げるかを判断するためのポストの候補
+    // (追加はメインスレッド、参照はセレクターのスレッドから行うのでm_reactionMutexで保護する)
+    mutable QMutex m_reactionMutex;
     QStringList m_reationCandidates; // uri
     QHash<QString, QString>
             m_reationCandidatesCids; // QHash<uri, cid>

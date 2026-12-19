@@ -1,5 +1,7 @@
 #include "followingpostselector.h"
 
+#include <QMutexLocker>
+
 namespace RealtimeFeed {
 
 FollowingPostSelector::FollowingPostSelector(QObject *parent) : AbstractPostSelector { parent }
@@ -25,11 +27,13 @@ bool FollowingPostSelector::judge(const QJsonObject &object)
                     UserInfo user;
                     user.did = subject;
                     user.rkey = extractRkey(path);
+                    QMutexLocker locker(&m_mutex);
                     m_following[user.did] = user;
                 }
             } else if (action == "delete") {
                 QString rkey = extractRkey(op.value("path").toString());
                 if (!rkey.isEmpty()) {
+                    QMutexLocker locker(&m_mutex);
                     for (const auto &user : std::as_const(m_following)) {
                         if (user.rkey == rkey) {
                             m_following.remove(user.did);
@@ -41,7 +45,7 @@ bool FollowingPostSelector::judge(const QJsonObject &object)
         }
     }
 
-    return isTarget(object) && m_following.contains(getRepo(object)) && matchImageCondition(object)
+    return isTarget(object) && containsUser(getRepo(object)) && matchImageCondition(object)
             && matchMovieCondition(object) && matchQuoteCondition(object)
             && matchRepostCondition(object);
 }
@@ -59,6 +63,7 @@ QStringList FollowingPostSelector::canContain() const
 void FollowingPostSelector::setFollowing(const QList<UserInfo> &following)
 {
     AbstractPostSelector::setFollowing(following);
+    QMutexLocker locker(&m_mutex);
     for (const auto &user : following) {
         m_following[user.did] = user;
     }
@@ -66,11 +71,19 @@ void FollowingPostSelector::setFollowing(const QList<UserInfo> &following)
 
 UserInfo FollowingPostSelector::getUser(const QString &did) const
 {
-    if (m_following.contains(did)) {
-        return m_following.value(did);
-    } else {
-        return AbstractPostSelector::getUser(did);
+    {
+        QMutexLocker locker(&m_mutex);
+        if (m_following.contains(did)) {
+            return m_following.value(did);
+        }
     }
+    return AbstractPostSelector::getUser(did);
+}
+
+bool FollowingPostSelector::containsUser(const QString &did) const
+{
+    QMutexLocker locker(&m_mutex);
+    return m_following.contains(did);
 }
 
 bool FollowingPostSelector::needFollowing() const

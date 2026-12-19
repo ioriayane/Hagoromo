@@ -13,6 +13,8 @@ description: This is a multi-column Bluesky client.
 - Fix
   - Fix an issue where other dialogs and menus appeared behind post dialogs after changing the stacking order of the post dialogs
   - Fix an issue where the options of the update method were cut off in the column settings dialog
+  - Fix an issue where reposts were displayed in realtime feeds even when the conditions were set to no images, no videos, or excluding quotes
+  - Fix an issue that could, in rare cases, cause a crash while receiving realtime feeds
 
 ### v0.69.0 - 2026/12/18
 

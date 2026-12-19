@@ -11,6 +11,7 @@
 #include <QJsonObject>
 #include <QJsonArray>
 #include <QDebug>
+#include <QMutexLocker>
 
 namespace RealtimeFeed {
 
@@ -392,6 +393,7 @@ QList<OperationInfo> AbstractPostSelector::getOperationInfos(const QJsonObject &
                                                     .value("uri")
                                                     .toString();
                 } else if (info.action == OperationActionType::Delete) {
+                    QMutexLocker locker(&m_reactionMutex);
                     info.cid = m_reationCandidatesCids.value(info.uri, QString());
                 }
                 infos.append(info);
@@ -426,7 +428,7 @@ bool AbstractPostSelector::judgeReaction(const QJsonObject &object)
                                                         .toObject()
                                                         .value("uri")
                                                         .toString();
-                    if (m_reationCandidates.contains(reacted_uri)) {
+                    if (isReactionCandidate(reacted_uri)) {
                         return true;
                     }
                 }
@@ -439,12 +441,12 @@ bool AbstractPostSelector::judgeReaction(const QJsonObject &object)
                                                         .toObject()
                                                         .value("uri")
                                                         .toString();
-                    if (m_reationCandidates.contains(reacted_uri)) {
+                    if (isReactionCandidate(reacted_uri)) {
                         return true;
                     }
                 }
             } else if (path.startsWith("app.bsky.feed.post/")) {
-                if (action == "delete" && m_reationCandidates.contains(uri)) {
+                if (action == "delete" && isReactionCandidate(uri)) {
                     return true;
                 }
             }
@@ -454,8 +456,15 @@ bool AbstractPostSelector::judgeReaction(const QJsonObject &object)
     return false;
 }
 
+bool AbstractPostSelector::isReactionCandidate(const QString &uri) const
+{
+    QMutexLocker locker(&m_reactionMutex);
+    return m_reationCandidates.contains(uri);
+}
+
 void AbstractPostSelector::appendReactionCandidate(const QString &uri, const QString &cid)
 {
+    QMutexLocker locker(&m_reactionMutex);
     if (m_reationCandidates.contains(uri))
         return;
     m_reationCandidates.push_back(uri);
