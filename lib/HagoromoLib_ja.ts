@@ -270,7 +270,7 @@
 <context>
     <name>RealtimeFeed::FollowersPostSelector</name>
     <message>
-        <location filename="realtime/followerspostselector.cpp" line="8"/>
+        <location filename="realtime/followerspostselector.cpp" line="10"/>
         <source>Followers</source>
         <translation>フォロワー</translation>
     </message>
@@ -278,7 +278,7 @@
 <context>
     <name>RealtimeFeed::FollowingPostSelector</name>
     <message>
-        <location filename="realtime/followingpostselector.cpp" line="8"/>
+        <location filename="realtime/followingpostselector.cpp" line="10"/>
         <source>Following</source>
         <translation>フォロー</translation>
     </message>
@@ -286,7 +286,7 @@
 <context>
     <name>RealtimeFeed::ListPostsSelector</name>
     <message>
-        <location filename="realtime/listpostsselector.cpp" line="8"/>
+        <location filename="realtime/listpostsselector.cpp" line="10"/>
         <source>List</source>
         <translation>リスト</translation>
     </message>
