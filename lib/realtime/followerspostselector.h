@@ -3,8 +3,6 @@
 
 #include "abstractpostselector.h"
 
-#include <QMutex>
-
 namespace RealtimeFeed {
 
 class FollowersPostSelector : public AbstractPostSelector
@@ -24,10 +22,6 @@ public:
     virtual bool needFollowers() const;
 
 private:
-    bool containsUser(const QString &did) const;
-
-    // 更新はセレクターのスレッド、参照はメインスレッドからも行うのでm_mutexで保護する
-    mutable QMutex m_mutex;
     QHash<QString, UserInfo> m_followers;
 };
 

@@ -60,8 +60,7 @@ private:
     void scheduleReloadEditedPost(const QString &uri, int attempt);
     void reloadEditedPost(const QString &uri, int attempt);
     void onCatchingUpChanged(bool catching_up);
-    void appendBackfillPosts(RealtimeFeed::AbstractPostSelector *selector,
-                             const QList<QJsonObject> &objects);
+    void appendBackfillPosts(const QList<RealtimeFeed::OperationInfo> &infos);
     void flushBackfillPosts();
 
     bool m_runningCue;

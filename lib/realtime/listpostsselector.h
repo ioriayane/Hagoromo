@@ -3,8 +3,6 @@
 
 #include "abstractpostselector.h"
 
-#include <QMutex>
-
 namespace RealtimeFeed {
 
 class ListPostsSelector : public AbstractPostSelector
@@ -25,10 +23,6 @@ public:
     virtual QStringList getListUris() const;
 
 private:
-    bool containsUser(const QString &did) const;
-
-    // 更新はセレクターのスレッド、参照はメインスレッドからも行うのでm_mutexで保護する
-    mutable QMutex m_mutex;
     QHash<QString, UserInfo> m_members;
 };
 

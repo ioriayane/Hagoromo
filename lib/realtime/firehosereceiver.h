@@ -8,6 +8,7 @@
 #include <QMutex>
 #include <QObject>
 #include <QPointer>
+#include <QSet>
 #include <QThread>
 #include <QTimer>
 
@@ -54,7 +55,7 @@ public:
     AbstractPostSelector *getSelector(QObject *parent) const;
     bool containsSelector(QObject *parent) const;
     int countSelector() const;
-    bool selectorIsReady(QObject *parent);
+    bool selectorIsReady(QObject *parent) const;
     void activateSelector(QObject *parent, int max_backfill);
 
 #ifdef QT_DEBUG // HAGOROMO_UNIT_TEST
@@ -112,6 +113,9 @@ private:
 
     QHash<QObject *, QPointer<AbstractPostSelector>> m_selectorHash;
     QHash<QObject *, QPointer<QThread>> m_selectorThreadHash;
+    // activateSelector()を呼んだセレクターのキー
+    // (セレクターのready()はセレクターのスレッドで変わるので、こちらで判断する)
+    QSet<QObject *> m_activatedSelectors;
     AtProtocolInterface::ComAtprotoSyncSubscribeReposEx m_client;
     QTimer m_wdgTimer;
     int m_wdgCounter;

@@ -11,7 +11,6 @@
 #include <QJsonObject>
 #include <QJsonArray>
 #include <QDebug>
-#include <QMutexLocker>
 
 namespace RealtimeFeed {
 
@@ -19,7 +18,6 @@ AbstractPostSelector::AbstractPostSelector(QObject *parent)
     : m_isArray(false),
       m_parentIsArray(true),
       m_ready(false),
-      m_backfillPending(false),
       m_key(parent),
       m_hasImage(false),
       m_imageCount(0),
@@ -399,7 +397,6 @@ QList<OperationInfo> AbstractPostSelector::getOperationInfos(const QJsonObject &
                                                     .value("uri")
                                                     .toString();
                 } else if (info.action == OperationActionType::Delete) {
-                    QMutexLocker locker(&m_reactionMutex);
                     info.cid = m_reationCandidatesCids.value(info.uri, QString());
                 }
                 infos.append(info);
@@ -439,7 +436,7 @@ bool AbstractPostSelector::judgeReaction(const QJsonObject &object)
                                                         .toObject()
                                                         .value("uri")
                                                         .toString();
-                    if (isReactionCandidate(reacted_uri)) {
+                    if (m_reationCandidates.contains(reacted_uri)) {
                         return true;
                     }
                 }
@@ -452,12 +449,12 @@ bool AbstractPostSelector::judgeReaction(const QJsonObject &object)
                                                         .toObject()
                                                         .value("uri")
                                                         .toString();
-                    if (isReactionCandidate(reacted_uri)) {
+                    if (m_reationCandidates.contains(reacted_uri)) {
                         return true;
                     }
                 }
             } else if (path.startsWith("app.bsky.feed.post/")) {
-                if (action == "delete" && isReactionCandidate(uri)) {
+                if (action == "delete" && m_reationCandidates.contains(uri)) {
                     return true;
                 }
             }
@@ -467,15 +464,8 @@ bool AbstractPostSelector::judgeReaction(const QJsonObject &object)
     return false;
 }
 
-bool AbstractPostSelector::isReactionCandidate(const QString &uri) const
-{
-    QMutexLocker locker(&m_reactionMutex);
-    return m_reationCandidates.contains(uri);
-}
-
 void AbstractPostSelector::appendReactionCandidate(const QString &uri, const QString &cid)
 {
-    QMutexLocker locker(&m_reactionMutex);
     if (m_reationCandidates.contains(uri))
         return;
     m_reationCandidates.push_back(uri);
@@ -761,15 +751,21 @@ void AbstractPostSelector::setRepostCondition(int newRepostCondition)
 // スレッドとして実行する場合にまとめて実行するスロット
 void AbstractPostSelector::judgeSelectionAndReaction(const QJsonObject &object)
 {
-    if (m_backfillPending) {
-        // 保持している受信データにも含まれているので、ここでは処理しない
+    if (!ready()) {
+        // 開始前に届いたものは保持している受信データにも含まれているので、ここでは処理しない
         return;
     }
     if (judgeReaction(object)) {
-        emit reacted(object);
+        const QList<OperationInfo> infos = getOperationInfos(object, true);
+        if (!infos.isEmpty()) {
+            emit reacted(infos);
+        }
     }
     if (judge(object)) {
-        emit selected(object);
+        const QList<OperationInfo> infos = getOperationInfos(object);
+        if (!infos.isEmpty()) {
+            emit selected(infos);
+        }
     }
 }
 
@@ -884,16 +880,6 @@ void AbstractPostSelector::setReady(bool newReady)
         child->setReady(newReady);
     }
     m_ready = newReady;
-}
-
-bool AbstractPostSelector::backfillPending() const
-{
-    return m_backfillPending;
-}
-
-void AbstractPostSelector::setBackfillPending(bool newBackfillPending)
-{
-    m_backfillPending = newBackfillPending;
 }
 
 bool AbstractPostSelector::parentIsArray() const

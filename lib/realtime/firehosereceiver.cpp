@@ -231,9 +231,8 @@ void FirehoseReceiver::removeSelector(QObject *parent)
         m_selectorHash.remove(parent);
         if (s) {
             qDebug().quote() << "removeSelector" << s << s->type();
-            removeThreadSelector(s->key());
-            s->deleteLater();
         }
+        removeThreadSelector(parent);
         qDebug().quote() << "remain count" << m_selectorHash.count();
     }
     for (const auto key : m_selectorHash.keys()) {
@@ -253,11 +252,8 @@ void FirehoseReceiver::removeSelector(QObject *parent)
 void FirehoseReceiver::removeAllSelector()
 {
     m_selectorMutex.lock();
-    for (auto s : std::as_const(m_selectorHash)) {
-        if (s) {
-            removeThreadSelector(s->key());
-            s->deleteLater();
-        }
+    for (const auto key : m_selectorHash.keys()) {
+        removeThreadSelector(key);
     }
     m_selectorHash.clear();
     m_selectorMutex.unlock();
@@ -281,13 +277,9 @@ int FirehoseReceiver::countSelector() const
     return m_selectorHash.count();
 }
 
-bool FirehoseReceiver::selectorIsReady(QObject *parent)
+bool FirehoseReceiver::selectorIsReady(QObject *parent) const
 {
-    AbstractPostSelector *selector = getSelector(parent);
-    if (selector == nullptr) {
-        return false;
-    }
-    return selector->ready();
+    return getSelector(parent) != nullptr && m_activatedSelectors.contains(parent);
 }
 
 void FirehoseReceiver::activateSelector(QObject *parent, int max_backfill)
@@ -296,19 +288,23 @@ void FirehoseReceiver::activateSelector(QObject *parent, int max_backfill)
     if (selector == nullptr) {
         return;
     }
-    // 保持している受信データを流し終えるまで、セレクターにはリアルタイムの受信データを無視させる
     // 保持とセレクターへの通知はどちらもこのスレッドで行うので、
-    // ここまでに通知した受信データはすべて保持しているデータに含まれ、
+    // ここまでに通知した受信データはすべて保持しているデータに含まれる(開始前なので無視される)
     // 以降に通知する受信データはセレクターのスレッドで保持データの後に処理される
-    selector->setBackfillPending(true);
-    selector->setReady(true);
+    m_activatedSelectors.insert(parent);
     const QList<RetainedEvent> events = m_retainedEvents;
     qDebug().noquote() << "activateSelector" << selector->type() << "retained" << events.count();
     QMetaObject::invokeMethod(
             selector,
             [selector, events, max_backfill]() {
+                selector->setReady(true);
                 QList<QJsonObject> objects;
                 for (const auto &event : events) {
+                    if (QThread::currentThread()->isInterruptionRequested()) {
+                        // カラムが閉じられたので残りは処理しない
+                        selector->setReady(false);
+                        return;
+                    }
                     const QJsonObject json =
                             ComAtprotoSyncSubscribeReposEx::convertJetStreamMessage(event.message);
                     if (!json.isEmpty() && selector->judge(json)) {
@@ -319,10 +315,13 @@ void FirehoseReceiver::activateSelector(QObject *parent, int max_backfill)
                         }
                     }
                 }
-                selector->setBackfillPending(false);
                 qDebug().noquote() << "backfilled" << selector->type() << objects.count();
-                if (!objects.isEmpty()) {
-                    emit selector->backfilled(objects);
+                QList<OperationInfo> infos;
+                for (const auto &object : std::as_const(objects)) {
+                    infos.append(selector->getOperationInfos(object));
+                }
+                if (!infos.isEmpty()) {
+                    emit selector->backfilled(infos);
                 }
             },
             Qt::QueuedConnection);
@@ -331,15 +330,21 @@ void FirehoseReceiver::activateSelector(QObject *parent, int max_backfill)
 #ifdef QT_DEBUG // HAGOROMO_UNIT_TEST
 void FirehoseReceiver::testReceived(const QJsonObject &json)
 {
-    for (auto s : std::as_const(m_selectorHash)) {
-        if (!s) {
-            // already deleted
-        } else if (!s->ready()) {
-            // no op
-        } else if (s->judge(json)) {
-            qDebug().noquote().nospace() << QJsonDocument(json).toJson();
-            emit s->selected(json);
+    for (const auto key : m_selectorHash.keys()) {
+        if (!selectorIsReady(key)) {
+            continue;
         }
+        AbstractPostSelector *s = getSelector(key);
+        // 実際の受信と同じくセレクターのスレッドで判定させる
+        QMetaObject::invokeMethod(
+                s,
+                [s, json]() {
+                    if (s->judge(json)) {
+                        qDebug().noquote().nospace() << QJsonDocument(json).toJson();
+                        emit s->selected(s->getOperationInfos(json));
+                    }
+                },
+                Qt::BlockingQueuedConnection);
     }
 }
 
@@ -485,6 +490,8 @@ void FirehoseReceiver::appendThreadSelector(AbstractPostSelector *selector)
     auto t = new QThread();
     m_selectorThreadHash[selector->key()] = t;
     selector->moveToThread(t);
+    // スレッドが終了した後のdeleteLater()は実行されないので、終了するときに破棄させる
+    connect(t, &QThread::finished, selector, &QObject::deleteLater);
     t->start();
 
     connect(this, &FirehoseReceiver::judgeSelectionAndReaction, selector,
@@ -499,11 +506,14 @@ void FirehoseReceiver::removeThreadSelector(QObject *parent)
         auto t = m_selectorThreadHash[parent];
         m_selectorThreadHash.remove(parent);
         if (t) {
+            // 保持している受信データを処理中のときは打ち切らせる
+            t->requestInterruption();
             t->quit();
             t->wait();
+            t->deleteLater();
         }
-        t->deleteLater();
     }
+    m_activatedSelectors.remove(parent);
 }
 
 void FirehoseReceiver::updateReceivedCursorState(const QJsonObject &json)

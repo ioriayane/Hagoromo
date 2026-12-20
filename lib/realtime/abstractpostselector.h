@@ -3,9 +3,6 @@
 
 #include <QObject>
 #include <QJsonObject>
-#include <QMutex>
-
-#include <atomic>
 
 namespace RealtimeFeed {
 
@@ -82,8 +79,6 @@ public:
     void setParentIsArray(bool newParentIsArray);
     bool ready() const;
     void setReady(bool newReady);
-    bool backfillPending() const;
-    void setBackfillPending(bool newBackfillPending);
     QString handle() const;
     void setHandle(const QString &newHandle);
     QString displayName() const;
@@ -115,9 +110,10 @@ public:
     QObject *key() const;
 
 signals:
-    void selected(const QJsonObject &object);
-    void reacted(const QJsonObject &object);
-    void backfilled(const QList<QJsonObject> &objects);
+    // 受け取る側がセレクターを参照しなくて済むように、必要な情報に変換してから通知する
+    void selected(const QList<OperationInfo> &infos);
+    void reacted(const QList<OperationInfo> &infos);
+    void backfilled(const QList<OperationInfo> &infos);
 
 public slots:
     void judgeSelectionAndReaction(const QJsonObject &object);
@@ -139,8 +135,6 @@ protected:
     QString extractRkey(const QString &path) const;
 
 private:
-    bool isReactionCandidate(const QString &uri) const;
-
     QList<AbstractPostSelector *> m_children;
     QString m_did; // of account
     QString m_handle; // of account
@@ -150,9 +144,6 @@ private:
     bool m_isArray;
     bool m_parentIsArray;
     bool m_ready;
-    // 保持している受信データを流し終えるまでリアルタイムの受信データを無視する
-    // (設定はメインスレッド、参照はセレクターのスレッドから行うのでatomic)
-    std::atomic<bool> m_backfillPending;
     QObject *m_key;
 
     bool m_hasImage;
@@ -166,8 +157,6 @@ private:
     QString m_listUri;
     QString m_listName;
     // リアクションを受信したときにUI側に上げるかを判断するためのポストの候補
-    // (追加はメインスレッド、参照はセレクターのスレッドから行うのでm_reactionMutexで保護する)
-    mutable QMutex m_reactionMutex;
     QStringList m_reationCandidates; // uri
     QHash<QString, QString>
             m_reationCandidatesCids; // QHash<uri, cid>

@@ -1,7 +1,5 @@
 #include "listpostsselector.h"
 
-#include <QMutexLocker>
-
 namespace RealtimeFeed {
 
 ListPostsSelector::ListPostsSelector(QObject *parent) : AbstractPostSelector { parent }
@@ -26,7 +24,6 @@ bool RealtimeFeed::ListPostsSelector::judge(const QJsonObject &object)
                 if (!block.isEmpty()) {
                     QString list_uri = block.value("value").toObject().value("list").toString();
                     QString subject = block.value("value").toObject().value("subject").toString();
-                    QMutexLocker locker(&m_mutex);
                     if (list_uri == listUri() && !m_members.contains(subject)) {
                         UserInfo user;
                         user.did = subject;
@@ -37,7 +34,6 @@ bool RealtimeFeed::ListPostsSelector::judge(const QJsonObject &object)
             } else if (action == "delete") {
                 QString rkey = extractRkey(op.value("path").toString());
                 if (!rkey.isEmpty()) {
-                    QMutexLocker locker(&m_mutex);
                     for (const auto &user : std::as_const(m_members)) {
                         if (user.rkey == rkey) {
                             m_members.remove(user.did);
@@ -49,7 +45,7 @@ bool RealtimeFeed::ListPostsSelector::judge(const QJsonObject &object)
         }
     }
 
-    return isTarget(object) && containsUser(getRepo(object)) && matchImageCondition(object)
+    return isTarget(object) && m_members.contains(getRepo(object)) && matchImageCondition(object)
             && matchMovieCondition(object) && matchQuoteCondition(object)
             && matchRepostCondition(object);
 }
@@ -69,7 +65,6 @@ void ListPostsSelector::setListMembers(const QString &list_uri, const QList<User
     if (list_uri != listUri())
         return;
 
-    QMutexLocker locker(&m_mutex);
     for (const auto &user : members) {
         m_members[user.did] = user;
     }
@@ -77,19 +72,11 @@ void ListPostsSelector::setListMembers(const QString &list_uri, const QList<User
 
 UserInfo ListPostsSelector::getUser(const QString &did) const
 {
-    {
-        QMutexLocker locker(&m_mutex);
-        if (m_members.contains(did)) {
-            return m_members.value(did);
-        }
+    if (m_members.contains(did)) {
+        return m_members.value(did);
+    } else {
+        return AbstractPostSelector::getUser(did);
     }
-    return AbstractPostSelector::getUser(did);
-}
-
-bool ListPostsSelector::containsUser(const QString &did) const
-{
-    QMutexLocker locker(&m_mutex);
-    return m_members.contains(did);
 }
 
 bool ListPostsSelector::needListMembers() const

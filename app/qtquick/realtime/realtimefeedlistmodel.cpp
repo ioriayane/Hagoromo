@@ -88,40 +88,42 @@ bool RealtimeFeedListModel::getLatest()
     selector->setDid(account().did);
     selector->setHandle(account().handle);
     selector->setDisplayName(account().displayName);
-    connect(selector, &AbstractPostSelector::selected, this, [=](const QJsonObject &object) {
-        // qDebug().noquote() << QJsonDocument(object).toJson();
-        if (FirehoseReceiver::getInstance()->catchingUp()) {
-            // 追いつくまでは取得せずに新しいものだけ残しておく
-            appendBackfillPosts(selector, QList<QJsonObject>() << object);
-            return;
-        }
-        for (const auto &info : selector->getOperationInfos(object)) {
-            if (info.action == OperationActionType::Create) {
-                m_cueGetPosts.append(info);
-            }
-        }
-        if (!m_cueGetPosts.isEmpty() && !m_runningCue) {
+    // 通知はセレクターのスレッドから届く。カラムを閉じるとセレクターは破棄されるので、
+    // 受け取る側ではセレクターを参照しない
+    connect(selector, &AbstractPostSelector::selected, this,
+            [=](const QList<OperationInfo> &infos) {
+                if (FirehoseReceiver::getInstance()->catchingUp()) {
+                    // 追いつくまでは取得せずに新しいものだけ残しておく
+                    appendBackfillPosts(infos);
+                    return;
+                }
+                for (const auto &info : infos) {
+                    if (info.action == OperationActionType::Create) {
+                        m_cueGetPosts.append(info);
+                    }
+                }
+                if (!m_cueGetPosts.isEmpty() && !m_runningCue) {
 #ifdef QT_DEBUG
-            {
-                QDateTime date =
-                        QDateTime::fromString(m_cueGetPosts.first().time, Qt::ISODateWithMs);
-                qDebug().noquote()
-                        << "DIFF" << QString::number(date.msecsTo(QDateTime::currentDateTimeUtc()));
-            }
+                    {
+                        QDateTime date = QDateTime::fromString(m_cueGetPosts.first().time,
+                                                               Qt::ISODateWithMs);
+                        qDebug().noquote()
+                                << "DIFF"
+                                << QString::number(date.msecsTo(QDateTime::currentDateTimeUtc()));
+                    }
 #endif
-            getQueuedPosts();
-        }
-    });
+                    getQueuedPosts();
+                }
+            });
     connect(selector, &AbstractPostSelector::backfilled, this,
-            [=](const QList<QJsonObject> &objects) {
+            [=](const QList<OperationInfo> &infos) {
                 // 開始前に受信して保持されていたデータのうち選択されたもの
-                appendBackfillPosts(selector, objects);
+                appendBackfillPosts(infos);
                 if (!FirehoseReceiver::getInstance()->catchingUp()) {
                     flushBackfillPosts();
                 }
             });
-    connect(selector, &AbstractPostSelector::reacted, this, [=](const QJsonObject &object) {
-        const QList<OperationInfo> infos = selector->getOperationInfos(object, true);
+    connect(selector, &AbstractPostSelector::reacted, this, [=](const QList<OperationInfo> &infos) {
         for (const auto &info : infos) {
 #ifdef QT_DEBUG
             {
@@ -373,13 +375,24 @@ void RealtimeFeedListModel::finishGetting(RealtimeFeed::AbstractPostSelector *se
         // qDebug().noquote() << "Followers" << users;
         qDebug().noquote() << "Following count : " << m_followings.count();
         qDebug().noquote() << "Followers count : " << m_followers.count();
-        selector->setFollowing(m_followings);
-        selector->setFollowers(m_followers);
         for (const auto &list_uri : m_list_members.keys()) {
             qDebug().noquote() << "Members count : " << m_list_members.value(list_uri).count()
                                << list_uri;
-            selector->setListMembers(list_uri, m_list_members.value(list_uri));
         }
+        // 一覧は受信データの判定中に更新されるので、設定もセレクターのスレッドで行う
+        const QList<UserInfo> followings = m_followings;
+        const QList<UserInfo> followers = m_followers;
+        const QMap<QString, QList<UserInfo>> list_members = m_list_members;
+        QMetaObject::invokeMethod(
+                selector,
+                [selector, followings, followers, list_members]() {
+                    selector->setFollowing(followings);
+                    selector->setFollowers(followers);
+                    for (const auto &list_uri : list_members.keys()) {
+                        selector->setListMembers(list_uri, list_members.value(list_uri));
+                    }
+                },
+                Qt::QueuedConnection);
         // 保持している受信データを流してから受信を始める
         FirehoseReceiver::getInstance()->activateSelector(this, BACKFILL_POSTS_MAX);
 #ifdef HAGOROMO_UNIT_TEST
@@ -792,17 +805,11 @@ void RealtimeFeedListModel::onCatchingUpChanged(bool catching_up)
     }
 }
 
-void RealtimeFeedListModel::appendBackfillPosts(RealtimeFeed::AbstractPostSelector *selector,
-                                                const QList<QJsonObject> &objects)
+void RealtimeFeedListModel::appendBackfillPosts(const QList<OperationInfo> &infos)
 {
-    if (selector == nullptr) {
-        return;
-    }
-    for (const auto &object : objects) {
-        for (const auto &info : selector->getOperationInfos(object)) {
-            if (info.action == OperationActionType::Create) {
-                m_backfillPosts.append(info);
-            }
+    for (const auto &info : infos) {
+        if (info.action == OperationActionType::Create) {
+            m_backfillPosts.append(info);
         }
     }
     // 新しいものから上限件数まで残す
