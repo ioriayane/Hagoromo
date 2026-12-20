@@ -34,7 +34,7 @@ Jetstream から受信したデータを条件で選び、ポストを随時カ�
 | ルール | 利用者が作成し、名前を付けて保存した条件 |
 | さかのぼり受信 | アプリの起動後最初の接続で、指定した時間だけ過去の受信データから受信すること |
 | 追いつき中 | さかのぼり受信を始めてから、受信データの時刻が現在時刻に近づくまでの間 |
-| 保持データ | 後から開始するカラムのために `FirehoseReceiver` が保持しておく、ポストとリポストの受信データ |
+| 保持データ | 後から開始するカラムのために `FirehoseWorker` が保持しておく、ポストとリポストの受信データ |
 | リアクション | いいね、リポスト、ポストの削除。表示中のポストの件数や行の削除に使う |
 
 ---
@@ -43,7 +43,8 @@ Jetstream から受信したデータを条件で選び、ポストを随時カ�
 
 | クラス・ファイル | 役割 |
 |---|---|
-| `FirehoseReceiver`(`lib/realtime/firehosereceiver.h`) | アプリ全体で 1 つのシングルトン。Jetstream への接続、再接続、さかのぼり受信、保持データ、受信量の集計を行う |
+| `FirehoseReceiver`(`lib/realtime/firehosereceiver.h`) | アプリ全体で 1 つのシングルトン。メインスレッドで使う窓口で、処理を `FirehoseWorker` に依頼し、通知された接続状態などを保持する |
+| `FirehoseWorker`(`lib/realtime/firehoseworker.h`) | Jetstream への接続、再接続、さかのぼり受信、保持データ、受信量の集計、セレクターの所有と判定の呼び出し |
 | `ComAtprotoSyncSubscribeReposEx`(`lib/extension/com/atproto/sync/`) | WebSocket の通信。Jetstream の受信データを Firehose の形式(`repo`、`ops`、`blocks`)に変換する |
 | `AbstractPostSelector` と派生クラス(`lib/realtime/*postselector.h`) | 条件の判定 |
 | `RealtimeFeedListModel`(`app/qtquick/realtime/`) | カラムのモデル。`TimelineListModel` を継承し、選ばれたポストを `getPosts` で取得して表示する |
@@ -52,54 +53,62 @@ Jetstream から受信したデータを条件で選び、ポストを随時カ�
 | `RealtimeFeedEditorDialog.qml`、`SelectorDelegate.qml` | 条件の編集ダイアログ |
 | `RealtimeFeedStatus.qml` | 受信状態の表示 |
 
-接続はすべてのカラムで共有する。カラムごとに 1 つのセレクター(木構造の根)を `FirehoseReceiver` に登録し、セレクターはカラムごとのスレッドで判定する。
+接続はすべてのカラムで共有する。カラムごとに 1 つのセレクター(木構造の根)を `FirehoseReceiver` に登録し、受信から判定までを 1 つの受信スレッドで処理する。
 
 ```mermaid
 flowchart LR
-    JS["Jetstream"] -->|WebSocket| WS["ComAtprotoSyncSubscribeReposEx<br/>(受信: メインスレッド<br/>解析・変換: 変換スレッド)"]
-    WS -->|received| FR["FirehoseReceiver<br/>(メインスレッド)"]
-    FR -->|judgeSelectionAndReaction| S1["カラム A のセレクター<br/>(スレッド A)"]
-    FR -->|judgeSelectionAndReaction| S2["カラム B のセレクター<br/>(スレッド B)"]
+    JS["Jetstream"] -->|WebSocket| WS
+    subgraph T["受信スレッド"]
+        WS["ComAtprotoSyncSubscribeReposEx"] -->|received| FW["FirehoseWorker"]
+        FW -->|judgeSelectionAndReaction| S1["カラム A のセレクター"]
+        FW -->|judgeSelectionAndReaction| S2["カラム B のセレクター"]
+    end
+    FR["FirehoseReceiver<br/>(メインスレッド)"] -->|開始・停止・セレクターの登録と削除| FW
+    FW -->|接続状態・受信量・追いつき中| FR
     S1 -->|selected / reacted / backfilled| M1["カラム A の<br/>RealtimeFeedListModel"]
     S2 -->|selected / reacted / backfilled| M2["カラム B の<br/>RealtimeFeedListModel"]
     M1 -->|getPosts| AV["AppView"]
     M2 -->|getPosts| AV
 ```
 
-`FirehoseReceiver` は受信データを受け取るたびに次の順で処理する。
+`FirehoseWorker` は受信データを受け取るたびに次の順で処理する。
 
 1. 監視タイマーのカウンターを 0 に戻し、カーソル用の `seq` と時刻を記録する([3.3](#33-カーソル))。
 2. 追いつき中であれば、追いついたか判定する([4.2](#42-追いつきの判定))。
 3. `#commit` 以外は、ここで終了する。
 4. ポストまたはリポストの作成であれば保持データに追加する([4.3](#43-後から開始するカラム))。
 5. 受信量を集計する([8.2](#82-受信状態の表示))。
-6. `judgeSelectionAndReaction` シグナルで、すべてのセレクターに受信データを渡す。
+6. 開始済みのすべてのセレクターの `judgeSelectionAndReaction()` を順に呼び出す。
 
 ### 2.1 スレッドの分担
 
 | スレッド | 処理 |
 |---|---|
-| メインスレッド | WebSocket の受信、`FirehoseReceiver` の処理、ポストの取得と表示 |
-| 変換スレッド(アプリ全体で 1 つ) | 受信データの解析と Firehose の形式への変換 |
-| セレクターのスレッド(カラムごとに 1 つ) | 条件とリアクションの判定、選ばれた受信データの `OperationInfo` への変換 |
+| メインスレッド | `FirehoseReceiver` の処理、ポストの取得と表示 |
+| 受信スレッド(アプリ全体で 1 つ) | WebSocket の受信、受信データの解析と変換、`FirehoseWorker` の処理、すべてのカラムの条件とリアクションの判定、選ばれた受信データの `OperationInfo` への変換 |
 
-リアクションの候補([5.5](#55-リアクションの判定))と、フォロー、フォロワー、リストのメンバーの一覧([5.4](#54-一覧の更新))は、受信を始めるとセレクターのスレッドで更新される。競合を防ぐため、次のとおりセレクターのスレッドだけで読み書きし、排他制御は使わない。
+受信スレッドを 1 つにしているのは、受信データをスレッドの間で受け渡す処理が、判定そのものより重いためである。判定は 1 カラムあたり約 5 マイクロ秒で終わるので、カラムが増えても 1 つのスレッドで処理できる(2026 年 12 月の実測)。
 
-- 一覧の設定と判定の開始は、`QMetaObject::invokeMethod()` でセレクターのスレッドに実行させる。
+受信スレッドとメインスレッドの競合を防ぐため、次のとおり受け渡す。排他制御は使わない。
+
+- `FirehoseReceiver` は `QMetaObject::invokeMethod()` で `FirehoseWorker` に処理を依頼する。依頼した順に実行される。メインスレッドは完了を待たない。
+- `FirehoseReceiver` の `status()`、`catchingUp()`、`receiving()` などは、`FirehoseWorker` から最後に通知された値を返す。`start()` などの直後は、まだ変わっていないことがある。
+- `receivingChanged` は、受信を始めたときと途切れたときだけ通知される。受信中に追加したカラムは、`getLatest()` で `receiving()` を確認する。
+- WebSocket は `FirehoseWorker::initialize()` で作成する。メインスレッドで作成すると、受信がメインスレッドで動く。
+
+リアクションの候補([5.5](#55-リアクションの判定))と、フォロー、フォロワー、リストのメンバーの一覧([5.4](#54-一覧の更新))は、受信スレッドだけで読み書きする。
+
+- 一覧の設定は、`QMetaObject::invokeMethod()` で受信スレッドに実行させる。
 - セレクターは、カラムの処理に必要な情報を `OperationInfo`(`uri`、`cid`、リポストしたアカウントのハンドルなど)に変換してから、`selected`、`reacted`、`backfilled` で渡す。カラムは通知を受け取った後にセレクターを参照しない。
 - メインスレッドから開始済みか調べるときは、セレクターの `ready()` ではなく `FirehoseReceiver::selectorIsReady()` を使う。
 
 メインスレッドからセレクターを直接呼び出せるのは、アカウントの情報の設定(開始前だけ)と、`needFollowing()` や `getListUris()` のように作成後に変わらない値の取得だけである。
 
-### 2.2 セレクターの破棄
+### 2.2 破棄
 
-カラムを閉じると、`removeSelector()` で次の順に破棄される。
+`appendSelector()` で登録したセレクターは `FirehoseWorker` が所有する。カラムを閉じると `removeSelector()` が呼ばれ、`FirehoseReceiver` の登録が削除されてから、受信スレッドでセレクターが破棄される。保持データを処理中であれば、残りは処理されない。
 
-1. セレクターのスレッドに終了を要求する。保持データを処理中であれば、残りを処理せずに打ち切る。
-2. スレッドが終了するときに、セレクターがそのスレッドで破棄される(`QThread::finished` に `deleteLater()` を接続している)。
-3. メインスレッドは、スレッドの終了を待ってからスレッドを破棄する。
-
-スレッドが終了した後にセレクターの `deleteLater()` を呼んでも、実行するスレッドがないため破棄されない。
+アプリの終了時は、`QCoreApplication` が破棄される前に受信スレッドを終了する(`qAddPostRoutine()` で登録している)。`FirehoseWorker`、WebSocket、残っているセレクターは、受信スレッドが終了するときに破棄される。
 
 ---
 
@@ -229,7 +238,7 @@ sequenceDiagram
 
 ### 4.3 後から開始するカラム
 
-さかのぼり受信の後に追加したカラムでも過去のポストを表示できるように、`FirehoseReceiver` は受信データの一部を保持する。
+さかのぼり受信の後に追加したカラムでも過去のポストを表示できるように、`FirehoseWorker` は受信データの一部を保持する。
 
 | 項目 | 内容 |
 |---|---|
@@ -241,11 +250,12 @@ sequenceDiagram
 
 カラムのセレクターを開始するとき(`activateSelector()`)は、次のように保持データを渡す。
 
-1. 保持データを複製し、セレクターのスレッドに処理を依頼する。
-2. セレクターのスレッドで判定を開始済みにする(`setReady(true)`)。開始前のセレクターは、渡された受信データを無視する。
-3. 複製した保持データを、セレクターのスレッドで古い順に判定する。選ばれたもののうち新しいものから 100 件を残し、`backfilled` でカラムに渡す。
+1. 保持データを複製し、セレクターを「保持データの処理中」にする。それより前に受信したデータは、セレクターには渡していない。
+2. 複製した保持データを古い順に判定する。500 件ごとに分けて処理し、その間にほかのカラムの判定や受信を進める。処理中に受信したデータは、セレクターごとに溜めておく。
+3. 選ばれたもののうち新しいものから 100 件を、`backfilled` でカラムに渡す。
+4. 溜めておいたデータを判定し、以降は受信するたびに判定する。
 
-保持データへの追加とセレクターへの通知はどちらもメインスレッドで、追加を先に行う。そのため、1 の時点までに通知された受信データはすべて複製した保持データに含まれ、開始前なのでセレクターに無視される。以降の受信データは 3 の後に処理される。受信データは漏れも重複もしない。
+受信データは保持データに追加してから判定する。そのため、1 より前に受信したデータは複製に、以降に受信したデータは 2 で溜めるデータに含まれ、漏れも重複もしない。
 
 カラムは、受け取ったポストを追いつき中であれば [4.2](#42-追いつきの判定) の残しておくポストに加え、追いつき中でなければすぐに取得する。
 
@@ -352,7 +362,7 @@ sequenceDiagram
     participant S as セレクター
 
     M->>S: create(条件の JSON)
-    M->>FR: appendSelector()(専用スレッドへ移動)
+    M->>FR: appendSelector()(受信スレッドへ移動)
     opt following を含む
         M->>AV: getFollows(100 件ずつ、最後まで)
     end
@@ -362,7 +372,7 @@ sequenceDiagram
     opt list を含む
         M->>AV: getList(リストごとに 100 件ずつ、最後まで)
     end
-    M->>S: setFollowing / setFollowers / setListMembers(セレクターのスレッドで実行)
+    M->>S: setFollowing / setFollowers / setListMembers(受信スレッドで実行)
     M->>FR: activateSelector()(保持データを渡す)
     M->>FR: start()
 ```
@@ -370,7 +380,7 @@ sequenceDiagram
 - フォロー一覧などの取得中はカラムを読み込み中の表示にする。取得後は、追いつき中であれば読み込み中のままにする。
 - フォローとフォロワーは、`viewer.following` と `viewer.followedBy` の `uri` から `rkey` を取り出して記録する。`rkey` は削除の判定に使う([5.4](#54-一覧の更新))。
 - 取得に失敗したときは、エラーを通知してセレクターを削除する。次の `getLatest()` で最初からやり直せる。
-- カラムを閉じると、セレクターとそのスレッドが破棄される([2.2](#22-セレクターの破棄))。
+- カラムを閉じると、セレクターが破棄される([2.2](#22-破棄))。
 
 ### 6.2 選ばれた受信データ
 
@@ -530,12 +540,13 @@ sequenceDiagram
 
 | 項目 | 値 | 定義している場所 | 決めた理由 |
 |---|---|---|---|
-| 監視タイマーの間隔 | 10 秒 | `FirehoseReceiver` のコンストラクター | |
+| 監視タイマーの間隔 | 10 秒 | `FirehoseWorker` のコンストラクター | |
 | 再接続するまでの無受信の回数 | 4 回(約 40 秒) | `m_wdgCounter < 3` | |
 | 続きから受信できる時間 | 最後の受信から 5 分 | `getCursor()` | |
 | 追いついたと判定する時刻の差 | 5 秒 | `CATCHING_UP_LAG_MSECS` | |
 | 追いつき中を打ち切る時間 | 3 分 | `CATCHING_UP_TIMEOUT_MSECS` | 端末の時計がずれていると追いついたと判定できないため |
 | 保持データの上限 | 60,000 件 | `RETAINED_EVENTS_MAX` | ポストとリポストで約 10 分 |
+| 保持データを 1 回に処理する件数 | 500 件 | `REPLAY_EVENTS_PER_STEP` | まとめて処理すると、ほかのカラムの判定と受信が最大で約 1 秒止まるため |
 | さかのぼり受信で表示するポストの上限 | 100 件 | `BACKFILL_POSTS_MAX` | 条件が広いと大半が選ばれるため |
 | リアクションの候補の数 | 100 件 | `appendReactionCandidate()` | |
 | 編集されたポストを取得し直す間隔 | 0、1、2、4 秒(最大 4 回) | `RELOAD_EDITED_POST_DELAYS` | 実測では、受信から 0.4 秒以内に AppView に反映されていた |
@@ -556,7 +567,7 @@ sequenceDiagram
 | `test_PostSelector` | 各セレクターの判定、詳細条件、一覧の更新 |
 | `test_FirehoseReceiver` | セレクターの登録・削除と受信データの受け渡し |
 | `test_FirehoseReceiver_destroySelector` | セレクターの破棄、保持データの処理中の打ち切り |
-| `test_FirehoseReceiver_activateSelector` | 開始の前後に受信したデータに漏れと重複がないこと |
+| `test_FirehoseReceiver_activateSelector` | 開始の前後に受信したデータに漏れと重複がないこと、保持データの処理中もほかのカラムの判定が進むこと |
 | `test_FirehoseReceiver_initialCursor` | カーソルの決め方 |
 | `test_FirehoseReceiver_changeServiceEndpoint` | 接続先の変更 |
 | `test_FirehoseReceiver_catchingUp` | 追いつきの判定と購読するコレクション |
@@ -565,7 +576,7 @@ sequenceDiagram
 | `test_RealtimeFeedListModel` 系 | ポストの取得と表示、エラーからの復帰、さかのぼり受信、保持データ、同じポストのリポスト、編集されたポスト、編集の受信(反映の遅れ、対象外の編集、編集後のいいねと削除) |
 | `test_EditSelectorListModel` 系 | 条件の編集・追加・保存 |
 
-ユニットテストでは Jetstream に接続しない(`forUnittest`、`HAGOROMO_UNIT_TEST`)。受信データは `testReceived()` などで直接渡す。
+ユニットテストでは Jetstream に接続しない(`forUnittest`、`HAGOROMO_UNIT_TEST`)。受信データは `testReceived()` などで渡し、受信スレッドで処理が終わるまで待つ。
 
 ---
 

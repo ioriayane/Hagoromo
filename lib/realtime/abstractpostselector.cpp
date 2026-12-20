@@ -748,7 +748,7 @@ void AbstractPostSelector::setRepostCondition(int newRepostCondition)
     m_repostCondition = newRepostCondition;
 }
 
-// スレッドとして実行する場合にまとめて実行するスロット
+// 受信データ1件分の判定と通知をまとめて実行する
 void AbstractPostSelector::judgeSelectionAndReaction(const QJsonObject &object)
 {
     if (!ready()) {

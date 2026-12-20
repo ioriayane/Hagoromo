@@ -2,6 +2,7 @@
 
 #include "realtime/firehosereceiver.h"
 
+#include <QElapsedTimer>
 #include <QPainter>
 #include <QPainterPath>
 

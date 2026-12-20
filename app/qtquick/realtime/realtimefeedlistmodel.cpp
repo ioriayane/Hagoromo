@@ -53,6 +53,8 @@ RealtimeFeedListModel::~RealtimeFeedListModel()
 bool RealtimeFeedListModel::getLatest()
 {
     FirehoseReceiver *receiver = FirehoseReceiver::getInstance();
+    // receivingChangedは変化したときだけ届くので、受信中に追加したカラムではここで反映する
+    setReceiving(receiver->receiving());
     if (receiver->containsSelector(this)) {
         qDebug().noquote() << "FirehoseReceiver::status :" << receiver->status()
                            << ", selectorIsReady :" << receiver->selectorIsReady(this);
@@ -88,7 +90,7 @@ bool RealtimeFeedListModel::getLatest()
     selector->setDid(account().did);
     selector->setHandle(account().handle);
     selector->setDisplayName(account().displayName);
-    // 通知はセレクターのスレッドから届く。カラムを閉じるとセレクターは破棄されるので、
+    // 通知は受信用のスレッドから届く。カラムを閉じるとセレクターは破棄されるので、
     // 受け取る側ではセレクターを参照しない
     connect(selector, &AbstractPostSelector::selected, this,
             [=](const QList<OperationInfo> &infos) {
@@ -379,7 +381,7 @@ void RealtimeFeedListModel::finishGetting(RealtimeFeed::AbstractPostSelector *se
             qDebug().noquote() << "Members count : " << m_list_members.value(list_uri).count()
                                << list_uri;
         }
-        // 一覧は受信データの判定中に更新されるので、設定もセレクターのスレッドで行う
+        // 一覧は受信データの判定中に更新されるので、設定も受信用のスレッドで行う
         const QList<UserInfo> followings = m_followings;
         const QList<UserInfo> followers = m_followers;
         const QMap<QString, QList<UserInfo>> list_members = m_list_members;

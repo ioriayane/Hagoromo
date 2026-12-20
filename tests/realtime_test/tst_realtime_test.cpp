@@ -256,13 +256,23 @@ void realtime_test::test_FirehoseReceiver_destroySelector()
     recv->activateSelector(&parent1, 100);
     QCOMPARE(recv->selectorIsReady(&parent1), true);
     recv->removeSelector(&parent1);
-    QVERIFY(s1.isNull());
+    QCOMPARE(recv->getSelector(&parent1), nullptr);
+    QTRY_VERIFY(s1.isNull());
     QVERIFY(child.isNull());
     QVERIFY(!s2.isNull());
     QCOMPARE(recv->selectorIsReady(&parent1), false);
     recv->removeAllSelector();
-    QVERIFY(s2.isNull());
     QCOMPARE(recv->countSelector(), 0);
+    QTRY_VERIFY(s2.isNull());
+
+    // 同じキーのセレクターを追加すると、前のものは破棄される
+    s1 = append(&parent1);
+    s2 = append(&parent1);
+    QTRY_VERIFY(s1.isNull());
+    QVERIFY(!s2.isNull());
+    QCOMPARE(recv->countSelector(), 1);
+    recv->removeSelector(&parent1);
+    QTRY_VERIFY(s2.isNull());
 
     // 同じキーで追加し直したときは開始前に戻る
     s1 = append(&parent1);
@@ -282,7 +292,7 @@ void realtime_test::test_FirehoseReceiver_destroySelector()
             [&](const QList<OperationInfo> &) { backfilled_count.ref(); }, Qt::DirectConnection);
     recv->activateSelector(&parent1, 100);
     recv->removeSelector(&parent1);
-    QVERIFY(s1.isNull());
+    QTRY_VERIFY(s1.isNull());
     QCOMPARE(backfilled_count.loadAcquire(), 0);
 
     recv->testClearRetainedEvents();
@@ -298,58 +308,70 @@ void realtime_test::test_FirehoseReceiver_activateSelector()
 
     const QString did = "did:plc:mqxsuw5b5rhpwo4lw6iwlid5";
     const QDateTime now = QDateTime::currentDateTimeUtc();
-    QObject parent;
-    AbstractPostSelector *s =
-            AbstractPostSelector::create(QJsonDocument::fromJson("{\"me\":{}}").object(), &parent);
-    s->setDid(did);
-    recv->appendSelector(s);
-
-    QStringList backfilled;
-    QStringList selected;
-    QObject receiver;
-    const auto append_cids = [](QStringList &cids, const QList<OperationInfo> &infos) {
-        for (const auto &info : infos) {
-            cids.append(info.cid);
-        }
+    const auto append = [&](QObject *parent) {
+        AbstractPostSelector *s = AbstractPostSelector::create(
+                QJsonDocument::fromJson("{\"me\":{}}").object(), parent);
+        s->setDid(did);
+        recv->appendSelector(s);
+        return s;
     };
-    connect(s, &AbstractPostSelector::backfilled, &receiver,
-            [&](const QList<OperationInfo> &infos) { append_cids(backfilled, infos); });
-    connect(s, &AbstractPostSelector::selected, &receiver,
-            [&](const QList<OperationInfo> &infos) { append_cids(selected, infos); });
-
     // 実際の受信と同じく、保持してからセレクターに通知する
     const auto receive = [&](int i) {
         const QByteArray message =
                 makeJetStreamMessage(did, "app.bsky.feed.post", QString("rkey%1").arg(i),
                                      QString("cid%1").arg(i), QJsonObject(), now);
         recv->testRetainReceivedData(message);
-        emit recv->judgeSelectionAndReaction(
-                AtProtocolInterface::ComAtprotoSyncSubscribeReposEx::convertJetStreamMessage(
-                        message));
+        recv->testJudgeReceivedData(
+                ComAtprotoSyncSubscribeReposEx::convertJetStreamMessage(message));
     };
-    // 開始前に通知したものがキューに残っている状態で開始させる
-    QSemaphore semaphore;
-    QMetaObject::invokeMethod(
-            s, [&]() { semaphore.acquire(); }, Qt::QueuedConnection);
-    QStringList expect_backfilled;
-    QStringList expect_selected;
-    for (int i = 0; i < 300; i++) {
-        receive(i);
-        if (i >= 200) {
-            expect_backfilled.append(QString("cid%1").arg(i));
+    const auto cids = [](const QList<OperationInfo> &infos) {
+        QStringList ret;
+        for (const auto &info : infos) {
+            ret.append(info.cid);
         }
-    }
-    recv->activateSelector(&parent, 100);
-    for (int i = 300; i < 400; i++) {
-        receive(i);
-        expect_selected.append(QString("cid%1").arg(i));
-    }
-    semaphore.release();
-    QTRY_COMPARE(selected.count(), expect_selected.count());
-    QCOMPARE(selected, expect_selected);
-    QCOMPARE(backfilled, expect_backfilled);
+        return ret;
+    };
 
-    recv->removeSelector(&parent);
+    // 先に開始しているカラム
+    QObject other_parent;
+    AbstractPostSelector *other = append(&other_parent);
+    recv->activateSelector(&other_parent, 100);
+
+    QObject parent;
+    AbstractPostSelector *s = append(&parent);
+    QStringList received; // 通知された順番(先に開始しているカラムは"other_"を付ける)
+    QObject receiver;
+    connect(s, &AbstractPostSelector::backfilled, &receiver,
+            [&](const QList<OperationInfo> &infos) { received.append(cids(infos)); });
+    connect(s, &AbstractPostSelector::selected, &receiver,
+            [&](const QList<OperationInfo> &infos) { received.append(cids(infos)); });
+
+    const int retained_count = 5000; // 1回では処理しきれない件数
+    for (int i = 0; i < retained_count; i++) {
+        receive(i);
+    }
+    QTest::qWait(100);
+    QCOMPARE(received, QStringList()); // 開始するまでは通知されない
+    connect(other, &AbstractPostSelector::selected, &receiver,
+            [&](const QList<OperationInfo> &infos) {
+                received.append("other_" + cids(infos).join(","));
+            });
+
+    recv->activateSelector(&parent, 100);
+    QStringList expect;
+    for (int i = retained_count - 100; i < retained_count; i++) {
+        expect.append(QString("cid%1").arg(i));
+    }
+    for (int i = retained_count; i < retained_count + 100; i++) {
+        receive(i);
+        expect.append(QString("cid%1").arg(i));
+    }
+    QTRY_COMPARE(received.count(), expect.count() + 100);
+    // 保持しているデータを処理している間も、ほかのカラムの判定は待たされない
+    QCOMPARE(received.first(), QString("other_cid%1").arg(retained_count));
+    QCOMPARE(received.filter(QRegularExpression("^cid")), expect);
+
+    recv->removeAllSelector();
     recv->testClearRetainedEvents();
 }
 
@@ -821,12 +843,12 @@ void realtime_test::test_RealtimeFeedListModel()
                 "at://did:plc:l4fsx4ujos7uw7n4ijq2ulgs/app.bsky.feed.post/3kx6ffqxzkj2u";
         const QString cid = "bafyreigoon4vpg3axqlvrzyxcpmwh4ihra4hbqd5uh3e774bbjjnla5ajq";
         const int like_count = model.item(0, TimelineListModel::LikeCountRole).toInt();
-        emit recv->judgeSelectionAndReaction(
+        recv->testJudgeReceivedData(
                 makeLikeData(uri, cid, QDateTime::currentDateTimeUtc().addSecs(-10 * 60)));
         QTest::qWait(200);
         QCOMPARE(model.item(0, TimelineListModel::LikeCountRole).toInt(), like_count);
         // 取得後のリアクションは反映する
-        emit recv->judgeSelectionAndReaction(
+        recv->testJudgeReceivedData(
                 makeLikeData(uri, cid, QDateTime::currentDateTimeUtc().addSecs(10 * 60)));
         QTRY_COMPARE(model.item(0, TimelineListModel::LikeCountRole).toInt(), like_count + 1);
     }
@@ -1073,7 +1095,7 @@ void realtime_test::test_RealtimeFeedListModel_retainedData()
 
     // 保持データから表示したポストへのリアクションも反映される
     const int like_count = model.item(0, TimelineListModel::LikeCountRole).toInt();
-    emit recv->judgeSelectionAndReaction(
+    recv->testJudgeReceivedData(
             makeLikeData("at://did:plc:l4fsx4ujos7uw7n4ijq2ulgs/app.bsky.feed.post/3kx6ffqxzkj2u",
                          "bafyreigoon4vpg3axqlvrzyxcpmwh4ihra4hbqd5uh3e774bbjjnla5ajq",
                          QDateTime::currentDateTimeUtc().addSecs(10 * 60)));
@@ -1277,14 +1299,14 @@ void realtime_test::test_RealtimeFeedListModel_receiveEditedPost()
         return data;
     };
     const auto receiveUpdate = [&](const QString &cid, const QDateTime &time) {
-        // 実際の受信と同じくセレクターのスレッドで判定させる
-        emit recv->judgeSelectionAndReaction(
+        // 実際の受信と同じく受信用のスレッドで判定させる
+        recv->testJudgeReceivedData(
                 makeData(post_did, "update", post_path, cid, time,
                          QJsonObject { { "$type", "app.bsky.feed.post" }, { "text", "edited" } }));
     };
     const auto receiveLike = [&](const QString &subject_cid, const QString &rkey) {
         const QJsonObject subject { { "uri", post_uri }, { "cid", subject_cid } };
-        emit recv->judgeSelectionAndReaction(makeData(
+        recv->testJudgeReceivedData(makeData(
                 "did:plc:l4fsx4ujos7uw7n4ijq2ulgs", "create", "app.bsky.feed.like/" + rkey,
                 "bafyreilike" + rkey, QDateTime::currentDateTimeUtc().addSecs(60),
                 QJsonObject { { "$type", "app.bsky.feed.like" }, { "subject", subject } }));
@@ -1330,9 +1352,9 @@ void realtime_test::test_RealtimeFeedListModel_receiveEditedPost()
     setResponse("/realtime/2");
     receiveUpdate(new_cid, indexed_at.addSecs(5 * 60 + 1));
     receiveUpdate(old_cid, indexed_at.addSecs(60));
-    emit recv->judgeSelectionAndReaction(makeData(post_did, "update", "app.bsky.feed.post/unknown",
-                                                  new_cid, indexed_at.addSecs(60),
-                                                  QJsonObject { { "text", "edited" } }));
+    recv->testJudgeReceivedData(makeData(post_did, "update", "app.bsky.feed.post/unknown", new_cid,
+                                         indexed_at.addSecs(60),
+                                         QJsonObject { { "text", "edited" } }));
     QTest::qWait(500);
     QCOMPARE(get_posts_count, 0);
     QCOMPARE(model.rowCount(), 2);
@@ -1365,7 +1387,7 @@ void realtime_test::test_RealtimeFeedListModel_receiveEditedPost()
     QTRY_COMPARE(model.item(1, TimelineListModel::LikeCountRole).toInt(), like_count + 2);
 
     // 編集されたポストの削除
-    emit recv->judgeSelectionAndReaction(
+    recv->testJudgeReceivedData(
             makeData(post_did, "delete", post_path, QString(), now, QJsonObject()));
     QTRY_COMPARE(model.rowCount(), 1);
     QCOMPARE(model.item(0, TimelineListModel::CidRole).toString(), other_cid);
