@@ -4,11 +4,20 @@
 #include "atprotocol/app/bsky/graph/appbskygraphgetfollows.h"
 #include "atprotocol/app/bsky/graph/appbskygraphgetfollowers.h"
 #include "atprotocol/app/bsky/graph/appbskygraphgetlist.h"
+#include "content/postedit.h"
 
 #include <QDateTime>
 
 // さかのぼり受信で表示するポストの上限
 #define BACKFILL_POSTS_MAX 100
+// 受信したポストの編集を保持する時間(ms)
+#define EDITED_POST_RETENTION_MSECS (5 * 60 * 1000)
+
+namespace {
+// 編集されたポストを取得するまでの待ち時間(ms)
+// 2回目以降はAppViewに編集が反映されていなかったときの再取得
+const QList<int> RELOAD_EDITED_POST_DELAYS = QList<int>() << 0 << 1000 << 2000 << 4000;
+}
 
 using namespace RealtimeFeed;
 using AtProtocolInterface::AppBskyFeedGetPosts;
@@ -44,6 +53,8 @@ RealtimeFeedListModel::~RealtimeFeedListModel()
 bool RealtimeFeedListModel::getLatest()
 {
     FirehoseReceiver *receiver = FirehoseReceiver::getInstance();
+    // receivingChangedは変化したときだけ届くので、受信中に追加したカラムではここで反映する
+    setReceiving(receiver->receiving());
     if (receiver->containsSelector(this)) {
         qDebug().noquote() << "FirehoseReceiver::status :" << receiver->status()
                            << ", selectorIsReady :" << receiver->selectorIsReady(this);
@@ -79,40 +90,42 @@ bool RealtimeFeedListModel::getLatest()
     selector->setDid(account().did);
     selector->setHandle(account().handle);
     selector->setDisplayName(account().displayName);
-    connect(selector, &AbstractPostSelector::selected, this, [=](const QJsonObject &object) {
-        // qDebug().noquote() << QJsonDocument(object).toJson();
-        if (FirehoseReceiver::getInstance()->catchingUp()) {
-            // 追いつくまでは取得せずに新しいものだけ残しておく
-            appendBackfillPosts(selector, QList<QJsonObject>() << object);
-            return;
-        }
-        for (const auto &info : selector->getOperationInfos(object)) {
-            if (info.action == OperationActionType::Create) {
-                m_cueGetPosts.append(info);
-            }
-        }
-        if (!m_cueGetPosts.isEmpty() && !m_runningCue) {
+    // 通知は受信用のスレッドから届く。カラムを閉じるとセレクターは破棄されるので、
+    // 受け取る側ではセレクターを参照しない
+    connect(selector, &AbstractPostSelector::selected, this,
+            [=](const QList<OperationInfo> &infos) {
+                if (FirehoseReceiver::getInstance()->catchingUp()) {
+                    // 追いつくまでは取得せずに新しいものだけ残しておく
+                    appendBackfillPosts(infos);
+                    return;
+                }
+                for (const auto &info : infos) {
+                    if (info.action == OperationActionType::Create) {
+                        m_cueGetPosts.append(info);
+                    }
+                }
+                if (!m_cueGetPosts.isEmpty() && !m_runningCue) {
 #ifdef QT_DEBUG
-            {
-                QDateTime date =
-                        QDateTime::fromString(m_cueGetPosts.first().time, Qt::ISODateWithMs);
-                qDebug().noquote()
-                        << "DIFF" << QString::number(date.msecsTo(QDateTime::currentDateTimeUtc()));
-            }
+                    {
+                        QDateTime date = QDateTime::fromString(m_cueGetPosts.first().time,
+                                                               Qt::ISODateWithMs);
+                        qDebug().noquote()
+                                << "DIFF"
+                                << QString::number(date.msecsTo(QDateTime::currentDateTimeUtc()));
+                    }
 #endif
-            getQueuedPosts();
-        }
-    });
+                    getQueuedPosts();
+                }
+            });
     connect(selector, &AbstractPostSelector::backfilled, this,
-            [=](const QList<QJsonObject> &objects) {
+            [=](const QList<OperationInfo> &infos) {
                 // 開始前に受信して保持されていたデータのうち選択されたもの
-                appendBackfillPosts(selector, objects);
+                appendBackfillPosts(infos);
                 if (!FirehoseReceiver::getInstance()->catchingUp()) {
                     flushBackfillPosts();
                 }
             });
-    connect(selector, &AbstractPostSelector::reacted, this, [=](const QJsonObject &object) {
-        const QList<OperationInfo> infos = selector->getOperationInfos(object, true);
+    connect(selector, &AbstractPostSelector::reacted, this, [=](const QList<OperationInfo> &infos) {
         for (const auto &info : infos) {
 #ifdef QT_DEBUG
             {
@@ -121,7 +134,13 @@ bool RealtimeFeedListModel::getLatest()
                         << "DIFF" << QString::number(date.msecsTo(QDateTime::currentDateTimeUtc()));
             }
 #endif
-            const QList<int> rows = indexsOf(info.cid);
+            if (info.action == OperationActionType::Update) {
+                receiveEditedPost(info);
+                continue;
+            }
+            // 編集されたポストは、受信したcidと一覧のcidが異なることがある
+            const QString cid = listedCid(info);
+            const QList<int> rows = indexsOf(cid);
             if (rows.isEmpty()) {
                 continue;
             }
@@ -132,28 +151,29 @@ bool RealtimeFeedListModel::getLatest()
                 }
                 // カウントはポストデータの実態が1つなので1回だけ更新し、
                 // GUIへの通知(dataChanged)はflushReactionCounts()でまとめて行う
-                if (!isReactionCountIncluded(info.cid, info.time)) {
-                    updateReactionCount(info.cid, TimelineListModelRoles::RepostCountRole,
+                if (!isReactionCountIncluded(cid, info.time)) {
+                    updateReactionCount(cid, TimelineListModelRoles::RepostCountRole,
                                         info.action == OperationActionType::Create);
                 }
             } else if (info.is_like) {
                 if (info.reacted_by_did == account().did) {
                     update(rows.first(), LikedUriRole, info.reaction_uri);
                 }
-                if (!isReactionCountIncluded(info.cid, info.time)) {
-                    updateReactionCount(info.cid, TimelineListModelRoles::LikeCountRole,
+                if (!isReactionCountIncluded(cid, info.time)) {
+                    updateReactionCount(cid, TimelineListModelRoles::LikeCountRole,
                                         info.action == OperationActionType::Create);
                 }
             } else {
                 // delete post
-                qDebug().noquote() << "delete" << rows << info.uri << info.cid;
+                qDebug().noquote() << "delete" << rows << info.uri << cid;
                 for (auto it = rows.crbegin(); it != rows.crend(); ++it) {
                     beginRemoveRows(QModelIndex(), *it, *it);
                     m_cidList.removeAt(*it);
                     endRemoveRows();
                 }
-                m_dirtyReactionCountRoles.remove(info.cid);
-                m_postFetchedTime.remove(info.cid);
+                m_dirtyReactionCountRoles.remove(cid);
+                m_postFetchedTime.remove(cid);
+                m_editedPosts.remove(info.uri);
             }
         }
     });
@@ -357,13 +377,24 @@ void RealtimeFeedListModel::finishGetting(RealtimeFeed::AbstractPostSelector *se
         // qDebug().noquote() << "Followers" << users;
         qDebug().noquote() << "Following count : " << m_followings.count();
         qDebug().noquote() << "Followers count : " << m_followers.count();
-        selector->setFollowing(m_followings);
-        selector->setFollowers(m_followers);
         for (const auto &list_uri : m_list_members.keys()) {
             qDebug().noquote() << "Members count : " << m_list_members.value(list_uri).count()
                                << list_uri;
-            selector->setListMembers(list_uri, m_list_members.value(list_uri));
         }
+        // 一覧は受信データの判定中に更新されるので、設定も受信用のスレッドで行う
+        const QList<UserInfo> followings = m_followings;
+        const QList<UserInfo> followers = m_followers;
+        const QMap<QString, QList<UserInfo>> list_members = m_list_members;
+        QMetaObject::invokeMethod(
+                selector,
+                [selector, followings, followers, list_members]() {
+                    selector->setFollowing(followings);
+                    selector->setFollowers(followers);
+                    for (const auto &list_uri : list_members.keys()) {
+                        selector->setListMembers(list_uri, list_members.value(list_uri));
+                    }
+                },
+                Qt::QueuedConnection);
         // 保持している受信データを流してから受信を始める
         FirehoseReceiver::getInstance()->activateSelector(this, BACKFILL_POSTS_MAX);
 #ifdef HAGOROMO_UNIT_TEST
@@ -498,6 +529,9 @@ void RealtimeFeedListModel::getQueuedPosts()
                 if (m_originalCidList.contains(cid)) {
                     // 既に受信済みのポスト(別のユーザーによるリポストなど)
                     updateReceivedPost(view_post, fetched_time);
+                    if (needsReloadEditedPost(ope_info.uri)) {
+                        scheduleReloadEditedPost(ope_info.uri, 1);
+                    }
                     continue;
                 }
                 m_viewPostHash[cid] = view_post;
@@ -512,6 +546,10 @@ void RealtimeFeedListModel::getQueuedPosts()
                     appendTokimekiPollToCue(cid, view_post.post.embed_AppBskyEmbedExternal_View);
                 }
                 m_originalCidList.insert(0, cid);
+                if (needsReloadEditedPost(ope_info.uri)) {
+                    // 取得を待っている間に編集されたが、編集前の内容が返ってきた
+                    scheduleReloadEditedPost(ope_info.uri, 1);
+                }
             }
         } else {
             emit errorOccurred(posts->errorCode(), posts->errorMessage());
@@ -650,6 +688,112 @@ bool RealtimeFeedListModel::isReactionCountIncluded(const QString &cid, const QS
     return reacted_time.toMSecsSinceEpoch() <= m_postFetchedTime.value(cid);
 }
 
+QString RealtimeFeedListModel::listedCid(const RealtimeFeed::OperationInfo &info) const
+{
+    const QString cid = m_uriCidHash.value(info.uri);
+    return isListedCid(cid) ? cid : info.cid;
+}
+
+void RealtimeFeedListModel::receiveEditedPost(const RealtimeFeed::OperationInfo &info)
+{
+    const qint64 now = QDateTime::currentMSecsSinceEpoch();
+    for (auto it = m_editedPosts.begin(); it != m_editedPosts.end();) {
+        if (now - it.value().received_time > EDITED_POST_RETENTION_MSECS) {
+            it = m_editedPosts.erase(it);
+        } else {
+            ++it;
+        }
+    }
+
+    const QDateTime edited_time = QDateTime::fromString(info.time, Qt::ISODateWithMs);
+    if (info.uri.isEmpty() || info.cid.isEmpty() || !edited_time.isValid()) {
+        return;
+    }
+    // 取得を待っているポストかもしれないので、一覧になくても保持する
+    EditedPost edited;
+    edited.cid = info.cid;
+    edited.edited_time = edited_time.toMSecsSinceEpoch();
+    edited.received_time = now;
+    m_editedPosts[info.uri] = edited;
+
+    if (needsReloadEditedPost(info.uri)) {
+        scheduleReloadEditedPost(info.uri, 0);
+    }
+}
+
+bool RealtimeFeedListModel::needsReloadEditedPost(const QString &uri) const
+{
+    if (!m_editedPosts.contains(uri)) {
+        return false;
+    }
+    const QString cid = m_uriCidHash.value(uri);
+    if (!isListedCid(cid) || !m_viewPostHash.contains(cid)) {
+        return false;
+    }
+    const EditedPost edited = m_editedPosts.value(uri);
+    const AtProtocolType::AppBskyFeedDefs::PostView &post = m_viewPostHash[cid].post;
+    if (cid == edited.cid || !post.editedAt.isEmpty()) {
+        // 反映済み、もしくは2回目以降の編集(AppViewは1回しか受け付けない)
+        return false;
+    }
+    const QDateTime indexed_at = QDateTime::fromString(post.indexedAt, Qt::ISODateWithMs);
+    // 期限を過ぎた編集はAppViewに反映されない
+    return indexed_at.isValid()
+            && edited.edited_time - indexed_at.toMSecsSinceEpoch() <= PostEdit::EDIT_WINDOW_MSEC;
+}
+
+void RealtimeFeedListModel::scheduleReloadEditedPost(const QString &uri, int attempt)
+{
+    if (attempt >= RELOAD_EDITED_POST_DELAYS.count()) {
+        qDebug().noquote() << "The edited post is not reflected:" << uri;
+        return;
+    }
+    const QString edited_cid = m_editedPosts.value(uri).cid;
+    QTimer::singleShot(RELOAD_EDITED_POST_DELAYS.at(attempt), this, [=]() {
+        // 待っている間に反映されたり、別の編集を受信したときは何もしない
+        if (m_editedPosts.value(uri).cid == edited_cid && needsReloadEditedPost(uri)) {
+            reloadEditedPost(uri, attempt);
+        }
+    });
+}
+
+void RealtimeFeedListModel::reloadEditedPost(const QString &uri, int attempt)
+{
+    const QString edited_cid = m_editedPosts.value(uri).cid;
+    AppBskyFeedGetPosts *posts = new AppBskyFeedGetPosts(this);
+    connect(posts, &AppBskyFeedGetPosts::finished, this, [=](bool success) {
+        bool retry = true;
+        if (!success) {
+            if (attempt + 1 >= RELOAD_EDITED_POST_DELAYS.count()) {
+                emit errorOccurred(posts->errorCode(), posts->errorMessage());
+            }
+        } else if (posts->postsList().isEmpty()) {
+            // 削除された
+            retry = false;
+        } else {
+            const AtProtocolType::AppBskyFeedDefs::PostView &post = posts->postsList().first();
+            // 編集前の内容が返ってきたときは反映しない
+            if (!post.editedAt.isEmpty() && acceptPostVersion(post)) {
+                applyReloadedPost(post);
+            }
+        }
+        if (retry && m_editedPosts.value(uri).cid == edited_cid && needsReloadEditedPost(uri)) {
+            scheduleReloadEditedPost(uri, attempt + 1);
+        }
+        posts->deleteLater();
+    });
+    posts->setAccount(account());
+    posts->setLabelers(labelerDids());
+    posts->getPosts(QStringList() << uri);
+}
+
+void RealtimeFeedListModel::applyReloadedPost(const AtProtocolType::AppBskyFeedDefs::PostView &post)
+{
+    TimelineListModel::applyReloadedPost(post);
+    // 取得したカウントに含まれているリアクションを二重にカウントしないようにする
+    m_postFetchedTime[post.cid] = QDateTime::currentMSecsSinceEpoch();
+}
+
 void RealtimeFeedListModel::onCatchingUpChanged(bool catching_up)
 {
     FirehoseReceiver *receiver = FirehoseReceiver::getInstance();
@@ -663,17 +807,11 @@ void RealtimeFeedListModel::onCatchingUpChanged(bool catching_up)
     }
 }
 
-void RealtimeFeedListModel::appendBackfillPosts(RealtimeFeed::AbstractPostSelector *selector,
-                                                const QList<QJsonObject> &objects)
+void RealtimeFeedListModel::appendBackfillPosts(const QList<OperationInfo> &infos)
 {
-    if (selector == nullptr) {
-        return;
-    }
-    for (const auto &object : objects) {
-        for (const auto &info : selector->getOperationInfos(object)) {
-            if (info.action == OperationActionType::Create) {
-                m_backfillPosts.append(info);
-            }
+    for (const auto &info : infos) {
+        if (info.action == OperationActionType::Create) {
+            m_backfillPosts.append(info);
         }
     }
     // 新しいものから上限件数まで残す

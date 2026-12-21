@@ -1684,29 +1684,33 @@ void TimelineListModel::reloadPost(const QString &uri)
         if (!success) {
             emit errorOccurred(posts->errorCode(), posts->errorMessage());
         } else if (!posts->postsList().isEmpty() && acceptPostVersion(posts->postsList().first())) {
-            const AppBskyFeedDefs::PostView &post = posts->postsList().first();
-            // リポストしたユーザーなどの情報は維持する
-            m_viewPostHash[post.cid].post = post;
-            const bool visible = checkVisibility(post.cid);
-            for (int row = m_cidList.count() - 1; row >= 0; row--) {
-                if (m_cidList.at(row) != post.cid)
-                    continue;
-                if (visible) {
-                    emit dataChanged(index(row), index(row));
-                } else {
-                    beginRemoveRows(QModelIndex(), row, row);
-                    m_cidList.removeAt(row);
-                    endRemoveRows();
-                }
-            }
-            copyImagesFromPostViewToCue(post);
-            getExtendMediaFiles();
+            applyReloadedPost(posts->postsList().first());
         }
         posts->deleteLater();
     });
     posts->setAccount(account());
     posts->setLabelers(labelerDids());
     posts->getPosts(QStringList() << uri);
+}
+
+void TimelineListModel::applyReloadedPost(const AppBskyFeedDefs::PostView &post)
+{
+    // リポストしたユーザーなどの情報は維持する
+    m_viewPostHash[post.cid].post = post;
+    const bool visible = checkVisibility(post.cid);
+    for (int row = m_cidList.count() - 1; row >= 0; row--) {
+        if (m_cidList.at(row) != post.cid)
+            continue;
+        if (visible) {
+            emit dataChanged(index(row), index(row));
+        } else {
+            beginRemoveRows(QModelIndex(), row, row);
+            m_cidList.removeAt(row);
+            endRemoveRows();
+        }
+    }
+    copyImagesFromPostViewToCue(post);
+    getExtendMediaFiles();
 }
 
 bool TimelineListModel::visibleReplyToUnfollowedUsers() const

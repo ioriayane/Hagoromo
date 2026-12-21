@@ -1428,5 +1428,618 @@
                 "except": false
             }
         ]
+    },
+    {
+        "description": "me with image count 0 (exclude repost)",
+        "following": [
+            {
+                "did": "did:plc:user1",
+                "rkey": "user1_rkey"
+            },
+            {
+                "did": "did:plc:user2",
+                "rkey": "user2_rkey"
+            }
+        ],
+        "followers": [
+            {
+                "did": "did:plc:user2",
+                "rkey": "user2_to_me_rkey"
+            },
+            {
+                "did": "did:plc:user3",
+                "rkey": "user3_to_me_rkey"
+            },
+            {
+                "did": "did:plc:user4",
+                "rkey": "user4_to_me_rkey"
+            }
+        ],
+        "selector": {
+            "me": {
+                "image": {
+                    "has": true,
+                    "count": 0
+                }
+            }
+        },
+        "except": {
+            "needFollowing": false,
+            "needFollowers": false
+        },
+        "data": [
+            {
+                "payload": {
+                    "blobs": [],
+                    "blocks": [
+                        {
+                            "cid": "bafyreihj7nokeio7tw4krnuqmuj6htykx7i4fscgcajbvkrmbuqvh22pee",
+                            "uri": "at://did:plc:me/app.bsky.feed.post/3ktudvq2ovc2k",
+                            "value": {
+                                "$type": "app.bsky.feed.post",
+                                "createdAt": "2024-06-01T11:33:15.313Z",
+                                "text": "decorded firehose",
+                                "via": "Hagoromo"
+                            }
+                        }
+                    ],
+                    "commit": {
+                        "$link": "bafyreibj5esksh55hx3gjdaqcsfmdhbc6kcghhlkj7ikquoddnuwzueqde"
+                    },
+                    "ops": [
+                        {
+                            "action": "create",
+                            "cid": {
+                                "$link": "bafyreihj7nokeio7tw4krnuqmuj6htykx7i4fscgcajbvkrmbuqvh22pee"
+                            },
+                            "path": "app.bsky.feed.post/3ktudvq2ovc2k"
+                        }
+                    ],
+                    "prev": null,
+                    "rebase": false,
+                    "repo": "did:plc:me",
+                    "rev": "3ktudvq2uqs2k",
+                    "seq": 557371054,
+                    "since": "3ktuarhlcjc2z",
+                    "time": "2024-06-01T11:33:17.481Z",
+                    "tooBig": false
+                },
+                "except": true
+            },
+            {
+                "payload": {
+                    "blobs": [],
+                    "blocks": [
+                        {
+                            "cid": "bafyreihj7nokeio7tw4krnuqmuj6htykx7i4fscgcajbvkrmbuqvh22pee",
+                            "uri": "at://did:plc:me/app.bsky.feed.post/3ktudvq2ovc2k",
+                            "value": {
+                                "$type": "app.bsky.feed.post",
+                                "createdAt": "2024-06-01T11:33:15.313Z",
+                                "text": "decorded firehose",
+                                "via": "Hagoromo",
+                                "embed": {
+                                    "$type": "app.bsky.embed.images",
+                                    "images": [
+                                        {
+                                            "alt": ""
+                                        }
+                                    ]
+                                }
+                            }
+                        }
+                    ],
+                    "commit": {
+                        "$link": "bafyreibj5esksh55hx3gjdaqcsfmdhbc6kcghhlkj7ikquoddnuwzueqde"
+                    },
+                    "ops": [
+                        {
+                            "action": "create",
+                            "cid": {
+                                "$link": "bafyreihj7nokeio7tw4krnuqmuj6htykx7i4fscgcajbvkrmbuqvh22pee"
+                            },
+                            "path": "app.bsky.feed.post/3ktudvq2ovc2k"
+                        }
+                    ],
+                    "prev": null,
+                    "rebase": false,
+                    "repo": "did:plc:me",
+                    "rev": "3ktudvq2uqs2k",
+                    "seq": 557371054,
+                    "since": "3ktuarhlcjc2z",
+                    "time": "2024-06-01T11:33:17.481Z",
+                    "tooBig": false
+                },
+                "except": false
+            },
+            {
+                "payload": {
+                    "blobs": [],
+                    "blocks": [
+                        {
+                            "cid": "bafyreihj7nokeio7tw4krnuqmuj6htykx7i4fscgcajbvkrmbuqvh22pee",
+                            "uri": "at://did:plc:me/app.bsky.feed.repost/3ktudvq2ovc2r",
+                            "value": {
+                                "$type": "app.bsky.feed.repost",
+                                "createdAt": "2024-06-01T11:33:15.313Z",
+                                "subject": {
+                                    "cid": "bafyreihj7nokeio7tw4krnuqmuj6htykx7i4fscgcajbvkrmbuqvh22pee",
+                                    "uri": "at://did:plc:user1/app.bsky.feed.post/3ktudvq2ovc2k"
+                                }
+                            }
+                        }
+                    ],
+                    "commit": {
+                        "$link": "bafyreibj5esksh55hx3gjdaqcsfmdhbc6kcghhlkj7ikquoddnuwzueqde"
+                    },
+                    "ops": [
+                        {
+                            "action": "create",
+                            "cid": {
+                                "$link": "bafyreihj7nokeio7tw4krnuqmuj6htykx7i4fscgcajbvkrmbuqvh22pee"
+                            },
+                            "path": "app.bsky.feed.repost/3ktudvq2ovc2r"
+                        }
+                    ],
+                    "prev": null,
+                    "rebase": false,
+                    "repo": "did:plc:me",
+                    "rev": "3ktudvq2uqs2k",
+                    "seq": 557371054,
+                    "since": "3ktuarhlcjc2z",
+                    "time": "2024-06-01T11:33:17.481Z",
+                    "tooBig": false
+                },
+                "except": false
+            }
+        ]
+    },
+    {
+        "description": "me with image count 1 (exclude repost)",
+        "following": [
+            {
+                "did": "did:plc:user1",
+                "rkey": "user1_rkey"
+            },
+            {
+                "did": "did:plc:user2",
+                "rkey": "user2_rkey"
+            }
+        ],
+        "followers": [
+            {
+                "did": "did:plc:user2",
+                "rkey": "user2_to_me_rkey"
+            },
+            {
+                "did": "did:plc:user3",
+                "rkey": "user3_to_me_rkey"
+            },
+            {
+                "did": "did:plc:user4",
+                "rkey": "user4_to_me_rkey"
+            }
+        ],
+        "selector": {
+            "me": {
+                "image": {
+                    "has": true,
+                    "count": 1
+                }
+            }
+        },
+        "except": {
+            "needFollowing": false,
+            "needFollowers": false
+        },
+        "data": [
+            {
+                "payload": {
+                    "blobs": [],
+                    "blocks": [
+                        {
+                            "cid": "bafyreihj7nokeio7tw4krnuqmuj6htykx7i4fscgcajbvkrmbuqvh22pee",
+                            "uri": "at://did:plc:me/app.bsky.feed.post/3ktudvq2ovc2k",
+                            "value": {
+                                "$type": "app.bsky.feed.post",
+                                "createdAt": "2024-06-01T11:33:15.313Z",
+                                "text": "decorded firehose",
+                                "via": "Hagoromo"
+                            }
+                        }
+                    ],
+                    "commit": {
+                        "$link": "bafyreibj5esksh55hx3gjdaqcsfmdhbc6kcghhlkj7ikquoddnuwzueqde"
+                    },
+                    "ops": [
+                        {
+                            "action": "create",
+                            "cid": {
+                                "$link": "bafyreihj7nokeio7tw4krnuqmuj6htykx7i4fscgcajbvkrmbuqvh22pee"
+                            },
+                            "path": "app.bsky.feed.post/3ktudvq2ovc2k"
+                        }
+                    ],
+                    "prev": null,
+                    "rebase": false,
+                    "repo": "did:plc:me",
+                    "rev": "3ktudvq2uqs2k",
+                    "seq": 557371054,
+                    "since": "3ktuarhlcjc2z",
+                    "time": "2024-06-01T11:33:17.481Z",
+                    "tooBig": false
+                },
+                "except": false
+            },
+            {
+                "payload": {
+                    "blobs": [],
+                    "blocks": [
+                        {
+                            "cid": "bafyreihj7nokeio7tw4krnuqmuj6htykx7i4fscgcajbvkrmbuqvh22pee",
+                            "uri": "at://did:plc:me/app.bsky.feed.post/3ktudvq2ovc2k",
+                            "value": {
+                                "$type": "app.bsky.feed.post",
+                                "createdAt": "2024-06-01T11:33:15.313Z",
+                                "text": "decorded firehose",
+                                "via": "Hagoromo",
+                                "embed": {
+                                    "$type": "app.bsky.embed.images",
+                                    "images": [
+                                        {
+                                            "alt": ""
+                                        }
+                                    ]
+                                }
+                            }
+                        }
+                    ],
+                    "commit": {
+                        "$link": "bafyreibj5esksh55hx3gjdaqcsfmdhbc6kcghhlkj7ikquoddnuwzueqde"
+                    },
+                    "ops": [
+                        {
+                            "action": "create",
+                            "cid": {
+                                "$link": "bafyreihj7nokeio7tw4krnuqmuj6htykx7i4fscgcajbvkrmbuqvh22pee"
+                            },
+                            "path": "app.bsky.feed.post/3ktudvq2ovc2k"
+                        }
+                    ],
+                    "prev": null,
+                    "rebase": false,
+                    "repo": "did:plc:me",
+                    "rev": "3ktudvq2uqs2k",
+                    "seq": 557371054,
+                    "since": "3ktuarhlcjc2z",
+                    "time": "2024-06-01T11:33:17.481Z",
+                    "tooBig": false
+                },
+                "except": true
+            },
+            {
+                "payload": {
+                    "blobs": [],
+                    "blocks": [
+                        {
+                            "cid": "bafyreihj7nokeio7tw4krnuqmuj6htykx7i4fscgcajbvkrmbuqvh22pee",
+                            "uri": "at://did:plc:me/app.bsky.feed.repost/3ktudvq2ovc2r",
+                            "value": {
+                                "$type": "app.bsky.feed.repost",
+                                "createdAt": "2024-06-01T11:33:15.313Z",
+                                "subject": {
+                                    "cid": "bafyreihj7nokeio7tw4krnuqmuj6htykx7i4fscgcajbvkrmbuqvh22pee",
+                                    "uri": "at://did:plc:user1/app.bsky.feed.post/3ktudvq2ovc2k"
+                                }
+                            }
+                        }
+                    ],
+                    "commit": {
+                        "$link": "bafyreibj5esksh55hx3gjdaqcsfmdhbc6kcghhlkj7ikquoddnuwzueqde"
+                    },
+                    "ops": [
+                        {
+                            "action": "create",
+                            "cid": {
+                                "$link": "bafyreihj7nokeio7tw4krnuqmuj6htykx7i4fscgcajbvkrmbuqvh22pee"
+                            },
+                            "path": "app.bsky.feed.repost/3ktudvq2ovc2r"
+                        }
+                    ],
+                    "prev": null,
+                    "rebase": false,
+                    "repo": "did:plc:me",
+                    "rev": "3ktudvq2uqs2k",
+                    "seq": 557371054,
+                    "since": "3ktuarhlcjc2z",
+                    "time": "2024-06-01T11:33:17.481Z",
+                    "tooBig": false
+                },
+                "except": false
+            }
+        ]
+    },
+    {
+        "description": "me with movie count 0 (exclude repost)",
+        "following": [
+            {
+                "did": "did:plc:user1",
+                "rkey": "user1_rkey"
+            },
+            {
+                "did": "did:plc:user2",
+                "rkey": "user2_rkey"
+            }
+        ],
+        "followers": [
+            {
+                "did": "did:plc:user2",
+                "rkey": "user2_to_me_rkey"
+            },
+            {
+                "did": "did:plc:user3",
+                "rkey": "user3_to_me_rkey"
+            },
+            {
+                "did": "did:plc:user4",
+                "rkey": "user4_to_me_rkey"
+            }
+        ],
+        "selector": {
+            "me": {
+                "movie": {
+                    "has": true,
+                    "count": 0
+                }
+            }
+        },
+        "except": {
+            "needFollowing": false,
+            "needFollowers": false
+        },
+        "data": [
+            {
+                "payload": {
+                    "blobs": [],
+                    "blocks": [
+                        {
+                            "cid": "bafyreihj7nokeio7tw4krnuqmuj6htykx7i4fscgcajbvkrmbuqvh22pee",
+                            "uri": "at://did:plc:me/app.bsky.feed.post/3ktudvq2ovc2k",
+                            "value": {
+                                "$type": "app.bsky.feed.post",
+                                "createdAt": "2024-06-01T11:33:15.313Z",
+                                "text": "decorded firehose",
+                                "via": "Hagoromo"
+                            }
+                        }
+                    ],
+                    "commit": {
+                        "$link": "bafyreibj5esksh55hx3gjdaqcsfmdhbc6kcghhlkj7ikquoddnuwzueqde"
+                    },
+                    "ops": [
+                        {
+                            "action": "create",
+                            "cid": {
+                                "$link": "bafyreihj7nokeio7tw4krnuqmuj6htykx7i4fscgcajbvkrmbuqvh22pee"
+                            },
+                            "path": "app.bsky.feed.post/3ktudvq2ovc2k"
+                        }
+                    ],
+                    "prev": null,
+                    "rebase": false,
+                    "repo": "did:plc:me",
+                    "rev": "3ktudvq2uqs2k",
+                    "seq": 557371054,
+                    "since": "3ktuarhlcjc2z",
+                    "time": "2024-06-01T11:33:17.481Z",
+                    "tooBig": false
+                },
+                "except": true
+            },
+            {
+                "payload": {
+                    "blobs": [],
+                    "blocks": [
+                        {
+                            "cid": "bafyreihj7nokeio7tw4krnuqmuj6htykx7i4fscgcajbvkrmbuqvh22pee",
+                            "uri": "at://did:plc:me/app.bsky.feed.repost/3ktudvq2ovc2r",
+                            "value": {
+                                "$type": "app.bsky.feed.repost",
+                                "createdAt": "2024-06-01T11:33:15.313Z",
+                                "subject": {
+                                    "cid": "bafyreihj7nokeio7tw4krnuqmuj6htykx7i4fscgcajbvkrmbuqvh22pee",
+                                    "uri": "at://did:plc:user1/app.bsky.feed.post/3ktudvq2ovc2k"
+                                }
+                            }
+                        }
+                    ],
+                    "commit": {
+                        "$link": "bafyreibj5esksh55hx3gjdaqcsfmdhbc6kcghhlkj7ikquoddnuwzueqde"
+                    },
+                    "ops": [
+                        {
+                            "action": "create",
+                            "cid": {
+                                "$link": "bafyreihj7nokeio7tw4krnuqmuj6htykx7i4fscgcajbvkrmbuqvh22pee"
+                            },
+                            "path": "app.bsky.feed.repost/3ktudvq2ovc2r"
+                        }
+                    ],
+                    "prev": null,
+                    "rebase": false,
+                    "repo": "did:plc:me",
+                    "rev": "3ktudvq2uqs2k",
+                    "seq": 557371054,
+                    "since": "3ktuarhlcjc2z",
+                    "time": "2024-06-01T11:33:17.481Z",
+                    "tooBig": false
+                },
+                "except": false
+            }
+        ]
+    },
+    {
+        "description": "me with quote exclude (exclude repost)",
+        "following": [
+            {
+                "did": "did:plc:user1",
+                "rkey": "user1_rkey"
+            },
+            {
+                "did": "did:plc:user2",
+                "rkey": "user2_rkey"
+            }
+        ],
+        "followers": [
+            {
+                "did": "did:plc:user2",
+                "rkey": "user2_to_me_rkey"
+            },
+            {
+                "did": "did:plc:user3",
+                "rkey": "user3_to_me_rkey"
+            },
+            {
+                "did": "did:plc:user4",
+                "rkey": "user4_to_me_rkey"
+            }
+        ],
+        "selector": {
+            "me": {
+                "quote": {
+                    "has": true,
+                    "condition": 1
+                }
+            }
+        },
+        "except": {
+            "needFollowing": false,
+            "needFollowers": false
+        },
+        "data": [
+            {
+                "payload": {
+                    "blobs": [],
+                    "blocks": [
+                        {
+                            "cid": "bafyreihj7nokeio7tw4krnuqmuj6htykx7i4fscgcajbvkrmbuqvh22pee",
+                            "uri": "at://did:plc:me/app.bsky.feed.post/3ktudvq2ovc2k",
+                            "value": {
+                                "$type": "app.bsky.feed.post",
+                                "createdAt": "2024-06-01T11:33:15.313Z",
+                                "text": "decorded firehose",
+                                "via": "Hagoromo"
+                            }
+                        }
+                    ],
+                    "commit": {
+                        "$link": "bafyreibj5esksh55hx3gjdaqcsfmdhbc6kcghhlkj7ikquoddnuwzueqde"
+                    },
+                    "ops": [
+                        {
+                            "action": "create",
+                            "cid": {
+                                "$link": "bafyreihj7nokeio7tw4krnuqmuj6htykx7i4fscgcajbvkrmbuqvh22pee"
+                            },
+                            "path": "app.bsky.feed.post/3ktudvq2ovc2k"
+                        }
+                    ],
+                    "prev": null,
+                    "rebase": false,
+                    "repo": "did:plc:me",
+                    "rev": "3ktudvq2uqs2k",
+                    "seq": 557371054,
+                    "since": "3ktuarhlcjc2z",
+                    "time": "2024-06-01T11:33:17.481Z",
+                    "tooBig": false
+                },
+                "except": true
+            },
+            {
+                "payload": {
+                    "blobs": [],
+                    "blocks": [
+                        {
+                            "cid": "bafyreihj7nokeio7tw4krnuqmuj6htykx7i4fscgcajbvkrmbuqvh22pee",
+                            "uri": "at://did:plc:me/app.bsky.feed.post/3ktudvq2ovc2k",
+                            "value": {
+                                "$type": "app.bsky.feed.post",
+                                "createdAt": "2024-06-01T11:33:15.313Z",
+                                "text": "decorded firehose",
+                                "via": "Hagoromo",
+                                "embed": {
+                                    "$type": "app.bsky.embed.record",
+                                    "record": {
+                                        "cid": "bafyreihj7nokeio7tw4krnuqmuj6htykx7i4fscgcajbvkrmbuqvh22pee",
+                                        "uri": "at://did:plc:user1/app.bsky.feed.post/3ktudvq2ovc2k"
+                                    }
+                                }
+                            }
+                        }
+                    ],
+                    "commit": {
+                        "$link": "bafyreibj5esksh55hx3gjdaqcsfmdhbc6kcghhlkj7ikquoddnuwzueqde"
+                    },
+                    "ops": [
+                        {
+                            "action": "create",
+                            "cid": {
+                                "$link": "bafyreihj7nokeio7tw4krnuqmuj6htykx7i4fscgcajbvkrmbuqvh22pee"
+                            },
+                            "path": "app.bsky.feed.post/3ktudvq2ovc2k"
+                        }
+                    ],
+                    "prev": null,
+                    "rebase": false,
+                    "repo": "did:plc:me",
+                    "rev": "3ktudvq2uqs2k",
+                    "seq": 557371054,
+                    "since": "3ktuarhlcjc2z",
+                    "time": "2024-06-01T11:33:17.481Z",
+                    "tooBig": false
+                },
+                "except": false
+            },
+            {
+                "payload": {
+                    "blobs": [],
+                    "blocks": [
+                        {
+                            "cid": "bafyreihj7nokeio7tw4krnuqmuj6htykx7i4fscgcajbvkrmbuqvh22pee",
+                            "uri": "at://did:plc:me/app.bsky.feed.repost/3ktudvq2ovc2r",
+                            "value": {
+                                "$type": "app.bsky.feed.repost",
+                                "createdAt": "2024-06-01T11:33:15.313Z",
+                                "subject": {
+                                    "cid": "bafyreihj7nokeio7tw4krnuqmuj6htykx7i4fscgcajbvkrmbuqvh22pee",
+                                    "uri": "at://did:plc:user1/app.bsky.feed.post/3ktudvq2ovc2k"
+                                }
+                            }
+                        }
+                    ],
+                    "commit": {
+                        "$link": "bafyreibj5esksh55hx3gjdaqcsfmdhbc6kcghhlkj7ikquoddnuwzueqde"
+                    },
+                    "ops": [
+                        {
+                            "action": "create",
+                            "cid": {
+                                "$link": "bafyreihj7nokeio7tw4krnuqmuj6htykx7i4fscgcajbvkrmbuqvh22pee"
+                            },
+                            "path": "app.bsky.feed.repost/3ktudvq2ovc2r"
+                        }
+                    ],
+                    "prev": null,
+                    "rebase": false,
+                    "repo": "did:plc:me",
+                    "rev": "3ktudvq2uqs2k",
+                    "seq": 557371054,
+                    "since": "3ktuarhlcjc2z",
+                    "time": "2024-06-01T11:33:17.481Z",
+                    "tooBig": false
+                },
+                "except": false
+            }
+        ]
     }
 ]

@@ -18,7 +18,6 @@ AbstractPostSelector::AbstractPostSelector(QObject *parent)
     : m_isArray(false),
       m_parentIsArray(true),
       m_ready(false),
-      m_backfillPending(false),
       m_key(parent),
       m_hasImage(false),
       m_imageCount(0),
@@ -328,6 +327,8 @@ QList<OperationInfo> AbstractPostSelector::getOperationInfos(const QJsonObject &
         OperationInfo info;
         if (action == "create") {
             info.action = OperationActionType::Create;
+        } else if (action == "update") {
+            info.action = OperationActionType::Update;
         } else if (action == "delete") {
             info.action = OperationActionType::Delete;
         } else {
@@ -335,6 +336,10 @@ QList<OperationInfo> AbstractPostSelector::getOperationInfos(const QJsonObject &
         }
         info.time = time;
         const QString path = item.toObject().value("path").toString();
+        if (info.action == OperationActionType::Update && !path.startsWith("app.bsky.feed.post/")) {
+            // 更新はポストの編集だけを対象にする
+            continue;
+        }
         if (!path.isEmpty()) {
             const QString cid = item.toObject().value("cid").toObject().value("$link").toString();
             QString uri = QString("at://%1/%2").arg(repo, path);
@@ -411,10 +416,15 @@ bool AbstractPostSelector::judgeReaction(const QJsonObject &object)
     QString action;
     for (const auto item : object.value("ops").toArray()) {
         action = item.toObject().value("action").toString();
+        const QString path = item.toObject().value("path").toString();
+        if (action == "update" && path.startsWith("app.bsky.feed.post/")) {
+            // 編集されるまでに候補から外れることがあるので、候補かどうかはここでは判断しない
+            // (件数は少ないので、一覧にあるかはUI側で判断する)
+            return true;
+        }
         if (action != "create" && action != "delete") {
             continue;
         }
-        const QString path = item.toObject().value("path").toString();
         if (!path.isEmpty()) {
             QString uri = QString("at://%1/%2").arg(repo, path);
             if (path.startsWith("app.bsky.feed.repost/")) {
@@ -574,6 +584,10 @@ bool AbstractPostSelector::matchImageCondition(const QJsonObject &object) const
 {
     if (!hasImage())
         return true;
+    if (isRepostOperation(object)) {
+        // リポストのレコードにはembedがないので判定できない(条件を付けたら除外する)
+        return false;
+    }
 
     int count = 0;
     for (const auto item : object.value("blocks").toArray()) {
@@ -617,6 +631,10 @@ bool AbstractPostSelector::matchMovieCondition(const QJsonObject &object) const
 {
     if (!hasMovie())
         return true;
+    if (isRepostOperation(object)) {
+        // リポストのレコードにはembedがないので判定できない(条件を付けたら除外する)
+        return false;
+    }
 
     int count = 0;
     for (const auto item : object.value("blocks").toArray()) {
@@ -644,6 +662,10 @@ bool AbstractPostSelector::matchQuoteCondition(const QJsonObject &object) const
 {
     if (!hasQuote())
         return true;
+    if (isRepostOperation(object)) {
+        // リポストのレコードにはembedがないので判定できない(条件を付けたら除外する)
+        return false;
+    }
 
     bool has = false;
     for (const auto item : object.value("blocks").toArray()) {
@@ -663,10 +685,14 @@ bool AbstractPostSelector::matchRepostCondition(const QJsonObject &object) const
     if (!isRepost())
         return true;
 
-    QJsonObject op = getOperation(object, "app.bsky.feed.repost");
-    bool is = !op.isEmpty();
+    const bool is = isRepostOperation(object);
 
     return (repostCondition() == 0) ? is : !is; // only : exclude
+}
+
+bool AbstractPostSelector::isRepostOperation(const QJsonObject &object) const
+{
+    return !getOperation(object, "app.bsky.feed.repost").isEmpty();
 }
 
 QString AbstractPostSelector::getRepo(const QJsonObject &object) const
@@ -722,18 +748,24 @@ void AbstractPostSelector::setRepostCondition(int newRepostCondition)
     m_repostCondition = newRepostCondition;
 }
 
-// スレッドとして実行する場合にまとめて実行するスロット
+// 受信データ1件分の判定と通知をまとめて実行する
 void AbstractPostSelector::judgeSelectionAndReaction(const QJsonObject &object)
 {
-    if (m_backfillPending) {
-        // 保持している受信データにも含まれているので、ここでは処理しない
+    if (!ready()) {
+        // 開始前に届いたものは保持している受信データにも含まれているので、ここでは処理しない
         return;
     }
     if (judgeReaction(object)) {
-        emit reacted(object);
+        const QList<OperationInfo> infos = getOperationInfos(object, true);
+        if (!infos.isEmpty()) {
+            emit reacted(infos);
+        }
     }
     if (judge(object)) {
-        emit selected(object);
+        const QList<OperationInfo> infos = getOperationInfos(object);
+        if (!infos.isEmpty()) {
+            emit selected(infos);
+        }
     }
 }
 
@@ -848,16 +880,6 @@ void AbstractPostSelector::setReady(bool newReady)
         child->setReady(newReady);
     }
     m_ready = newReady;
-}
-
-bool AbstractPostSelector::backfillPending() const
-{
-    return m_backfillPending;
-}
-
-void AbstractPostSelector::setBackfillPending(bool newBackfillPending)
-{
-    m_backfillPending = newBackfillPending;
 }
 
 bool AbstractPostSelector::parentIsArray() const
