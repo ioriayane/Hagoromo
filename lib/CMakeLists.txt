@@ -346,6 +346,8 @@ add_library(HagoromoLib STATIC
     realtime/chatlogsubscriber.h
     realtime/firehosereceiver.cpp
     realtime/firehosereceiver.h
+    realtime/firehoseworker.cpp
+    realtime/firehoseworker.h
     realtime/followerspostselector.cpp
     realtime/followerspostselector.h
     realtime/followingpostselector.cpp

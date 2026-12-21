@@ -19,6 +19,8 @@ Dialog {
     closePolicy: Popup.CloseOnEscape
     title: qsTr("Realtime Feed Editor")
 
+    signal errorOccurred(string account_uuid, string code, string message)
+
     property alias account: account
     Account {
         id: account
@@ -28,6 +30,8 @@ Dialog {
         listComboBox.currentIndex = -1
         listsListModel.clear()
         listsListModel.setAccount(account.uuid)
+        // 前回開いたときの取得が続いている場合は、終わってから取得し直す
+        listsListModel.reloadRequested = listsListModel.running
         listsListModel.getLatest()
 
         editSelectorListView.currentIndex = -1
@@ -142,6 +146,9 @@ Dialog {
                             repostComboBox.setByValue(editSelectorListModel.item(index, EditSelectorListModel.RepostConditionRole))
 
                             // list
+                            updateListInfo(index)
+                        }
+                        function updateListInfo(index){
                             listComboBox.currentIndex = -1
                             listComboBox.setByValue(editSelectorListModel.item(index, EditSelectorListModel.ListUriRole))
                         }
@@ -168,6 +175,21 @@ Dialog {
                 spacing: 0
                 visible: false
                 property int adjustedPadding: 6 * AdjustedValues.ratio
+
+                // 「リポスト:のみ」と画像・動画・引用の条件は両立しない(何も選択されない)ので、後から選んだ方を残す
+                // 行の切り替えで値を設定したときに他の条件が消えないように、ユーザーの操作時にのみ呼ぶこと
+                function uncheckRepostOnly(checked){
+                    if(checked && isRepostCheckBox.checked && repostComboBox.currentValue === 0){
+                        isRepostCheckBox.checked = false
+                    }
+                }
+                function uncheckEmbedConditions(){
+                    if(isRepostCheckBox.checked && repostComboBox.currentValue === 0){
+                        hasImageCheckBox.checked = false
+                        hasMovieCheckBox.checked = false
+                        hasQuoteCheckBox.checked = false
+                    }
+                }
                 Label {
                     font.pointSize: AdjustedValues.f10
                     text: qsTr("Detail")
@@ -191,6 +213,30 @@ Dialog {
                     model: ListsListModel {
                         id: listsListModel
                         actor: realtimeFeedEditorDialog.account.did
+                        property bool reloadRequested: false
+                        onErrorOccurred: (code, message) => {
+                            // 取得し直す場合は前回開いたときのエラーなので通知しない
+                            if(!reloadRequested){
+                                realtimeFeedEditorDialog.errorOccurred(realtimeFeedEditorDialog.account.uuid, code, message)
+                            }
+                        }
+                        onRunningChanged: {
+                            if(running){
+                                return
+                            }
+                            if(reloadRequested){
+                                reloadRequested = false
+                                clear()
+                                getLatest()
+                                return
+                            }
+                            if(listComboBox.visible && listComboBox.currentIndex === -1){
+                                // リストの取得が終わる前に条件が選択されていると未選択のままになるので選択し直す
+                                editSelectorListView.updateListInfo(editSelectorListView.currentIndex)
+                            }
+                            // 1回で取得できる件数に上限があるので最後まで取得する
+                            getNext()
+                        }
                     }
                     onActivated: (index) => editSelectorListModel.updateList(editSelectorListView.currentIndex,
                                                                              currentText,
@@ -211,6 +257,7 @@ Dialog {
                                                          EditSelectorListModel.HasImageRole,
                                                          checked)
                         }
+                        onToggled: selectorDetailLayout.uncheckRepostOnly(checked)
                     }
                     ComboBoxEx {
                         id: imageCountComboBox
@@ -252,6 +299,7 @@ Dialog {
                                                          EditSelectorListModel.HasMovieRole,
                                                          checked)
                         }
+                        onToggled: selectorDetailLayout.uncheckRepostOnly(checked)
                     }
                     ComboBoxEx {
                         id: movieCountComboBox
@@ -278,6 +326,7 @@ Dialog {
                         onCheckedChanged: editSelectorListModel.update(editSelectorListView.currentIndex,
                                                                        EditSelectorListModel.HasQuoteRole,
                                                                        checked)
+                        onToggled: selectorDetailLayout.uncheckRepostOnly(checked)
                     }
                     ComboBoxEx {
                         id: quoteComboBox
@@ -304,6 +353,7 @@ Dialog {
                         onCheckedChanged: editSelectorListModel.update(editSelectorListView.currentIndex,
                                                                        EditSelectorListModel.IsRepostRole,
                                                                        checked)
+                        onToggled: selectorDetailLayout.uncheckEmbedConditions()
                     }
                     ComboBoxEx {
                         id: repostComboBox
@@ -315,9 +365,12 @@ Dialog {
                             ListElement { value: 0; text: qsTr("Only") }
                             ListElement { value: 1; text: qsTr("Exclude") }
                         }
-                        onActivated: (index) => editSelectorListModel.update(editSelectorListView.currentIndex,
-                                                                             EditSelectorListModel.RepostConditionRole,
-                                                                             currentValue)
+                        onActivated: (index) => {
+                            editSelectorListModel.update(editSelectorListView.currentIndex,
+                                                         EditSelectorListModel.RepostConditionRole,
+                                                         currentValue)
+                            selectorDetailLayout.uncheckEmbedConditions()
+                        }
                     }
                 }
                 // CheckBox {

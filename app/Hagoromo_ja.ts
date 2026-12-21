@@ -3896,89 +3896,89 @@ Please recreate AppPassword in the official application.</source>
         <translation>リアルタイムフィードの編集</translation>
     </message>
     <message>
-        <location filename="qml/dialogs/RealtimeFeedEditorDialog.qml" line="48"/>
+        <location filename="qml/dialogs/RealtimeFeedEditorDialog.qml" line="52"/>
         <source>Name</source>
         <translation>名称</translation>
     </message>
     <message>
-        <location filename="qml/dialogs/RealtimeFeedEditorDialog.qml" line="75"/>
+        <location filename="qml/dialogs/RealtimeFeedEditorDialog.qml" line="79"/>
         <source>Condition</source>
         <translation>条件</translation>
     </message>
     <message>
-        <location filename="qml/dialogs/RealtimeFeedEditorDialog.qml" line="173"/>
+        <location filename="qml/dialogs/RealtimeFeedEditorDialog.qml" line="195"/>
         <source>Detail</source>
         <translation>詳細</translation>
     </message>
     <message>
-        <location filename="qml/dialogs/RealtimeFeedEditorDialog.qml" line="178"/>
+        <location filename="qml/dialogs/RealtimeFeedEditorDialog.qml" line="200"/>
         <source>List</source>
         <translation>リスト</translation>
     </message>
     <message>
-        <location filename="qml/dialogs/RealtimeFeedEditorDialog.qml" line="205"/>
+        <location filename="qml/dialogs/RealtimeFeedEditorDialog.qml" line="251"/>
         <source>Image</source>
         <translation>画像</translation>
     </message>
     <message>
-        <location filename="qml/dialogs/RealtimeFeedEditorDialog.qml" line="222"/>
-        <location filename="qml/dialogs/RealtimeFeedEditorDialog.qml" line="263"/>
+        <location filename="qml/dialogs/RealtimeFeedEditorDialog.qml" line="269"/>
+        <location filename="qml/dialogs/RealtimeFeedEditorDialog.qml" line="311"/>
         <source>0</source>
         <translation></translation>
     </message>
     <message>
-        <location filename="qml/dialogs/RealtimeFeedEditorDialog.qml" line="223"/>
-        <location filename="qml/dialogs/RealtimeFeedEditorDialog.qml" line="264"/>
+        <location filename="qml/dialogs/RealtimeFeedEditorDialog.qml" line="270"/>
+        <location filename="qml/dialogs/RealtimeFeedEditorDialog.qml" line="312"/>
         <source>1</source>
         <translation></translation>
     </message>
     <message>
-        <location filename="qml/dialogs/RealtimeFeedEditorDialog.qml" line="224"/>
+        <location filename="qml/dialogs/RealtimeFeedEditorDialog.qml" line="271"/>
         <source>2</source>
         <translation></translation>
     </message>
     <message>
-        <location filename="qml/dialogs/RealtimeFeedEditorDialog.qml" line="225"/>
+        <location filename="qml/dialogs/RealtimeFeedEditorDialog.qml" line="272"/>
         <source>3</source>
         <translation></translation>
     </message>
     <message>
-        <location filename="qml/dialogs/RealtimeFeedEditorDialog.qml" line="226"/>
+        <location filename="qml/dialogs/RealtimeFeedEditorDialog.qml" line="273"/>
         <source>4</source>
         <translation></translation>
     </message>
     <message>
-        <location filename="qml/dialogs/RealtimeFeedEditorDialog.qml" line="227"/>
+        <location filename="qml/dialogs/RealtimeFeedEditorDialog.qml" line="274"/>
         <source>5</source>
         <translation></translation>
     </message>
     <message>
-        <location filename="qml/dialogs/RealtimeFeedEditorDialog.qml" line="228"/>
+        <location filename="qml/dialogs/RealtimeFeedEditorDialog.qml" line="275"/>
         <source>6</source>
         <translation></translation>
     </message>
     <message>
-        <location filename="qml/dialogs/RealtimeFeedEditorDialog.qml" line="229"/>
+        <location filename="qml/dialogs/RealtimeFeedEditorDialog.qml" line="276"/>
         <source>7</source>
         <translation></translation>
     </message>
     <message>
-        <location filename="qml/dialogs/RealtimeFeedEditorDialog.qml" line="230"/>
+        <location filename="qml/dialogs/RealtimeFeedEditorDialog.qml" line="277"/>
         <source>8</source>
         <translation></translation>
     </message>
     <message>
-        <location filename="qml/dialogs/RealtimeFeedEditorDialog.qml" line="231"/>
+        <location filename="qml/dialogs/RealtimeFeedEditorDialog.qml" line="278"/>
         <source>9</source>
         <translation></translation>
     </message>
     <message>
-        <location filename="qml/dialogs/RealtimeFeedEditorDialog.qml" line="232"/>
+        <location filename="qml/dialogs/RealtimeFeedEditorDialog.qml" line="279"/>
         <source>10</source>
         <translation></translation>
     </message>
     <message>
-        <location filename="qml/dialogs/RealtimeFeedEditorDialog.qml" line="233"/>
+        <location filename="qml/dialogs/RealtimeFeedEditorDialog.qml" line="280"/>
         <source>&gt;=1</source>
         <translation></translation>
     </message>
@@ -3987,39 +3987,39 @@ Please recreate AppPassword in the official application.</source>
         <translation type="vanished">動画</translation>
     </message>
     <message>
-        <location filename="qml/dialogs/RealtimeFeedEditorDialog.qml" line="277"/>
+        <location filename="qml/dialogs/RealtimeFeedEditorDialog.qml" line="325"/>
         <source>Quote</source>
         <translation>引用</translation>
     </message>
     <message>
-        <location filename="qml/dialogs/RealtimeFeedEditorDialog.qml" line="290"/>
-        <location filename="qml/dialogs/RealtimeFeedEditorDialog.qml" line="316"/>
+        <location filename="qml/dialogs/RealtimeFeedEditorDialog.qml" line="339"/>
+        <location filename="qml/dialogs/RealtimeFeedEditorDialog.qml" line="366"/>
         <source>Exclude</source>
         <translation>除外</translation>
     </message>
     <message>
-        <location filename="qml/dialogs/RealtimeFeedEditorDialog.qml" line="289"/>
-        <location filename="qml/dialogs/RealtimeFeedEditorDialog.qml" line="315"/>
+        <location filename="qml/dialogs/RealtimeFeedEditorDialog.qml" line="338"/>
+        <location filename="qml/dialogs/RealtimeFeedEditorDialog.qml" line="365"/>
         <source>Only</source>
         <translation>のみ</translation>
     </message>
     <message>
-        <location filename="qml/dialogs/RealtimeFeedEditorDialog.qml" line="246"/>
+        <location filename="qml/dialogs/RealtimeFeedEditorDialog.qml" line="293"/>
         <source>Video</source>
         <translation>動画</translation>
     </message>
     <message>
-        <location filename="qml/dialogs/RealtimeFeedEditorDialog.qml" line="303"/>
+        <location filename="qml/dialogs/RealtimeFeedEditorDialog.qml" line="352"/>
         <source>Repost</source>
         <translation>リポスト</translation>
     </message>
     <message>
-        <location filename="qml/dialogs/RealtimeFeedEditorDialog.qml" line="358"/>
+        <location filename="qml/dialogs/RealtimeFeedEditorDialog.qml" line="411"/>
         <source>Cancel</source>
         <translation>キャンセル</translation>
     </message>
     <message>
-        <location filename="qml/dialogs/RealtimeFeedEditorDialog.qml" line="368"/>
+        <location filename="qml/dialogs/RealtimeFeedEditorDialog.qml" line="421"/>
         <source>Save</source>
         <translation>保存</translation>
     </message>
@@ -5922,7 +5922,7 @@ Who do you want to enable this for?</source>
     </message>
     <message>
         <location filename="qml/main.qml" line="145"/>
-        <location filename="qml/main.qml" line="651"/>
+        <location filename="qml/main.qml" line="652"/>
         <source>Search posts</source>
         <translation>検索(ポスト)</translation>
     </message>
@@ -5957,22 +5957,22 @@ Who do you want to enable this for?</source>
         <translation>投稿への反応の設定を更新中 ...</translation>
     </message>
     <message>
-        <location filename="qml/main.qml" line="585"/>
+        <location filename="qml/main.qml" line="586"/>
         <source>Loading lists</source>
         <translation>リストの読み込み中</translation>
     </message>
     <message>
-        <location filename="qml/main.qml" line="631"/>
+        <location filename="qml/main.qml" line="632"/>
         <source>Chat</source>
         <translation>チャット</translation>
     </message>
     <message>
-        <location filename="qml/main.qml" line="1363"/>
+        <location filename="qml/main.qml" line="1364"/>
         <source>Chat list</source>
         <translation>チャット一覧</translation>
     </message>
     <message>
-        <location filename="qml/main.qml" line="1455"/>
+        <location filename="qml/main.qml" line="1456"/>
         <source>Loading account(s) ...</source>
         <translation>アカウント情報の読み込み中 ...</translation>
     </message>
