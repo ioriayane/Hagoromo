@@ -47,6 +47,12 @@ if [ -z "${QTDIR}" ] || [ -z "${PLATFORM_TYPE}" ]; then
     exit 1
 fi
 
+if [ "${PLATFORM_TYPE}" == "linux" ] && [ ! -d "${ROOT_FOLDER}/openssl/lib" ]; then
+    echo "error: ${ROOT_FOLDER}/openssl/lib not found."
+    echo "       Run ./scripts/build.sh ${PLATFORM_TYPE} ${QTDIR} first to build OpenSSL."
+    exit 1
+fi
+
 VERSION_NO=$(cat app/main.cpp | grep "app.setApplicationVersion" | grep -oE "[0-9]+.[0-9]+.[0-9]+")
 
 if [ "${PLATFORM_TYPE}" == "mac" ]; then
