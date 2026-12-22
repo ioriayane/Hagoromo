@@ -15,7 +15,7 @@ build_openssl(){
     cd "build-openssl"
 
     if [ "${PLATFORM_TYPE}" == "linux" ]; then
-        ../openssl/config --prefix="${ROOT_FOLDER}/openssl" --openssldir="${ROOT_FOLDER}/openssl"
+        ../openssl/config --prefix="${ROOT_FOLDER}/openssl" --openssldir="${ROOT_FOLDER}/openssl" --libdir=lib
         make -j4
         make install
     elif [ "${PLATFORM_TYPE}" == "mac" ]; then
@@ -123,8 +123,8 @@ deploy_hagoromo(){
             deploy_src_list_lib="${SCRIPT_FOLDER}/deploy/linux_lib_6.txt"
             deploy_src_list_plugin="${SCRIPT_FOLDER}/deploy/linux_plugin_6.txt"
             deploy_src_list_qml="${SCRIPT_FOLDER}/deploy/linux_qml_6.txt"
-            cp "openssl/lib64/libcrypto.so.3" ${work_dir}/lib
-            cp "openssl/lib64/libssl.so.3" ${work_dir}/lib
+            cp "openssl/lib/libcrypto.so.3" ${work_dir}/lib
+            cp "openssl/lib/libssl.so.3" ${work_dir}/lib
         else
             deploy_src_list_lib="${SCRIPT_FOLDER}/deploy/linux_lib.txt"
             deploy_src_list_plugin="${SCRIPT_FOLDER}/deploy/linux_plugin.txt"

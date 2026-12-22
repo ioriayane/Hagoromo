@@ -24,6 +24,14 @@ Unzip the downloaded zip file to any folder and execute the following file.
 - Linux : `Hagoromo.sh`
 - Mac : `Hagoromo.app`
 
+For Linux, install the libraries required by the Qt platform plugins beforehand. On Ubuntu/Debian:
+
+```bash
+$ sudo apt-get install libxcb-cursor0
+```
+
+Package names differ on other distributions.
+
 For Mac, please refer to [Open a Mac app from an unidentified developer](https://support.apple.com/guide/mac-help/open-a-mac-app-from-an-unidentified-developer-mh40616/mac).
 
 ## Add Accounts
