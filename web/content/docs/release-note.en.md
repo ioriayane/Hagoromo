@@ -8,6 +8,8 @@ description: This is a multi-column Bluesky client.
 
 ## 2026
 
+### v0.70.0 - 2026/12/21
+
 - Update
   - Allow resizing the text input area in the post edit dialog
   - Prevent the repost condition "Only" from being combined with the image, video, or quote conditions in the realtime feed editor
