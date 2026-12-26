@@ -1,6 +1,8 @@
 #include "editselectorlistmodel.h"
 #include "account/accountmanager.h"
+#include "column/feedtypelistmodel.h"
 
+#include <QDebug>
 #include <QJsonDocument>
 
 using namespace RealtimeFeed;
@@ -200,10 +202,19 @@ void EditSelectorListModel::clear()
     setCount(rowCount());
 }
 
-void EditSelectorListModel::save(const QString &uuid)
+QString EditSelectorListModel::save(const QString &uuid)
 {
+    if (FeedTypeListModel::isPresetRealtimeFeedName(name())) {
+        // プリセットと同じ名前は、カラムの名前だけでは区別できないので認めない
+        qWarning().noquote() << "Same name as a preset realtime feed :" << name();
+        return QString();
+    }
     AccountManager *manager = AccountManager::getInstance();
-    manager->updateRealtimeFeedRule(uuid, name(), toJson());
+    const QString saved_id = manager->updateRealtimeFeedRule(uuid, ruleId(), name(), toJson());
+    if (!saved_id.isEmpty()) {
+        setRuleId(saved_id);
+    }
+    return saved_id;
 }
 
 bool EditSelectorListModel::validate() const
@@ -321,4 +332,17 @@ void EditSelectorListModel::setName(const QString &newName)
         return;
     m_name = newName;
     emit nameChanged();
+}
+
+QString EditSelectorListModel::ruleId() const
+{
+    return m_ruleId;
+}
+
+void EditSelectorListModel::setRuleId(const QString &newRuleId)
+{
+    if (m_ruleId == newRuleId)
+        return;
+    m_ruleId = newRuleId;
+    emit ruleIdChanged();
 }

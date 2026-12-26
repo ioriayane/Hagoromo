@@ -28,6 +28,7 @@ enum class AuthType : int {
 
 struct RealtimeFeedRule
 {
+    QString id; // ルールを識別するID(利用者には表示しない)
     QString name;
     QString condition;
 };

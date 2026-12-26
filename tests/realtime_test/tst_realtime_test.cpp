@@ -16,6 +16,9 @@
 #include "realtime/realtimefeedlistmodel.h"
 #include "realtime/editselectorlistmodel.h"
 #include "account/accountmanager.h"
+#include "column/columnlistmodel.h"
+#include "column/feedtypelistmodel.h"
+#include "common.h"
 
 using namespace RealtimeFeed;
 using AtProtocolInterface::ComAtprotoSyncSubscribeReposEx;
@@ -52,6 +55,11 @@ private slots:
     void test_EditSelectorListModel();
     void test_EditSelectorListModel_append();
     void test_EditSelectorListModel_save();
+    void test_RealtimeFeedRule_id();
+    void test_RealtimeFeedRule_presetName();
+    void test_RealtimeFeedRule_loadWithoutId();
+    void test_ColumnListModel_realtimeFeedRule();
+    void test_RealtimeFeedListModel_changeSelector();
 
 private:
     QByteArray makeJetStreamMessage(const QString &did, const QString &collection,
@@ -1875,6 +1883,272 @@ QJsonDocument realtime_test::loadJson(const QString &path)
     } else {
         return QJsonDocument();
     }
+}
+
+void realtime_test::test_RealtimeFeedRule_id()
+{
+    AccountManager *manager = AccountManager::getInstance();
+    const QString uuid = manager->updateAccount(QString(), m_service + "/realtime/1", "id", "pass",
+                                                "did:plc:mqxsuw5b5rhpwo4lw6iwlid5", "handle",
+                                                "email", "accessJwt", "refreshJwt", true);
+    const QString cond_a = "{\"me\":{}}";
+    const QString cond_b = "{\"following\":{}}";
+    const QString cond_c = "{\"followers\":{}}";
+
+    // 追加するとIDが付く
+    const QString id_a = manager->updateRealtimeFeedRule(uuid, QString(), "rule A", cond_a);
+    const QString id_b = manager->updateRealtimeFeedRule(uuid, QString(), "rule B", cond_b);
+    QVERIFY(!id_a.isEmpty());
+    QVERIFY(!id_b.isEmpty());
+    QVERIFY(id_a != id_b);
+
+    // 同じ名前のルールは追加も変更もできない
+    QCOMPARE(manager->updateRealtimeFeedRule(uuid, QString(), "rule A", cond_c), QString());
+    QCOMPARE(manager->updateRealtimeFeedRule(uuid, id_b, "rule A", cond_c), QString());
+    // 存在しないIDは変更できない
+    QCOMPARE(manager->updateRealtimeFeedRule(uuid, "unknown", "rule C", cond_c), QString());
+
+    // 名前を変えても同じルールが変わる
+    QCOMPARE(manager->updateRealtimeFeedRule(uuid, id_a, "rule A2", cond_c), id_a);
+    QList<AtProtocolInterface::RealtimeFeedRule> rules = manager->getRealtimeFeedRules(uuid);
+    QCOMPARE(rules.count(), 2);
+    QCOMPARE(rules.at(0).id, id_a);
+    QCOMPARE(rules.at(0).name, "rule A2");
+    QCOMPARE(rules.at(0).condition, cond_c);
+    QCOMPARE(rules.at(1).id, id_b);
+    QCOMPARE(rules.at(1).name, "rule B");
+    QCOMPARE(rules.at(1).condition, cond_b);
+
+    // IDで削除する
+    manager->removeRealtimeFeedRule(uuid, id_b);
+    rules = manager->getRealtimeFeedRules(uuid);
+    QCOMPARE(rules.count(), 1);
+    QCOMPARE(rules.at(0).id, id_a);
+
+    manager->removeAccount(uuid);
+}
+
+void realtime_test::test_RealtimeFeedRule_presetName()
+{
+    AccountManager *manager = AccountManager::getInstance();
+    const QString uuid = manager->updateAccount(QString(), m_service + "/realtime/1", "id", "pass",
+                                                "did:plc:mqxsuw5b5rhpwo4lw6iwlid5", "handle",
+                                                "email", "accessJwt", "refreshJwt", true);
+
+    QVERIFY(FeedTypeListModel::isPresetRealtimeFeedName("Following"));
+    QVERIFY(FeedTypeListModel::isPresetRealtimeFeedName("Followers"));
+    QVERIFY(FeedTypeListModel::isPresetRealtimeFeedName("Mutual following"));
+    QVERIFY(FeedTypeListModel::isPresetRealtimeFeedName("Following and Followers"));
+    QVERIFY(!FeedTypeListModel::isPresetRealtimeFeedName("following"));
+    QVERIFY(!FeedTypeListModel::isPresetRealtimeFeedName("Notification"));
+
+    EditSelectorListModel model;
+    model.appendChild(-1, "me");
+
+    // プリセットと同じ名前は追加できない
+    model.setName("Followers");
+    QCOMPARE(model.save(uuid), QString());
+    QCOMPARE(model.ruleId(), QString());
+    QCOMPARE(manager->getRealtimeFeedRules(uuid).count(), 0);
+
+    // 違う名前なら追加できる
+    model.setName("my rule");
+    const QString id = model.save(uuid);
+    QVERIFY(!id.isEmpty());
+    QCOMPARE(model.ruleId(), id);
+
+    // プリセットと同じ名前には変更できない
+    model.setName("Following");
+    QCOMPARE(model.save(uuid), QString());
+    QCOMPARE(model.ruleId(), id);
+    const QList<AtProtocolInterface::RealtimeFeedRule> rules = manager->getRealtimeFeedRules(uuid);
+    QCOMPARE(rules.count(), 1);
+    QCOMPARE(rules.at(0).name, "my rule");
+
+    manager->removeAccount(uuid);
+}
+
+void realtime_test::test_RealtimeFeedRule_loadWithoutId()
+{
+    // 以前のバージョンで保存したIDのないルールを読み込むとIDが付き、保存し直される
+    const QString uuid = "realtime-feed-rule-load-test";
+    QJsonObject rule_1;
+    rule_1.insert("name", "rule 1");
+    rule_1.insert("condition", "{\"me\":{}}");
+    QJsonObject rule_2;
+    rule_2.insert("id", "saved-id");
+    rule_2.insert("name", "rule 2");
+    rule_2.insert("condition", "{\"following\":{}}");
+    QJsonObject account;
+    account.insert("uuid", uuid);
+    account.insert("is_main", false);
+    account.insert("service", m_service + "/realtime/1");
+    account.insert("identifier", "id");
+    account.insert("realtime_feed_rules", QJsonArray { rule_1, rule_2 });
+    Common::saveJsonDocument(QJsonDocument(QJsonArray { account }), QStringLiteral("account.json"));
+
+    AccountManager *manager = AccountManager::getInstance();
+    manager->load();
+    const QList<AtProtocolInterface::RealtimeFeedRule> rules = manager->getRealtimeFeedRules(uuid);
+    QCOMPARE(rules.count(), 2);
+    QVERIFY(!rules.at(0).id.isEmpty());
+    QCOMPARE(rules.at(0).name, "rule 1");
+    QCOMPARE(rules.at(1).id, "saved-id");
+
+    const QJsonDocument doc = Common::loadJsonDocument(QStringLiteral("account.json"));
+    QString saved_id;
+    for (const auto &value : doc.array()) {
+        if (value.toObject().value("uuid").toString() == uuid) {
+            saved_id = value.toObject()
+                               .value("realtime_feed_rules")
+                               .toArray()
+                               .at(0)
+                               .toObject()
+                               .value("id")
+                               .toString();
+        }
+    }
+    QCOMPARE(saved_id, rules.at(0).id);
+
+    manager->removeAccount(uuid);
+}
+
+void realtime_test::test_ColumnListModel_realtimeFeedRule()
+{
+    AccountManager *manager = AccountManager::getInstance();
+    const QString uuid = manager->updateAccount(QString(), m_service + "/realtime/1", "id", "pass",
+                                                "did:plc:mqxsuw5b5rhpwo4lw6iwlid5", "handle",
+                                                "email", "accessJwt", "refreshJwt", true);
+    const QString cond_a = "{\"me\":{}}";
+    const QString cond_b = "{\"following\":{}}";
+    const QString cond_builtin = "{\"followers\": {}}";
+    const QString id_a = manager->updateRealtimeFeedRule(uuid, QString(), "rule A", cond_a);
+    const QString id_b = manager->updateRealtimeFeedRule(uuid, QString(), "rule B", cond_b);
+    QVERIFY(!id_a.isEmpty());
+    QVERIFY(!id_b.isEmpty());
+
+    {
+        ColumnListModel model;
+        // 0: IDなし(以前のバージョン)。名前で紐づき、条件はルールに合わせる
+        model.append(uuid, 9, false, 300000, 400, 1, "rule A", "{\"old\":{}}", QStringList());
+        // 1: 一致するルールのないID(以前のバージョンでアカウントだけ保存し直された)
+        model.append(uuid, 9, false, 300000, 400, 1, "rule B", cond_b, QStringList(), "missing-id");
+        // 2: 用意されている条件
+        model.append(uuid, 9, false, 300000, 400, 1, "Followers", cond_builtin, QStringList());
+        // 3: IDが一致する。名前と条件はルールに合わせる
+        model.append(uuid, 9, false, 300000, 400, 1, "old name", "{\"old\":{}}", QStringList(),
+                     id_a);
+        // 4: 削除されたルール
+        model.append(uuid, 9, false, 300000, 400, 1, "deleted", cond_a, QStringList(),
+                     "deleted-id");
+        // 5: リアルタイムフィード以外は対象外
+        model.append(uuid, 4, false, 300000, 400, 1, "rule A", "at://feed", QStringList());
+    }
+
+    ColumnListModel model;
+    model.load();
+    QCOMPARE(model.rowCount(), 6);
+    QCOMPARE(model.item(0, ColumnListModel::RuleIdRole).toString(), id_a);
+    QCOMPARE(model.item(0, ColumnListModel::NameRole).toString(), "rule A");
+    QCOMPARE(model.item(0, ColumnListModel::ValueRole).toString(), cond_a);
+    QCOMPARE(model.item(1, ColumnListModel::RuleIdRole).toString(), id_b);
+    QCOMPARE(model.item(1, ColumnListModel::ValueRole).toString(), cond_b);
+    QCOMPARE(model.item(2, ColumnListModel::RuleIdRole).toString(), QString());
+    QCOMPARE(model.item(2, ColumnListModel::NameRole).toString(), "Followers");
+    QCOMPARE(model.item(2, ColumnListModel::ValueRole).toString(), cond_builtin);
+    QCOMPARE(model.item(3, ColumnListModel::RuleIdRole).toString(), id_a);
+    QCOMPARE(model.item(3, ColumnListModel::NameRole).toString(), "rule A");
+    QCOMPARE(model.item(3, ColumnListModel::ValueRole).toString(), cond_a);
+    QCOMPARE(model.item(4, ColumnListModel::RuleIdRole).toString(), QString());
+    QCOMPARE(model.item(4, ColumnListModel::NameRole).toString(), "deleted");
+    QCOMPARE(model.item(5, ColumnListModel::RuleIdRole).toString(), QString());
+    QCOMPARE(model.item(5, ColumnListModel::ValueRole).toString(), "at://feed");
+
+    // 紐づけた結果は保存されている
+    {
+        ColumnListModel model2;
+        model2.load();
+        QCOMPARE(model2.item(1, ColumnListModel::RuleIdRole).toString(), id_b);
+    }
+
+    // ルールを使っているカラム
+    const QStringList keys = model.keysOfRealtimeFeedRule(uuid, id_a);
+    QCOMPARE(keys.count(), 2);
+    QCOMPARE(keys.at(0), model.item(0, ColumnListModel::KeyRole).toString());
+    QCOMPARE(keys.at(1), model.item(3, ColumnListModel::KeyRole).toString());
+    QCOMPARE(model.keysOfRealtimeFeedRule(uuid, QString()).count(), 0);
+    QCOMPARE(model.keysOfRealtimeFeedRule("other-uuid", id_a).count(), 0);
+
+    // ルールの変更を反映する
+    const QString cond_a2 = "{\"followers\":{}}";
+    QCOMPARE(model.updateRealtimeFeedRule(uuid, id_a, "rule A2", cond_a2), 2);
+    QCOMPARE(model.item(0, ColumnListModel::NameRole).toString(), "rule A2");
+    QCOMPARE(model.item(0, ColumnListModel::ValueRole).toString(), cond_a2);
+    QCOMPARE(model.item(3, ColumnListModel::NameRole).toString(), "rule A2");
+    QCOMPARE(model.item(3, ColumnListModel::ValueRole).toString(), cond_a2);
+    QCOMPARE(model.item(1, ColumnListModel::ValueRole).toString(), cond_b);
+    QCOMPARE(model.item(5, ColumnListModel::NameRole).toString(), "rule A");
+    // 変わっていなければ更新しない
+    QCOMPARE(model.updateRealtimeFeedRule(uuid, id_a, "rule A2", cond_a2), 0);
+
+    manager->removeAccount(uuid);
+}
+
+void realtime_test::test_RealtimeFeedListModel_changeSelector()
+{
+    FirehoseReceiver *recv = FirehoseReceiver::getInstance();
+    recv->testResetCursorState();
+
+    QString uuid = AccountManager::getInstance()->updateAccount(
+            QString(), m_service + "/realtime/1", "id", "pass", "did:plc:mqxsuw5b5rhpwo4lw6iwlid5",
+            "handle", "email", "accessJwt", "refreshJwt", true);
+    const QString cond_follows = "{\"or\": [{\"following\": {}},{\"followers\": {}}]}";
+    const QString cond_me = "{\"me\":{}}";
+
+    RealtimeFeedListModel model;
+    model.setAccount(uuid);
+    model.setSelectorJson(cond_follows);
+    {
+        QSignalSpy spy(&model, SIGNAL(runningChanged()));
+        model.getLatest();
+        spy.wait(20 * 1000);
+        QCOMPARE(spy.count(), 2);
+    }
+    QCOMPARE(recv->selectorIsReady(&model), true);
+    QCOMPARE(recv->getSelector(&model)->type(), "or");
+    const int selector_count = recv->countSelector();
+
+    const QJsonDocument json_doc = loadJson(":/data/realtimemodel/recv_data_1.json");
+    QVERIFY(json_doc.isObject());
+    recv->testReceived(json_doc.object());
+    QTRY_COMPARE_WITH_TIMEOUT(model.rowCount(), 1, 10 * 1000);
+
+    // 条件を変えると、一覧を空にしてセレクターを置き換える
+    model.setSelectorJson(cond_me);
+    QCOMPARE(model.rowCount(), 0);
+    QCOMPARE(recv->countSelector(), selector_count);
+    QCOMPARE(recv->selectorIsReady(&model), true);
+    QCOMPARE(recv->getSelector(&model)->type(), "me");
+    QCOMPARE(model.running(), false);
+    // 新しい条件に合わないポストは表示しない
+    recv->testReceived(json_doc.object());
+    QTest::qWait(500);
+    QCOMPARE(model.rowCount(), 0);
+
+    // フォローなどの取得中に条件を変えると、古い取得結果は使わない
+    model.setSelectorJson(cond_follows);
+    QCOMPARE(model.running(), true);
+    QCOMPARE(recv->selectorIsReady(&model), false);
+    model.setSelectorJson(cond_me);
+    QCOMPARE(recv->selectorIsReady(&model), true);
+    QCOMPARE(model.running(), false);
+    QTest::qWait(1000);
+    QCOMPARE(recv->getSelector(&model)->type(), "me");
+    QCOMPARE(recv->selectorIsReady(&model), true);
+    QCOMPARE(model.running(), false);
+    QCOMPARE(recv->countSelector(), selector_count);
+
+    recv->testResetCursorState();
 }
 
 QTEST_MAIN(realtime_test)
