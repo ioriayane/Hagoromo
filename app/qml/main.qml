@@ -164,7 +164,8 @@ ApplicationWindow {
                         "\n  selectedUri=" + selectedUri)
             columnManageModel.append(accountListModel.item(selectedAccountIndex, AccountListModel.UuidRole),
                                      selectedType, false, 300000, 500,
-                                     settingDialog.settings.imageLayoutType, selectedName, selectedUri, [])
+                                     settingDialog.settings.imageLayoutType, selectedName, selectedUri, [],
+                                     selectedType === 9 ? selectedRuleId : "")
             scrollView.showRightMost()
         }
         onOpenSatisticsAndLogs: (account_uuid) => {
@@ -184,13 +185,25 @@ ApplicationWindow {
                 addColumnDialog.reject()
             }
         }
-        onOpenRealtimeFeedEditor: (account_uuid, display_name, condition) => {
+        onOpenRealtimeFeedEditor: (account_uuid, rule_id, display_name, condition) => {
             console.log("onOpenRealtimeFeedEditor:" + account_uuid
+                        + ", rule_id:" + rule_id
                         + ", display_name:" + display_name
                         + ", condition:" + condition)
             if(realtimeFeedEditorDialog.account.set(accountListModel, account_uuid)){
-                realtimeFeedEditorDialog.setupAndOpen(display_name, condition)
+                realtimeFeedEditorDialog.setupAndOpen(rule_id, display_name, condition)
             }
+        }
+        onRequestRemoveRealtimeFeedRule: (account_uuid, rule_id, display_name) => {
+            var keys = columnManageModel.keysOfRealtimeFeedRule(account_uuid, rule_id)
+            removeRealtimeFeedRuleDialog.accountUuid = account_uuid
+            removeRealtimeFeedRuleDialog.ruleId = rule_id
+            removeRealtimeFeedRuleDialog.columnKeys = keys
+            var message = qsTr("Delete the rule \"%1\"?").arg(display_name)
+            if(keys.length > 0){
+                message += "\n" + qsTr("The columns using this rule will also be deleted. (%1 columns)").arg(keys.length)
+            }
+            removeRealtimeFeedRuleDialog.show("normal", qsTr("Delete rule"), message)
         }
 
         onErrorOccurred: (account_uuid, code, message) => appWindow.errorHandler(account_uuid, code, message)
@@ -500,12 +513,37 @@ ApplicationWindow {
     }
     RealtimeFeedEditorDialog {
         id: realtimeFeedEditorDialog
+        onSaved: (account_uuid, rule_id, name, condition) => {
+            // ルールを使っているカラムに反映する
+            if(columnManageModel.updateRealtimeFeedRule(account_uuid, rule_id, name, condition) > 0){
+                repeater.updateSettings(0)
+            }
+        }
         onAccepted: addColumnDialog.reloadRealtimeFeedRules()
         onErrorOccurred: (account_uuid, code, message) => appWindow.errorHandler(account_uuid, code, message)
     }
 
     MessageDialog {
         id: messageDialog
+    }
+
+    MessageDialog {
+        id: removeRealtimeFeedRuleDialog
+        useCancel: true
+        acceptButtonText: qsTr("Delete")
+        property string accountUuid: ""
+        property string ruleId: ""
+        property var columnKeys: []
+        onAccepted: {
+            addColumnDialog.removeRealtimeFeedRule(accountUuid, ruleId)
+            for(var i=0; i<columnKeys.length; i++){
+                console.log("remove column:" + columnKeys[i])
+                columnManageModel.removeByKey(columnKeys[i])
+            }
+            if(columnKeys.length > 0){
+                repeater.updateSettings(1)
+            }
+        }
     }
 
     // アカウントの管理

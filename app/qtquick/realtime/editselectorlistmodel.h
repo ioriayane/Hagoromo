@@ -14,6 +14,7 @@ class EditSelectorListModel : public QAbstractListModel
     Q_PROPERTY(bool valid READ valid WRITE setValid NOTIFY validChanged FINAL)
     Q_PROPERTY(int count READ count WRITE setCount NOTIFY countChanged FINAL)
     Q_PROPERTY(QString name READ name WRITE setName NOTIFY nameChanged FINAL)
+    Q_PROPERTY(QString ruleId READ ruleId WRITE setRuleId NOTIFY ruleIdChanged FINAL)
 public:
     explicit EditSelectorListModel(QObject *parent = nullptr);
 
@@ -48,10 +49,11 @@ public:
     Q_INVOKABLE void appendChild(int row, const QString &type);
     Q_INVOKABLE void remove(int row);
     Q_INVOKABLE void clear();
-    Q_INVOKABLE void save(const QString &uuid);
+    // 保存したルールのIDを返す。同じ名前のルールがあるなど、保存できなかったときは空を返す
+    Q_INVOKABLE QString save(const QString &uuid);
 
     bool validate() const;
-    QString toJson() const;
+    Q_INVOKABLE QString toJson() const;
 
     QString selectorJson() const;
     void setSelectorJson(const QString &newSelectorJson);
@@ -61,12 +63,15 @@ public:
     void setCount(int newCount);
     QString name() const;
     void setName(const QString &newName);
+    QString ruleId() const;
+    void setRuleId(const QString &newRuleId);
 
 signals:
     void selectorJsonChanged();
     void validChanged();
     void countChanged();
     void nameChanged();
+    void ruleIdChanged();
 
 protected:
     QHash<int, QByteArray> roleNames() const;
@@ -79,6 +84,7 @@ private:
     bool m_valid;
     int m_count;
     QString m_name;
+    QString m_ruleId;
 };
 
 #endif // EDITSELECTORLISTMODEL_H

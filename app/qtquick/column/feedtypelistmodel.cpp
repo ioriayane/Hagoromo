@@ -11,6 +11,23 @@ using AtProtocolInterface::AppBskyFeedGetFeedGenerators;
 using AtProtocolInterface::AppBskyGraphGetLists;
 using namespace AtProtocolType::AppBskyActorDefs;
 
+namespace {
+struct PresetRealtimeFeed
+{
+    const char *name;
+    const char *condition;
+};
+const PresetRealtimeFeed preset_realtime_feeds[] = {
+    { QT_TRANSLATE_NOOP("FeedTypeListModel", "Following"),
+      "{\"or\": [{\"following\": {}},{\"me\": {}}]}" },
+    { QT_TRANSLATE_NOOP("FeedTypeListModel", "Followers"), "{\"followers\": {}}" },
+    { QT_TRANSLATE_NOOP("FeedTypeListModel", "Mutual following"),
+      "{\"or\": [{\"and\": [{\"following\": {}},{\"followers\": {}}]},{\"me\": {}}]}" },
+    { QT_TRANSLATE_NOOP("FeedTypeListModel", "Following and Followers"),
+      "{\"or\": [{\"following\": {}},{\"followers\": {}},{\"me\": {}}]}" },
+};
+}
+
 FeedTypeListModel::FeedTypeListModel(QObject *parent) : AtpAbstractListModel { parent }
 {
     clear();
@@ -38,6 +55,8 @@ QVariant FeedTypeListModel::item(int row, FeedTypeListModelRoles role) const
         return static_cast<int>(m_feedTypeItemList.at(row).type);
     else if (role == EditableRole)
         return m_feedTypeItemList.at(row).editable;
+    else if (role == RuleIdRole)
+        return m_feedTypeItemList.at(row).rule_id;
     else if (role == EnabledRole) {
         if (m_feedTypeItemList.at(row).type == FeedComponentType::ChatList) {
             return account().scope.contains(AtProtocolInterface::AccountScope::DirectMessage);
@@ -110,37 +129,12 @@ void FeedTypeListModel::clear()
         item.generator.displayName = tr("Notification");
         m_feedTypeItemList.append(item);
     }
-    {
+    for (const auto &preset : preset_realtime_feeds) {
         FeedTypeItem item;
         item.group = tr("Realtime Feeds");
         item.type = FeedComponentType::RealtimeFeed;
-        item.generator.displayName = tr("Following");
-        item.generator.uri = "{\"or\": [{\"following\": {}},{\"me\": {}}]}";
-        m_feedTypeItemList.append(item);
-    }
-    {
-        FeedTypeItem item;
-        item.group = tr("Realtime Feeds");
-        item.type = FeedComponentType::RealtimeFeed;
-        item.generator.displayName = tr("Followers");
-        item.generator.uri = "{\"followers\": {}}";
-        m_feedTypeItemList.append(item);
-    }
-    {
-        FeedTypeItem item;
-        item.group = tr("Realtime Feeds");
-        item.type = FeedComponentType::RealtimeFeed;
-        item.generator.displayName = tr("Mutual following");
-        item.generator.uri =
-                "{\"or\": [{\"and\": [{\"following\": {}},{\"followers\": {}}]},{\"me\": {}}]}";
-        m_feedTypeItemList.append(item);
-    }
-    {
-        FeedTypeItem item;
-        item.group = tr("Realtime Feeds");
-        item.type = FeedComponentType::RealtimeFeed;
-        item.generator.displayName = tr("Following and Followers");
-        item.generator.uri = "{\"or\": [{\"following\": {}},{\"followers\": {}},{\"me\": {}}]}";
+        item.generator.displayName = tr(preset.name);
+        item.generator.uri = QString::fromUtf8(preset.condition);
         m_feedTypeItemList.append(item);
     }
     {
@@ -207,6 +201,16 @@ bool FeedTypeListModel::getNext()
     return true;
 }
 
+bool FeedTypeListModel::isPresetRealtimeFeedName(const QString &name)
+{
+    for (const auto &preset : preset_realtime_feeds) {
+        if (name == tr(preset.name) || name == QString::fromUtf8(preset.name)) {
+            return true;
+        }
+    }
+    return false;
+}
+
 void FeedTypeListModel::reloadRealtimeFeedRules()
 {
 
@@ -214,18 +218,19 @@ void FeedTypeListModel::reloadRealtimeFeedRules()
     const QList<AtProtocolInterface::RealtimeFeedRule> rules =
             manager->getRealtimeFeedRules(account().uuid);
     int rule_insert_pos = 0;
-    QHash<QString, int> rule_pos; // QHash<name, pos>
+    QHash<QString, int> rule_pos; // QHash<rule_id, pos>
     for (const auto &item : m_feedTypeItemList) {
         if (item.type == FeedComponentType::RealtimeFeed && item.editable) {
-            rule_pos[item.generator.displayName] = rule_insert_pos;
+            rule_pos[item.rule_id] = rule_insert_pos;
         } else if (item.type == FeedComponentType::EditRealtimeFeed) {
             break;
         }
         rule_insert_pos++;
     }
     for (const auto &rule : rules) {
-        if (rule_pos.contains(rule.name)) {
-            int pos = rule_pos[rule.name];
+        if (rule_pos.contains(rule.id)) {
+            int pos = rule_pos[rule.id];
+            m_feedTypeItemList[pos].generator.displayName = rule.name;
             m_feedTypeItemList[pos].generator.uri = rule.condition;
             emit dataChanged(index(pos), index(pos));
         } else {
@@ -235,6 +240,7 @@ void FeedTypeListModel::reloadRealtimeFeedRules()
             item.generator.displayName = rule.name;
             item.generator.uri = rule.condition;
             item.editable = true;
+            item.rule_id = rule.id;
             beginInsertRows(QModelIndex(), rule_insert_pos, rule_insert_pos);
             m_feedTypeItemList.insert(rule_insert_pos, item);
             endInsertRows();
@@ -249,8 +255,7 @@ void FeedTypeListModel::removeRealtimeFeedRule(int row)
         return;
 
     AccountManager *manager = AccountManager::getInstance();
-    manager->removeRealtimeFeedRule(account().uuid,
-                                    m_feedTypeItemList.at(row).generator.displayName);
+    manager->removeRealtimeFeedRule(account().uuid, m_feedTypeItemList.at(row).rule_id);
     beginRemoveRows(QModelIndex(), row, row);
     m_feedTypeItemList.removeAt(row);
     endRemoveRows();
@@ -268,6 +273,7 @@ QHash<int, QByteArray> FeedTypeListModel::roleNames() const
     roles[CreatorDisplayNameRole] = "creatorDisplayName";
     roles[EditableRole] = "editable";
     roles[EnabledRole] = "enabled";
+    roles[RuleIdRole] = "ruleId";
 
     return roles;
 }

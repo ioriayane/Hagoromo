@@ -71,6 +71,9 @@ struct ColumnItem
     // component_type
     //  == ChatMessageList : チャット相手のdidリスト
     QStringList value_list;
+    // component_type
+    //  == RealtimeFeed : 条件の元になったルールのID(用意されている条件のときは空)
+    QString rule_id;
 
     ColumnPostType type_visibility;
     bool aggregate_reactions = true;
@@ -118,6 +121,7 @@ public:
 
         AggregateReactionsRole,
         RealtimeRole,
+        RuleIdRole,
     };
     Q_ENUM(ColumnListModelRoles)
     Q_ENUM(FeedComponentType)
@@ -136,15 +140,16 @@ public:
 
     Q_INVOKABLE void append(const QString &account_uuid, int component_type, bool auto_loading,
                             int interval, int width, int image_layout_type, const QString &name,
-                            const QString &value, const QStringList &value_list);
+                            const QString &value, const QStringList &value_list,
+                            const QString &rule_id = QString());
     Q_INVOKABLE void insert(int row, const QString &account_uuid, int component_type,
                             bool auto_loading, int interval, int width, int image_layout_type,
                             const QString &name, const QString &value,
-                            const QStringList &value_list);
+                            const QStringList &value_list, const QString &rule_id = QString());
     Q_INVOKABLE int insertNext(const QString &key, const QString &account_uuid, int component_type,
                                bool auto_loading, int interval, int width, int image_layout_type,
                                const QString &name, const QString &value,
-                               const QStringList &value_list);
+                               const QStringList &value_list, const QString &rule_id = QString());
     Q_INVOKABLE void move(const QString &key, const ColumnListModel::MoveDirection direction);
     Q_INVOKABLE void moveToPosition(const QString &key, int to_position);
     Q_INVOKABLE int moveSelectionToLeft();
@@ -156,6 +161,12 @@ public:
     Q_INVOKABLE int indexOf(const QString &key) const;
     Q_INVOKABLE int indexOf(const QString &account_uuid, int component_type, int start = 0) const;
     Q_INVOKABLE bool contains(const QString &account_uuid, int component_type) const;
+    // リアルタイムフィードのルールを使っているカラムのキーを返す
+    Q_INVOKABLE QStringList keysOfRealtimeFeedRule(const QString &account_uuid,
+                                                   const QString &rule_id) const;
+    // リアルタイムフィードのルールを使っているカラムの名前と条件を更新し、更新したカラムの数を返す
+    Q_INVOKABLE int updateRealtimeFeedRule(const QString &account_uuid, const QString &rule_id,
+                                           const QString &name, const QString &condition);
 
     Q_INVOKABLE int getPreviousRow(const int row);
     Q_INVOKABLE int getPosition(const int row) const;
@@ -170,6 +181,7 @@ signals:
 protected:
     QHash<int, QByteArray> roleNames() const;
     bool validateIndex();
+    bool linkRealtimeFeedRule(ColumnItem &item) const;
 
     QList<ColumnItem> m_columnList;
     int m_selectedPosition;
