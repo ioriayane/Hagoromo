@@ -164,6 +164,9 @@ QVariant AccountListModel::item(int row, AccountListModelRoles role) const
 
     else if (role == AllowedDirectMessageRole)
         return account.scope.contains(AtProtocolInterface::AccountScope::DirectMessage);
+    else if (role == AllowedChronoskyRole)
+        return account.auth_type == AtProtocolInterface::AuthType::OAuth
+                && account.scope.contains(AtProtocolInterface::AccountScope::Chronosky);
 
     return QVariant();
 }
@@ -380,6 +383,7 @@ QHash<int, QByteArray> AccountListModel::roleNames() const
     roles[AuthorizedRole] = "authorized";
     roles[AuthTypeRole] = "authType";
     roles[AllowedDirectMessageRole] = "allowedDirectMessage";
+    roles[AllowedChronoskyRole] = "allowedChronosky";
 
     return roles;
 }

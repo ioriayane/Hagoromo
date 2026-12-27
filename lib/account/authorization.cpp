@@ -290,6 +290,9 @@ QStringList Authorization::defaultScopes()
                          << QStringLiteral("repo:site.standard.document")
                          << QStringLiteral("rpc:site.mochott.account.getAuthorization?aud=did:web:"
                                            "mochott.site%23mochott_appview")
+                         // Chronoskyの予約投稿
+                         << QStringLiteral("include:app.chronosky.authClient?aud=did:web:"
+                                           "api.chronosky.app%23scheduler_api")
                          << QStringLiteral("blob:*/*")
                          // ラベラーへの通報
                          << QStringLiteral("rpc:com.atproto.moderation.createReport?aud=*");
