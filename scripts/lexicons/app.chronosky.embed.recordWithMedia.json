@@ -1,0 +1,31 @@
+{
+  "lexicon": 1,
+  "id": "app.chronosky.embed.recordWithMedia",
+  "defs": {
+    "main": {
+      "type": "object",
+      "description": "A quote post embedded alongside media (images, video or a link card) in a Chronosky scheduled post. Mirrors app.bsky.embed.recordWithMedia, but the media union additionally accepts Chronosky-internal embed types (app.chronosky.embed.video, app.chronosky.embed.external, app.bsky.embed.gallery) so that a quote post can be combined with media that is not yet a fully-formed AT Protocol blob/CID reference at schedule time. Chronosky normalizes this into app.bsky.embed.recordWithMedia when the post is stored.",
+      "required": [
+        "record",
+        "media"
+      ],
+      "properties": {
+        "record": {
+          "type": "ref",
+          "ref": "app.bsky.embed.record"
+        },
+        "media": {
+          "type": "union",
+          "refs": [
+            "app.bsky.embed.images",
+            "app.bsky.embed.video",
+            "app.bsky.embed.external",
+            "app.chronosky.embed.video",
+            "app.chronosky.embed.external",
+            "app.bsky.embed.gallery"
+          ]
+        }
+      }
+    }
+  }
+}

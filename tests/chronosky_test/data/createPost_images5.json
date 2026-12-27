@@ -1,0 +1,39 @@
+{
+  "posts": [
+    {
+      "text": "gallery",
+      "embed": {
+        "$type": "app.bsky.embed.gallery",
+        "items": [
+          {
+            "$type": "app.bsky.embed.gallery#image",
+            "image": { "$type": "blob", "ref": { "$link": "cid1" }, "mimeType": "image/jpeg", "size": 101 },
+            "alt": "alt1",
+            "aspectRatio": { "width": 640, "height": 480 }
+          },
+          {
+            "$type": "app.bsky.embed.gallery#image",
+            "image": { "$type": "blob", "ref": { "$link": "cid2" }, "mimeType": "image/jpeg", "size": 102 },
+            "alt": "alt2"
+          },
+          {
+            "$type": "app.bsky.embed.gallery#image",
+            "image": { "$type": "blob", "ref": { "$link": "cid3" }, "mimeType": "image/jpeg", "size": 103 },
+            "alt": "alt3"
+          },
+          {
+            "$type": "app.bsky.embed.gallery#image",
+            "image": { "$type": "blob", "ref": { "$link": "cid4" }, "mimeType": "image/jpeg", "size": 104 },
+            "alt": "alt4"
+          },
+          {
+            "$type": "app.bsky.embed.gallery#image",
+            "image": { "$type": "blob", "ref": { "$link": "cid5" }, "mimeType": "image/jpeg", "size": 105 },
+            "alt": "alt5"
+          }
+        ]
+      }
+    }
+  ],
+  "scheduledAt": "2027-01-10T12:00:00.000Z"
+}

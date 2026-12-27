@@ -1,0 +1,17 @@
+{
+  "posts": [
+    {
+      "text": "link",
+      "embed": {
+        "$type": "app.chronosky.embed.external",
+        "external": {
+          "uri": "https://example.com/article",
+          "title": "Example title",
+          "description": "Example description",
+          "thumbUrl": "https://example.com/ogp.jpg"
+        }
+      }
+    }
+  ],
+  "scheduledAt": "2027-01-10T12:00:00.000Z"
+}

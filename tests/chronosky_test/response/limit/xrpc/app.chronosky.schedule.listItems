@@ -1,0 +1,7 @@
+{
+  "error": "PENDING_POSTS_LIMIT_EXCEEDED",
+  "message": "...",
+  "limit": 10,
+  "current": 10,
+  "upgradeRequired": true
+}

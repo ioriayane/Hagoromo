@@ -1,0 +1,10 @@
+{
+  "blob": {
+    "$type": "blob",
+    "ref": {
+      "$link": "bafkreichronoskyblob"
+    },
+    "mimeType": "image/jpeg",
+    "size": 12345
+  }
+}

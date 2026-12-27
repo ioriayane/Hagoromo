@@ -1,0 +1,27 @@
+{
+  "posts": [
+    {
+      "text": "reply"
+    }
+  ],
+  "scheduledAt": "2027-01-10T12:00:00.000Z",
+  "replyTo": {
+    "root": {
+      "uri": "at://did:plc:root/app.bsky.feed.post/3root",
+      "cid": "root-cid"
+    },
+    "parent": {
+      "uri": "at://did:plc:parent/app.bsky.feed.post/3parent",
+      "cid": "parent-cid"
+    }
+  },
+  "threadgateRules": [
+    { "$type": "app.bsky.feed.threadgate#mentionRule" },
+    { "$type": "app.bsky.feed.threadgate#followerRule" },
+    {
+      "$type": "app.bsky.feed.threadgate#listRule",
+      "list": "at://did:plc:owner/app.bsky.graph.list/3list"
+    }
+  ],
+  "disableQuotePosts": true
+}

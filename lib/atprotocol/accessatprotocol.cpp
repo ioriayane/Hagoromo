@@ -331,6 +331,7 @@ void AccessAtProtocol::postWithImage(const QString &endpoint, const QString &pat
         return;
     }
     request.setHeader(QNetworkRequest::ContentTypeHeader, mime.mimeTypeForFile(info).name());
+    setAdditionalRawHeader(request);
     setAtprotoProxyHeader(request);
 
     QFile file(path);

@@ -1,0 +1,335 @@
+{
+  "lexicon": 1,
+  "id": "app.chronosky.schedule.listPosts",
+  "defs": {
+    "main": {
+      "type": "query",
+      "description": "List scheduled posts for the authenticated user with pagination and filtering.",
+      "parameters": {
+        "type": "params",
+        "properties": {
+          "status": {
+            "type": "string",
+            "description": "Filter by post status.",
+            "enum": [
+              "PENDING",
+              "EXECUTING",
+              "COMPLETED",
+              "FAILED",
+              "CANCELLED"
+            ],
+            "maxLength": 20
+          },
+          "page": {
+            "type": "integer",
+            "description": "Page number (1-indexed).",
+            "default": 1,
+            "minimum": 1
+          },
+          "limit": {
+            "type": "integer",
+            "description": "Number of parent posts per page. Thread posts always include all children regardless of limit (e.g., limit=100 returns up to 100 parent posts plus all their children).",
+            "default": 20,
+            "minimum": 1,
+            "maximum": 100
+          }
+        }
+      },
+      "output": {
+        "encoding": "application/json",
+        "schema": {
+          "type": "object",
+          "required": [
+            "posts",
+            "pagination"
+          ],
+          "properties": {
+            "posts": {
+              "type": "array",
+              "items": {
+                "type": "ref",
+                "ref": "#scheduledPost"
+              }
+            },
+            "pagination": {
+              "type": "ref",
+              "ref": "#pagination"
+            }
+          }
+        }
+      }
+    },
+    "scheduledPost": {
+      "type": "object",
+      "description": "Scheduled post object with AT Protocol standard fields.",
+      "required": [
+        "id",
+        "userId",
+        "text",
+        "scheduledAt",
+        "status",
+        "createdAt",
+        "updatedAt",
+        "retryCount",
+        "langs"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Post ID.",
+          "maxLength": 100
+        },
+        "userId": {
+          "type": "string",
+          "description": "User ID who created this post.",
+          "maxLength": 200
+        },
+        "text": {
+          "type": "string",
+          "description": "Post content text (app.bsky.feed.post#text). May be empty if embeds are present.",
+          "maxGraphemes": 300,
+          "maxLength": 3000
+        },
+        "scheduledAt": {
+          "type": "string",
+          "format": "datetime",
+          "description": "Scheduled publication datetime (ISO 8601).",
+          "maxLength": 100
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "PENDING",
+            "EXECUTING",
+            "COMPLETED",
+            "FAILED",
+            "CANCELLED"
+          ],
+          "description": "Post status.",
+          "maxLength": 20
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "datetime",
+          "description": "Post creation datetime (ISO 8601).",
+          "maxLength": 100
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "datetime",
+          "description": "Post last update datetime (ISO 8601).",
+          "maxLength": 100
+        },
+        "executedAt": {
+          "type": "string",
+          "format": "datetime",
+          "description": "Execution completion datetime (ISO 8601). Present only when status is COMPLETED or FAILED.",
+          "maxLength": 100
+        },
+        "errorMsg": {
+          "type": "string",
+          "description": "Error message if execution failed. Present only when status is FAILED.",
+          "maxLength": 2000
+        },
+        "retryCount": {
+          "type": "integer",
+          "description": "Number of execution retry attempts.",
+          "minimum": 0
+        },
+        "atUri": {
+          "type": "string",
+          "description": "AT Protocol post URI (at://did:plc:.../app.bsky.feed.post/...). Present after successful execution.",
+          "maxLength": 500
+        },
+        "atRkey": {
+          "type": "string",
+          "description": "AT Protocol record key. Present after successful execution.",
+          "maxLength": 100
+        },
+        "langs": {
+          "type": "array",
+          "description": "Language codes for post content (app.bsky.feed.post#langs). ISO 639-1 or 639-3 codes.",
+          "items": {
+            "type": "string",
+            "format": "language"
+          },
+          "maxLength": 3
+        },
+        "facets": {
+          "type": "array",
+          "description": "Rich text facets for mentions, links, and hashtags (app.bsky.richtext.facet).",
+          "items": {
+            "type": "ref",
+            "ref": "app.bsky.richtext.facet"
+          }
+        },
+        "embed": {
+          "type": "union",
+          "description": "Embedded content such as images, external links, or quoted posts. For image embeds, returned as #imageView with thumb/fullsize URLs and CID references.",
+          "refs": [
+            "app.bsky.embed.images",
+            "#imageView",
+            "app.bsky.embed.external",
+            "app.bsky.embed.record",
+            "app.bsky.embed.video",
+            "app.bsky.embed.recordWithMedia"
+          ]
+        },
+        "replyTo": {
+          "type": "ref",
+          "ref": "app.bsky.feed.post#replyRef",
+          "description": "Reply target on Bluesky (an already published post) captured at scheduling time. Present only for reply posts created against an existing post."
+        },
+        "parentPostId": {
+          "type": "string",
+          "description": "Parent post ID for thread posts. Null for root posts.",
+          "maxLength": 100
+        },
+        "threadPosition": {
+          "type": "integer",
+          "description": "Position in thread (0-indexed). 0 for parent post, 1+ for children.",
+          "minimum": 0
+        },
+        "threadDepth": {
+          "type": "integer",
+          "description": "Thread depth level (0 for root post, 1 for direct reply, etc.).",
+          "minimum": 0
+        },
+        "children": {
+          "type": "array",
+          "description": "Child posts in thread. Only present for parent posts with children.",
+          "items": {
+            "type": "ref",
+            "ref": "#scheduledPost"
+          }
+        },
+        "threadgateRules": {
+          "type": "array",
+          "description": "Reply restriction rules (app.bsky.feed.threadgate). Defines who can reply to this post.",
+          "items": {
+            "type": "union",
+            "refs": [
+              "app.bsky.feed.threadgate#mentionRule",
+              "app.bsky.feed.threadgate#followerRule",
+              "app.bsky.feed.threadgate#followingRule",
+              "app.bsky.feed.threadgate#listRule"
+            ]
+          },
+          "maxLength": 5
+        },
+        "threadgateUri": {
+          "type": "string",
+          "description": "AT Protocol URI for threadgate record. Present after successful execution with threadgate rules.",
+          "maxLength": 500
+        },
+        "threadgateCid": {
+          "type": "string",
+          "description": "CID for threadgate record. Present after successful execution with threadgate rules.",
+          "maxLength": 100
+        },
+        "postgateDisableEmbedding": {
+          "type": "boolean",
+          "description": "Whether to disable quote posts and embeds for this post (app.bsky.feed.postgate)."
+        },
+        "postgateUri": {
+          "type": "string",
+          "description": "AT Protocol URI for postgate record. Present after successful execution with postgate settings.",
+          "maxLength": 500
+        },
+        "postgateCid": {
+          "type": "string",
+          "description": "CID for postgate record. Present after successful execution with postgate settings.",
+          "maxLength": 100
+        },
+        "labels": {
+          "type": "ref",
+          "ref": "com.atproto.label.defs#selfLabels",
+          "description": "Self-applied content labels for content warnings (AT Protocol standard)."
+        },
+        "contentLabels": {
+          "type": "ref",
+          "ref": "com.atproto.label.defs#selfLabels",
+          "description": "Alias of `labels`. listItems and the web client read this name, so every endpoint sends both."
+        }
+      }
+    },
+    "imageViewImage": {
+      "type": "object",
+      "description": "Image view with CID for referencing in updatePost. Extends app.bsky.embed.images#viewImage with cid field.",
+      "required": [
+        "thumb",
+        "fullsize",
+        "alt"
+      ],
+      "properties": {
+        "thumb": {
+          "type": "string",
+          "description": "Thumbnail URL for the image."
+        },
+        "fullsize": {
+          "type": "string",
+          "description": "Full-size URL for the image."
+        },
+        "alt": {
+          "type": "string",
+          "description": "Alt text for the image."
+        },
+        "cid": {
+          "type": "string",
+          "description": "CID of the image blob. Use this value with updatePost#imagesEmbed to reference this image without re-uploading.",
+          "maxLength": 200
+        }
+      }
+    },
+    "imageView": {
+      "type": "object",
+      "description": "Image embed view with CID references. Similar to app.bsky.embed.images#view but includes cid on each image.",
+      "required": [
+        "images"
+      ],
+      "properties": {
+        "images": {
+          "type": "array",
+          "description": "List of image views with CID references.",
+          "items": {
+            "type": "ref",
+            "ref": "#imageViewImage"
+          },
+          "maxLength": 10
+        }
+      }
+    },
+    "pagination": {
+      "type": "object",
+      "description": "Pagination information.",
+      "required": [
+        "page",
+        "limit",
+        "total",
+        "totalPages"
+      ],
+      "properties": {
+        "page": {
+          "type": "integer",
+          "description": "Current page number.",
+          "minimum": 1
+        },
+        "limit": {
+          "type": "integer",
+          "description": "Posts per page.",
+          "minimum": 1
+        },
+        "total": {
+          "type": "integer",
+          "description": "Total number of posts.",
+          "minimum": 0
+        },
+        "totalPages": {
+          "type": "integer",
+          "description": "Total number of pages.",
+          "minimum": 0
+        }
+      }
+    }
+  }
+}

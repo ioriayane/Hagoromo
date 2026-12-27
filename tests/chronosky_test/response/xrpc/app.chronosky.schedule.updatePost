@@ -1,0 +1,13 @@
+{
+  "post": {
+    "id": "sp-0001",
+    "userId": "user-1",
+    "text": "updated text",
+    "scheduledAt": "2027-01-11T03:30:00.000Z",
+    "status": "PENDING",
+    "createdAt": "2026-12-27T01:00:00.000Z",
+    "updatedAt": "2026-12-27T02:00:00.000Z",
+    "retryCount": 0,
+    "langs": ["ja"]
+  }
+}

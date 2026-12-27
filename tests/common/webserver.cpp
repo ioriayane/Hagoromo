@@ -156,6 +156,9 @@ bool WebServer::verifyHttpHeader(const QHttpServerRequest &request) const
             } else if (endpoint.startsWith("site.mochott.account.")
                        && header.second == "did:web:mochott.site#mochott_appview") {
                 // ok
+            } else if (endpoint.startsWith("app.chronosky.")
+                       && header.second == "did:web:api.chronosky.app#scheduler_api") {
+                // ok
             } else {
                 qDebug() << "Proxy Error:" << request.url().host() << endpoint << header.first
                          << header.second;

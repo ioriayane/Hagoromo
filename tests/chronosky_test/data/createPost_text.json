@@ -1,0 +1,13 @@
+{
+  "posts": [
+    {
+      "text": "hello",
+      "langs": ["ja", "en"],
+      "labels": {
+        "$type": "com.atproto.label.defs#selfLabels",
+        "values": [{ "val": "nudity" }]
+      }
+    }
+  ],
+  "scheduledAt": "2027-01-10T12:00:00.000Z"
+}
