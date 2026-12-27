@@ -168,6 +168,7 @@ qt_add_qml_module(Hagoromo
         qml/controls/ComboBoxEx.qml
         qml/controls/IconLabelFrame.qml
         qml/controls/CalendarPicker.qml
+        qml/controls/ScheduleDateTimePicker.qml
         qml/controls/MessageBubble.qml
         qml/controls/EmojiPicker.qml
         qml/controls/MenuEx.qml

@@ -9,6 +9,7 @@
 #include "qtquick/operation/mochottlinkoperator.h"
 #include "qtquick/operation/posteditoperator.h"
 #include "qtquick/operation/recordoperator.h"
+#include "qtquick/operation/scheduledpostoperator.h"
 #include "qtquick/operation/draftoperator.h"
 #include "qtquick/draft/draftlistmodel.h"
 #include "qtquick/account/accountlistmodel.h"
@@ -99,6 +100,8 @@ int main(int argc, char *argv[])
     qmlRegisterType<RecordOperator>("tech.relog.hagoromo.recordoperator", 1, 0, "RecordOperator");
     qmlRegisterType<MochottLinkOperator>("tech.relog.hagoromo.mochottlinkoperator", 1, 0,
                                          "MochottLinkOperator");
+    qmlRegisterType<ScheduledPostOperator>("tech.relog.hagoromo.scheduledpostoperator", 1, 0,
+                                           "ScheduledPostOperator");
     qmlRegisterType<PostEditOperator>("tech.relog.hagoromo.posteditoperator", 1, 0,
                                       "PostEditOperator");
     qmlRegisterType<DraftOperator>("tech.relog.hagoromo.draftoperator", 1, 0, "DraftOperator");

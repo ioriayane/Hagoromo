@@ -14,6 +14,8 @@
 #include "extension/app/chronosky/appchronoskymediauploadblob.h"
 #include "extension/app/chronosky/appchronoskyschedulecreatepost.h"
 #include "extension/app/chronosky/appchronoskyscheduleupdatepost.h"
+#include "account/accountmanager.h"
+#include "operation/scheduledpostoperator.h"
 
 #define CHRONOSKY_PROXY QStringLiteral("did:web:api.chronosky.app#scheduler_api")
 #define QUOTE_URI QStringLiteral("at://did:plc:quoted/app.bsky.feed.post/3quote")
@@ -49,6 +51,12 @@ private slots:
     void test_AppChronoskyScheduleUpdatePost();
     void test_AppChronoskyScheduleDeletePost();
     void test_AppChronoskyMediaUploadBlob();
+    void test_ScheduledPostOperator_checkSchedule_data();
+    void test_ScheduledPostOperator_checkSchedule();
+    void test_ScheduledPostOperator_makeThreadPosts();
+    void test_ScheduledPostOperator_makeErrorMessage();
+    void test_ScheduledPostOperator_loadUsage();
+    void test_ScheduledPostOperator_schedule();
 
 private:
     WebServer m_mockServer;
@@ -66,6 +74,7 @@ private:
     static QDateTime scheduledAt();
     static QList<Blob> makeBlobs(int count);
     static ComAtprotoRepoStrongRef::Main makeRef(const QString &uri, const QString &cid);
+    static void setFreeUsage(ScheduledPostOperator &ope);
 };
 
 chronosky_test::chronosky_test() : m_listenPort(0)
@@ -472,6 +481,308 @@ void chronosky_test::test_AppChronoskyMediaUploadBlob()
     QCOMPARE(api.aspectRatio(), QSize(40, 30));
 }
 
+void chronosky_test::test_ScheduledPostOperator_checkSchedule_data()
+{
+    QTest::addColumn<bool>("usage_loaded");
+    QTest::addColumn<int>("pending_posts_count");
+    QTest::addColumn<int>("monthly_posts_count");
+    QTest::addColumn<bool>("thread_posts");
+    QTest::addColumn<int>("after_secs");
+    QTest::addColumn<int>("image_count");
+    QTest::addColumn<QString>("expect");
+
+    // 無料プラン相当: 予約15件、月75件、30日先まで、スレッド5件まで、画像10枚
+    QTest::newRow("ok") << true << 3 << 12 << true << 3600 << 0 << QString();
+    QTest::newRow("just 5 minutes") << true << 3 << 12 << true << 300 << 0 << QString();
+    QTest::newRow("too soon") << true << 3 << 12 << true << 299 << 0 << "ScheduleTooSoon";
+    QTest::newRow("too soon without usage")
+            << false << 0 << 0 << true << 60 << 0 << "ScheduleTooSoon";
+    QTest::newRow("30 days") << true << 3 << 12 << true << 30 * 86400 << 0 << QString();
+    QTest::newRow("over 30 days") << true << 3 << 12 << true << 30 * 86400 + 60 << 0
+                                  << "ScheduleDaysExceeded";
+    QTest::newRow("over 30 days without usage")
+            << false << 0 << 0 << true << 30 * 86400 + 60 << 0 << QString();
+    // 予約中のリポストも同じ上限に数える(3+1 / 15)
+    QTest::newRow("pending limit")
+            << true << 14 << 12 << true << 3600 << 0 << "PendingPostsLimitExceeded";
+    QTest::newRow("pending under limit") << true << 13 << 12 << true << 3600 << 0 << QString();
+    QTest::newRow("monthly limit")
+            << true << 3 << 75 << true << 3600 << 0 << "MonthlyPostsLimitExceeded";
+    QTest::newRow("10 images") << true << 3 << 12 << true << 3600 << 10 << QString();
+    QTest::newRow("11 images thread") << true << 3 << 12 << true << 3600 << 11 << QString();
+    QTest::newRow("thread not supported")
+            << true << 3 << 12 << false << 3600 << 11 << "ThreadNotSupported";
+    QTest::newRow("50 images") << true << 3 << 12 << true << 3600 << 50 << QString();
+    QTest::newRow("51 images") << true << 3 << 12 << true << 3600 << 51 << "ThreadLimitExceeded";
+    QTest::newRow("250 images without usage")
+            << false << 0 << 0 << true << 3600 << 250 << QString();
+    QTest::newRow("251 images without usage")
+            << false << 0 << 0 << true << 3600 << 251 << "ThreadLimitExceeded";
+}
+
+void chronosky_test::test_ScheduledPostOperator_checkSchedule()
+{
+    QFETCH(bool, usage_loaded);
+    QFETCH(int, pending_posts_count);
+    QFETCH(int, monthly_posts_count);
+    QFETCH(bool, thread_posts);
+    QFETCH(int, after_secs);
+    QFETCH(int, image_count);
+    QFETCH(QString, expect);
+
+    ScheduledPostOperator ope;
+    if (usage_loaded) {
+        AppChronoskyPlanGetUsage::CurrentPlan plan;
+        AppChronoskyPlanGetUsage::PlanLimits limits;
+        AppChronoskyPlanGetUsage::UsageStats usage;
+        limits.monthlyPostsLimit = 75;
+        limits.pendingPostsLimit = 15;
+        limits.maxScheduleDays = 30;
+        limits.maxImagesPerPost = 10;
+        limits.threadPosts = thread_posts;
+        limits.threadPostsLimit = 5;
+        usage.pendingPostsCount = pending_posts_count;
+        usage.pendingRepostsCount = 1;
+        usage.monthlyPostsCount = monthly_posts_count;
+        ope.setUsage(plan, limits, usage);
+    }
+
+    const QDateTime now(QDate(2027, 1, 10), QTime(12, 0, 0), QTimeZone::UTC);
+    const QString actual = ope.checkScheduleAt(now.addSecs(after_secs), image_count, now);
+    QCOMPARE(actual, expect);
+    QCOMPARE(ope.checkMessage(actual).isEmpty(), expect.isEmpty());
+
+    QCOMPARE(ope.checkScheduleAt(QDateTime(), 0, now), QStringLiteral("ScheduleNotSet"));
+}
+
+void chronosky_test::test_ScheduledPostOperator_makeThreadPosts()
+{
+    {
+        // 画像が多いときは10枚ずつのスレッドにする
+        ScheduledPostOperator ope;
+        setFreeUsage(ope);
+        ope.setText("text");
+        ope.setPostLanguages(QStringList() << "ja");
+        ope.setSelfLabels(QStringList() << "sexual");
+        ope.setQuote("quote_cid", QUOTE_URI);
+        const QList<ChronoskyThreadPostData> posts = ope.makeThreadPosts(makeBlobs(25));
+        QCOMPARE(posts.length(), 3);
+        QCOMPARE(posts.at(0).text, QStringLiteral("text\n(1/3)"));
+        QCOMPARE(posts.at(1).text, QStringLiteral("(2/3)"));
+        QCOMPARE(posts.at(2).text, QStringLiteral("(3/3)"));
+        QCOMPARE(posts.at(0).images.length(), 10);
+        QCOMPARE(posts.at(1).images.length(), 10);
+        QCOMPARE(posts.at(2).images.length(), 5);
+        QCOMPARE(posts.at(0).images.first().cid, QStringLiteral("cid1"));
+        QCOMPARE(posts.at(1).images.first().cid, QStringLiteral("cid11"));
+        QCOMPARE(posts.at(2).images.last().cid, QStringLiteral("cid25"));
+        for (const auto &post : posts) {
+            QCOMPARE(post.langs, QStringList() << "ja");
+            QCOMPARE(post.self_labels, QStringList() << "sexual");
+        }
+        // 引用は先頭のポストだけ
+        QCOMPARE(posts.at(0).quote.uri, QUOTE_URI);
+        QCOMPARE(posts.at(1).quote.uri, QString());
+        QCOMPARE(posts.at(2).quote.uri, QString());
+    }
+    {
+        // プランの上限が10枚より少ないときはその枚数で分ける
+        ScheduledPostOperator ope;
+        AppChronoskyPlanGetUsage::PlanLimits limits;
+        limits.maxImagesPerPost = 4;
+        limits.threadPosts = true;
+        ope.setUsage(AppChronoskyPlanGetUsage::CurrentPlan(), limits,
+                     AppChronoskyPlanGetUsage::UsageStats());
+        ope.setText("text");
+        const QList<ChronoskyThreadPostData> posts = ope.makeThreadPosts(makeBlobs(9));
+        QCOMPARE(posts.length(), 3);
+        QCOMPARE(posts.at(0).images.length(), 4);
+        QCOMPARE(posts.at(1).images.length(), 4);
+        QCOMPARE(posts.at(2).images.length(), 1);
+        QCOMPARE(ope.maxImagesPerPost(), 4);
+    }
+    {
+        // 画像がなければ1件で、番号を付けない
+        ScheduledPostOperator ope;
+        ope.setText("text");
+        ope.setExternalLink("https://example.com/", "title", "description",
+                            "https://example.com/thumb.jpg");
+        const QList<ChronoskyThreadPostData> posts = ope.makeThreadPosts(QList<Blob>());
+        QCOMPARE(posts.length(), 1);
+        QCOMPARE(posts.at(0).text, QStringLiteral("text"));
+        QCOMPARE(posts.at(0).external_uri, QStringLiteral("https://example.com/"));
+        QCOMPARE(posts.at(0).external_title, QStringLiteral("title"));
+        QCOMPARE(posts.at(0).external_description, QStringLiteral("description"));
+        QCOMPARE(posts.at(0).external_thumb_url, QStringLiteral("https://example.com/thumb.jpg"));
+    }
+    {
+        // ローカルファイルのサムネイルは送らない
+        ScheduledPostOperator ope;
+        ope.setText("text");
+        ope.setExternalLink("https://example.com/", "title", "description",
+                            "file:///tmp/thumb.jpg");
+        const QList<ChronoskyThreadPostData> posts = ope.makeThreadPosts(QList<Blob>());
+        QCOMPARE(posts.at(0).external_thumb_url, QString());
+    }
+    {
+        // フィードのリンクは引用にする。引用があるときは引用を優先する
+        ScheduledPostOperator ope;
+        ope.setText("text");
+        ope.setFeedGeneratorLink("at://did:plc:feed/app.bsky.feed.generator/feed", "feed_cid");
+        QCOMPARE(ope.makeThreadPosts(QList<Blob>()).at(0).quote.cid, QStringLiteral("feed_cid"));
+        ope.clear();
+        ope.setQuote("quote_cid", QUOTE_URI);
+        ope.setFeedGeneratorLink("at://did:plc:feed/app.bsky.feed.generator/feed", "feed_cid");
+        QCOMPARE(ope.makeThreadPosts(QList<Blob>()).at(0).quote.cid, QStringLiteral("quote_cid"));
+    }
+}
+
+void chronosky_test::test_ScheduledPostOperator_makeErrorMessage()
+{
+    QCOMPARE(ScheduledPostOperator::makeErrorMessage(
+                     "Pending posts limit exceeded",
+                     "{\"error\":\"PENDING_POSTS_LIMIT_EXCEEDED\",\"message\":\"Pending posts "
+                     "limit exceeded\",\"limit\":15,\"current\":15,\"upgradeRequired\":true}"),
+             QStringLiteral("Pending posts limit exceeded (15/15)"));
+    QCOMPARE(ScheduledPostOperator::makeErrorMessage(
+                     "Too soon", "{\"error\":\"SCHEDULE_TOO_SOON\",\"message\":\"Too soon\"}"),
+             QStringLiteral("Too soon"));
+    QCOMPARE(ScheduledPostOperator::makeErrorMessage("message", "not json"),
+             QStringLiteral("message"));
+}
+
+void chronosky_test::test_ScheduledPostOperator_loadUsage()
+{
+    {
+        const QString uuid = AccountManager::getInstance()->updateAccount(
+                QString(), m_service, "id", "pass", "did:plc:chronosky_ope", "chronosky.ope",
+                "email", "accessJwt", "refreshJwt", true);
+        ScheduledPostOperator ope;
+        ope.setAccount(uuid);
+        QSignalSpy spy(&ope, SIGNAL(finishedLoadUsage(bool)));
+        ope.loadUsage();
+        spy.wait();
+        QCOMPARE(spy.count(), 1);
+        QCOMPARE(spy.takeFirst().at(0).toBool(), true);
+        QCOMPARE(ope.usageLoaded(), true);
+        QCOMPARE(ope.planName().isEmpty(), false);
+        // 予約中のリポストを含む
+        QCOMPARE(ope.pendingPostsCount(), 4);
+        QCOMPARE(ope.pendingPostsLimit(), 15);
+        QCOMPARE(ope.monthlyPostsCount(), 12);
+        QCOMPARE(ope.monthlyPostsLimit(), 75);
+        QCOMPARE(ope.maxScheduleDays(), 30);
+        QCOMPARE(ope.maxImagesPerPost(), 10);
+        QCOMPARE(ope.threadPosts(), true);
+        QCOMPARE(ope.threadPostsLimit(), 5);
+        QCOMPARE(ope.running(), false);
+
+        // アカウントを変えると取得し直す必要がある
+        ope.setAccount(QStringLiteral("other"));
+        QCOMPARE(ope.usageLoaded(), false);
+        AccountManager::getInstance()->removeAccount(uuid);
+    }
+    {
+        // Chronoskyに登録していない
+        const QString uuid = AccountManager::getInstance()->updateAccount(
+                QString(), m_service + "/unregistered", "id", "pass", "did:plc:chronosky_unreg",
+                "chronosky.unreg", "email", "accessJwt", "refreshJwt", true);
+        ScheduledPostOperator ope;
+        ope.setAccount(uuid);
+        QSignalSpy spy(&ope, SIGNAL(finishedLoadUsage(bool)));
+        QSignalSpy spy_error(&ope, SIGNAL(errorOccurred(QString, QString)));
+        ope.loadUsage();
+        spy.wait();
+        QCOMPARE(spy.count(), 1);
+        QCOMPARE(spy.takeFirst().at(0).toBool(), false);
+        QCOMPARE(spy_error.count(), 1);
+        QCOMPARE(spy_error.takeFirst().at(0).toString(), QStringLiteral("USER_NOT_REGISTERED"));
+        QCOMPARE(ope.usageLoaded(), false);
+        AccountManager::getInstance()->removeAccount(uuid);
+    }
+}
+
+void chronosky_test::test_ScheduledPostOperator_schedule()
+{
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    QStringList images;
+    for (int i = 0; i < 2; i++) {
+        const QString image_path = dir.filePath(QString("image%1.png").arg(i));
+        QImage image(40, 30, QImage::Format_RGB32);
+        image.fill(Qt::white);
+        QVERIFY(image.save(image_path));
+        images.append(QUrl::fromLocalFile(image_path).toString());
+    }
+
+    const QString uuid = AccountManager::getInstance()->updateAccount(
+            QString(), m_service, "id", "pass", "did:plc:chronosky_ope", "chronosky.ope", "email",
+            "accessJwt", "refreshJwt", true);
+    const QDateTime scheduled_at = QDateTime::currentDateTimeUtc().addDays(1);
+
+    ScheduledPostOperator ope;
+    ope.setAccount(uuid);
+    ope.clear();
+    ope.setText("scheduled text");
+    ope.setPostLanguages(QStringList() << "ja");
+    ope.setImages(images,
+                  QStringList() << "alt0"
+                                << "alt1");
+    ope.setThreadGate("nobody", QStringList());
+    ope.setPostGate(false, QStringList());
+    ope.setScheduledAt(scheduled_at);
+
+    QSignalSpy spy(&ope, SIGNAL(finished(bool, QString, QDateTime)));
+    ope.schedule();
+    spy.wait();
+    QCOMPARE(spy.count(), 1);
+    const QList<QVariant> arguments = spy.takeFirst();
+    QCOMPARE(arguments.at(0).toBool(), true);
+    QCOMPARE(arguments.at(1).toString(), QStringLiteral("sp-0100"));
+    QCOMPARE(arguments.at(2).toDateTime(), scheduled_at);
+    QCOMPARE(ope.running(), false);
+    QCOMPARE(ope.progressMessage(), QString());
+
+    const QString path = "/response/xrpc/app.chronosky.schedule.createPost";
+    QCOMPARE(m_proxyHeaders.value(path), CHRONOSKY_PROXY);
+    const QJsonObject actual = QJsonDocument::fromJson(m_postBodies.value(path)).object();
+    QCOMPARE(
+            actual.value("scheduledAt").toString(),
+            AtProtocolInterface::AppChronoskyScheduleCreatePost::toScheduledAtString(scheduled_at));
+    QCOMPARE(actual.value("threadgateRules").toArray(), QJsonArray());
+    QCOMPARE(actual.value("disableQuotePosts").toBool(), true);
+    QCOMPARE(actual.contains("replyTo"), false);
+    const QJsonArray posts = actual.value("posts").toArray();
+    QCOMPARE(posts.count(), 1);
+    const QJsonObject post = posts.first().toObject();
+    QCOMPARE(post.value("text").toString(), QStringLiteral("scheduled text"));
+    QCOMPARE(post.value("langs").toArray(), QJsonArray({ "ja" }));
+    const QJsonObject embed = post.value("embed").toObject();
+    QCOMPARE(embed.value("$type").toString(), QStringLiteral("app.bsky.embed.images"));
+    const QJsonArray embed_images = embed.value("images").toArray();
+    QCOMPARE(embed_images.count(), 2);
+    QCOMPARE(embed_images.at(0).toObject().value("alt").toString(), QStringLiteral("alt0"));
+    QCOMPARE(embed_images.at(1).toObject().value("alt").toString(), QStringLiteral("alt1"));
+
+    {
+        // 予約時刻が近すぎるときは送らない
+        m_postBodies.clear();
+        ope.clear();
+        ope.setText("too soon");
+        ope.setScheduledAt(QDateTime::currentDateTimeUtc().addSecs(60));
+        QSignalSpy spy_error(&ope, SIGNAL(errorOccurred(QString, QString)));
+        QSignalSpy spy_finished(&ope, SIGNAL(finished(bool, QString, QDateTime)));
+        ope.schedule();
+        QCOMPARE(spy_error.count(), 1);
+        QCOMPARE(spy_error.takeFirst().at(0).toString(), QStringLiteral("ScheduleTooSoon"));
+        QCOMPARE(spy_finished.count(), 1);
+        QCOMPARE(spy_finished.takeFirst().at(0).toBool(), false);
+        QCOMPARE(m_postBodies.contains(path), false);
+        QCOMPARE(ope.running(), false);
+    }
+    AccountManager::getInstance()->removeAccount(uuid);
+}
+
 void chronosky_test::recordHeaders(const QHttpServerRequest &request)
 {
     for (const auto &header : request.headers().toListOfPairs()) {
@@ -514,6 +825,19 @@ ComAtprotoRepoStrongRef::Main chronosky_test::makeRef(const QString &uri, const 
     ref.uri = uri;
     ref.cid = cid;
     return ref;
+}
+
+void chronosky_test::setFreeUsage(ScheduledPostOperator &ope)
+{
+    AppChronoskyPlanGetUsage::PlanLimits limits;
+    limits.monthlyPostsLimit = 75;
+    limits.pendingPostsLimit = 15;
+    limits.maxScheduleDays = 30;
+    limits.maxImagesPerPost = 10;
+    limits.threadPosts = true;
+    limits.threadPostsLimit = 5;
+    ope.setUsage(AppChronoskyPlanGetUsage::CurrentPlan(), limits,
+                 AppChronoskyPlanGetUsage::UsageStats());
 }
 
 QTEST_MAIN(chronosky_test)

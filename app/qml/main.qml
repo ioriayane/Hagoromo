@@ -1418,6 +1418,11 @@ ApplicationWindow {
         parentHeight: appWindow.height
         accountModel: accountListModel
         onErrorOccurred: (account_uuid, code, message) => appWindow.errorHandler(account_uuid, code, message)
+        onScheduled: (account_uuid, scheduled_at) => {
+            messageDialog.show("normal", qsTr("Scheduled post"),
+                               qsTr("The post has been scheduled for %1.")
+                               .arg(scheduled_at.toLocaleString(Qt.locale(), Locale.ShortFormat)))
+        }
         onRequestNotifyProgress: (itemId, contentId, headerText, message, fixedWidth) => operationProgressManager.notify(itemId, contentId, headerText, message, fixedWidth)
         onRequestClearProgress: (itemId, contentId) => operationProgressManager.clear(itemId, contentId)
         onRequestClearAllProgress: (itemId) => operationProgressManager.clearAll(itemId)

@@ -9,6 +9,7 @@ Item {
     property bool working: repeater.working
 
     signal errorOccurred(string account_uuid, string code, string message)
+    signal scheduled(string account_uuid, var scheduled_at)
     signal requestNotifyProgress(string itemId, string contentId, string headerText, string message, bool fixedWidth)
     signal requestClearProgress(string itemId, string contentId)
     signal requestClearAllProgress(string itemId)
@@ -27,6 +28,7 @@ Item {
             parentHeight: postDialogManager.parentHeight
             accountModel: postDialogManager.accountModel
             onErrorOccurred: (account_uuid, code, message) => postDialogManager.errorOccurred(account_uuid, code, message)
+            onScheduled: (account_uuid, scheduled_at) => postDialogManager.scheduled(account_uuid, scheduled_at)
             onClosed: repeater.remove(dialog_no)
             onChangeActiveDialog: (dialog_no, active) => {
                 if(active) {
