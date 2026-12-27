@@ -211,11 +211,9 @@ QString ScheduledPostOperator::checkSchedule(const QDateTime &scheduled_at, int 
 QString ScheduledPostOperator::checkScheduleAt(const QDateTime &scheduled_at, int image_count,
                                                const QDateTime &now) const
 {
-    if (!scheduled_at.isValid()) {
-        return QStringLiteral("ScheduleNotSet");
-    }
-    if (scheduled_at < now.addSecs(SCHEDULE_MIN_SECONDS)) {
-        return QStringLiteral("ScheduleTooSoon");
+    const QString code = checkScheduledTimeAt(scheduled_at, now);
+    if (!code.isEmpty()) {
+        return code;
     }
     const int post_count = threadPostCount(image_count);
     if (post_count > THREAD_POSTS_MAX) {
@@ -224,9 +222,6 @@ QString ScheduledPostOperator::checkScheduleAt(const QDateTime &scheduled_at, in
     if (!m_usageLoaded) {
         // 利用状況が分からないときはChronosky側の確認に任せる
         return QString();
-    }
-    if (m_limits.maxScheduleDays > 0 && scheduled_at > now.addDays(m_limits.maxScheduleDays)) {
-        return QStringLiteral("ScheduleDaysExceeded");
     }
     if (m_limits.pendingPostsLimit > 0
         && (m_usage.pendingPostsCount + m_usage.pendingRepostsCount)
@@ -243,6 +238,27 @@ QString ScheduledPostOperator::checkScheduleAt(const QDateTime &scheduled_at, in
         if (m_limits.threadPostsLimit > 0 && post_count > m_limits.threadPostsLimit) {
             return QStringLiteral("ThreadLimitExceeded");
         }
+    }
+    return QString();
+}
+
+QString ScheduledPostOperator::checkScheduledTime(const QDateTime &scheduled_at) const
+{
+    return checkScheduledTimeAt(scheduled_at, QDateTime::currentDateTimeUtc());
+}
+
+QString ScheduledPostOperator::checkScheduledTimeAt(const QDateTime &scheduled_at,
+                                                    const QDateTime &now) const
+{
+    if (!scheduled_at.isValid()) {
+        return QStringLiteral("ScheduleNotSet");
+    }
+    if (scheduled_at < now.addSecs(SCHEDULE_MIN_SECONDS)) {
+        return QStringLiteral("ScheduleTooSoon");
+    }
+    if (m_usageLoaded && m_limits.maxScheduleDays > 0
+        && scheduled_at > now.addDays(m_limits.maxScheduleDays)) {
+        return QStringLiteral("ScheduleDaysExceeded");
     }
     return QString();
 }

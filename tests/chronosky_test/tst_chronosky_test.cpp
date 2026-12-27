@@ -16,6 +16,7 @@
 #include "extension/app/chronosky/appchronoskyscheduleupdatepost.h"
 #include "account/accountmanager.h"
 #include "operation/scheduledpostoperator.h"
+#include "chronosky/scheduledpostlistmodel.h"
 
 #define CHRONOSKY_PROXY QStringLiteral("did:web:api.chronosky.app#scheduler_api")
 #define QUOTE_URI QStringLiteral("at://did:plc:quoted/app.bsky.feed.post/3quote")
@@ -57,6 +58,9 @@ private slots:
     void test_ScheduledPostOperator_makeErrorMessage();
     void test_ScheduledPostOperator_loadUsage();
     void test_ScheduledPostOperator_schedule();
+    void test_ScheduledPostOperator_checkScheduledTime();
+    void test_ScheduledPostListModel();
+    void test_ScheduledPostListModel_isEditable();
 
 private:
     WebServer m_mockServer;
@@ -781,6 +785,146 @@ void chronosky_test::test_ScheduledPostOperator_schedule()
         QCOMPARE(ope.running(), false);
     }
     AccountManager::getInstance()->removeAccount(uuid);
+}
+
+void chronosky_test::test_ScheduledPostOperator_checkScheduledTime()
+{
+    ScheduledPostOperator ope;
+    const QDateTime now(QDate(2027, 1, 10), QTime(12, 0, 0), QTimeZone::UTC);
+    QCOMPARE(ope.checkScheduledTimeAt(QDateTime(), now), QStringLiteral("ScheduleNotSet"));
+    QCOMPARE(ope.checkScheduledTimeAt(now.addSecs(299), now), QStringLiteral("ScheduleTooSoon"));
+    QCOMPARE(ope.checkScheduledTimeAt(now.addDays(60), now), QString());
+
+    // 編集では予約数の上限を確認しない
+    AppChronoskyPlanGetUsage::PlanLimits limits;
+    limits.pendingPostsLimit = 15;
+    limits.maxScheduleDays = 30;
+    AppChronoskyPlanGetUsage::UsageStats usage;
+    usage.pendingPostsCount = 15;
+    ope.setUsage(AppChronoskyPlanGetUsage::CurrentPlan(), limits, usage);
+    QCOMPARE(ope.checkScheduledTimeAt(now.addSecs(3600), now), QString());
+    QCOMPARE(ope.checkScheduledTimeAt(now.addDays(31), now),
+             QStringLiteral("ScheduleDaysExceeded"));
+}
+
+void chronosky_test::test_ScheduledPostListModel()
+{
+    const QString uuid = AccountManager::getInstance()->updateAccount(
+            QString(), m_service, "id", "pass", "did:plc:chronosky_list", "chronosky.list", "email",
+            "accessJwt", "refreshJwt", true);
+
+    ScheduledPostListModel model;
+    model.setAccount(uuid);
+    QCOMPARE(model.status(), QStringLiteral("PENDING"));
+    {
+        QSignalSpy spy(&model, SIGNAL(finished(bool)));
+        model.getLatest();
+        spy.wait();
+        QCOMPARE(spy.count(), 1);
+        QCOMPARE(spy.takeFirst().at(0).toBool(), true);
+    }
+    const QUrlQuery query(m_queries.value("/response/xrpc/app.chronosky.schedule.listItems"));
+    QCOMPARE(query.queryItemValue("status"), QStringLiteral("PENDING"));
+    QCOMPARE(query.queryItemValue("kind"), QStringLiteral("POST"));
+    QCOMPARE(query.queryItemValue("page"), QStringLiteral("1"));
+    QCOMPARE(query.queryItemValue("limit"), QStringLiteral("20"));
+
+    QCOMPARE(model.rowCount(), 2);
+    QCOMPARE(model.hasMore(), false);
+    QCOMPARE(model.item(0, ScheduledPostListModel::IdRole).toString(), QStringLiteral("sp-0001"));
+    QCOMPARE(model.item(0, ScheduledPostListModel::TextRole).toString(),
+             QStringLiteral("thread head"));
+    QCOMPARE(model.item(0, ScheduledPostListModel::StatusRole).toString(),
+             QStringLiteral("PENDING"));
+    QCOMPARE(model.item(0, ScheduledPostListModel::ScheduledAtDateTimeRole).toDateTime(),
+             QDateTime(QDate(2027, 1, 10), QTime(12, 0, 0), QTimeZone::UTC));
+    QCOMPARE(model.item(0, ScheduledPostListModel::ImageThumbsRole).toStringList(),
+             QStringList() << "https://example.com/thumb1.jpg");
+    QCOMPARE(model.item(0, ScheduledPostListModel::ImageCountRole).toInt(), 1);
+    QCOMPARE(model.item(0, ScheduledPostListModel::ThreadCountRole).toInt(), 2);
+    QCOMPARE(model.item(0, ScheduledPostListModel::LangsRole).toStringList(),
+             QStringList() << "ja");
+    QCOMPARE(model.item(1, ScheduledPostListModel::IdRole).toString(), QStringLiteral("sp-0003"));
+    QCOMPARE(model.item(1, ScheduledPostListModel::ErrorMsgRole).toString(),
+             QStringLiteral("Session expired"));
+    QCOMPARE(model.item(1, ScheduledPostListModel::ImageCountRole).toInt(), 0);
+    QCOMPARE(model.item(1, ScheduledPostListModel::ThreadCountRole).toInt(), 1);
+    QCOMPARE(model.item(1, ScheduledPostListModel::EditableRole).toBool(), false);
+
+    {
+        // 変更後の本文と日時が行に反映される
+        QSignalSpy spy(&model, SIGNAL(finishedUpdate(bool)));
+        model.update("sp-0001", "updated text",
+                     QDateTime(QDate(2027, 1, 11), QTime(3, 30, 0), QTimeZone::UTC));
+        spy.wait();
+        QCOMPARE(spy.count(), 1);
+        QCOMPARE(spy.takeFirst().at(0).toBool(), true);
+        QCOMPARE(model.item(0, ScheduledPostListModel::TextRole).toString(),
+                 QStringLiteral("updated text"));
+        QCOMPARE(model.item(0, ScheduledPostListModel::ScheduledAtDateTimeRole).toDateTime(),
+                 QDateTime(QDate(2027, 1, 11), QTime(3, 30, 0), QTimeZone::UTC));
+    }
+    {
+        // 削除した行はなくなる
+        QSignalSpy spy(&model, SIGNAL(finishedRemove(bool)));
+        model.remove("sp-0001");
+        spy.wait();
+        QCOMPARE(spy.count(), 1);
+        QCOMPARE(spy.takeFirst().at(0).toBool(), true);
+        QCOMPARE(model.rowCount(), 1);
+        QCOMPARE(model.indexOf("sp-0001"), -1);
+        QCOMPARE(model.indexOf("sp-0003"), 0);
+        QJsonObject expect;
+        expect.insert("id", "sp-0001");
+        QCOMPARE(QJsonDocument::fromJson(
+                         m_postBodies.value("/response/xrpc/app.chronosky.schedule.deletePost"))
+                         .object(),
+                 expect);
+    }
+    {
+        // 状態を切り替えて読み直す
+        model.setStatus("FAILED");
+        QSignalSpy spy(&model, SIGNAL(finished(bool)));
+        model.getLatest();
+        spy.wait();
+        QCOMPARE(spy.count(), 1);
+        const QUrlQuery query_failed(
+                m_queries.value("/response/xrpc/app.chronosky.schedule.listItems"));
+        QCOMPARE(query_failed.queryItemValue("status"), QStringLiteral("FAILED"));
+        QCOMPARE(model.rowCount(), 2);
+    }
+    AccountManager::getInstance()->removeAccount(uuid);
+
+    {
+        // 上限エラーは上限と現在の値を付けて通知する
+        const QString uuid_limit = AccountManager::getInstance()->updateAccount(
+                QString(), m_service + "/limit", "id", "pass", "did:plc:chronosky_limit",
+                "chronosky.limit", "email", "accessJwt", "refreshJwt", true);
+        ScheduledPostListModel model_limit;
+        model_limit.setAccount(uuid_limit);
+        QSignalSpy spy(&model_limit, SIGNAL(finished(bool)));
+        QSignalSpy spy_error(&model_limit, SIGNAL(errorOccurred(QString, QString)));
+        model_limit.getLatest();
+        spy.wait();
+        QCOMPARE(spy.count(), 1);
+        QCOMPARE(spy.takeFirst().at(0).toBool(), false);
+        QCOMPARE(spy_error.count(), 1);
+        const QList<QVariant> arguments = spy_error.takeFirst();
+        QCOMPARE(arguments.at(0).toString(), QStringLiteral("PENDING_POSTS_LIMIT_EXCEEDED"));
+        QVERIFY(arguments.at(1).toString().endsWith("(10/10)"));
+        QCOMPARE(model_limit.rowCount(), 0);
+        AccountManager::getInstance()->removeAccount(uuid_limit);
+    }
+}
+
+void chronosky_test::test_ScheduledPostListModel_isEditable()
+{
+    const QDateTime now(QDate(2027, 1, 10), QTime(12, 0, 0), QTimeZone::UTC);
+    QCOMPARE(ScheduledPostListModel::isEditable("PENDING", "2027-01-10T12:02:01.000Z", now), true);
+    // 予約時刻の2分前を過ぎると編集できない
+    QCOMPARE(ScheduledPostListModel::isEditable("PENDING", "2027-01-10T12:02:00.000Z", now), false);
+    QCOMPARE(ScheduledPostListModel::isEditable("FAILED", "2027-01-11T12:00:00.000Z", now), false);
+    QCOMPARE(ScheduledPostListModel::isEditable("PENDING", "invalid", now), false);
 }
 
 void chronosky_test::recordHeaders(const QHttpServerRequest &request)

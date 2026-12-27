@@ -66,6 +66,9 @@ public:
     Q_INVOKABLE QString checkSchedule(const QDateTime &scheduled_at, int image_count) const;
     QString checkScheduleAt(const QDateTime &scheduled_at, int image_count,
                             const QDateTime &now) const;
+    // 予約日時だけを確認する(予約済みの投稿の編集用)
+    Q_INVOKABLE QString checkScheduledTime(const QDateTime &scheduled_at) const;
+    QString checkScheduledTimeAt(const QDateTime &scheduled_at, const QDateTime &now) const;
     Q_INVOKABLE QString checkMessage(const QString &code) const;
 
     int imagesPerPost() const;

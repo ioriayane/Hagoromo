@@ -89,6 +89,7 @@ Item {
 
     signal errorOccurred(string account_uuid, string code, string message)
     signal scheduled(string account_uuid, var scheduled_at)
+    signal requestOpenScheduledPostList(string account_uuid)
     signal closed()
     signal closedDialog()
     signal changeActiveDialog(int dialog_no, bool active)
@@ -1191,7 +1192,20 @@ Item {
                                             text: scheduledPost.checkMessage(schedulePopup.checkCode)
                                         }
                                         RowLayout {
-                                            Layout.alignment: Qt.AlignRight
+                                            Layout.fillWidth: true
+                                            Button {
+                                                flat: true
+                                                font.pointSize: AdjustedValues.f10
+                                                text: qsTr("Scheduled posts")
+                                                onClicked: {
+                                                    schedulePopup.close()
+                                                    postDialogItem.requestOpenScheduledPostList(postDialogItem.currentAccountUuid())
+                                                }
+                                            }
+                                            Item {
+                                                Layout.fillWidth: true
+                                                Layout.preferredHeight: 1
+                                            }
                                             Button {
                                                 visible: postDialogItem.scheduleMode
                                                 flat: true

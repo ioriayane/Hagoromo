@@ -165,6 +165,7 @@ qt_add_qml_module(Hagoromo
         qml/dialogs/StandardDocumentDialog.qml
         qml/dialogs/DraftConfirmationDialog.qml
         qml/dialogs/MochottConnectDialog.qml
+        qml/dialogs/ScheduledPostListDialog.qml
         qml/controls/ComboBoxEx.qml
         qml/controls/IconLabelFrame.qml
         qml/controls/CalendarPicker.qml

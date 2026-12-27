@@ -136,6 +136,11 @@ ApplicationWindow {
         }
     }
 
+    ScheduledPostListDialog {
+        id: scheduledPostListDialog
+        accountModel: accountListModel
+        onErrorOccurred: (account_uuid, code, message) => appWindow.errorHandler(account_uuid, code, message)
+    }
     SearchDialog {
         id: searchDialog
         accountModel: accountListModel
@@ -841,6 +846,7 @@ ApplicationWindow {
                                     "", "", "", "", "", []
                                     )
                 search.onClicked: searchDialog.open()
+                scheduledPosts.onClicked: scheduledPostListDialog.open()
                 addColumn.onClicked: addColumnDialog.open()
                 moderation.onClicked: console.log("click moderation")
                 account.onClicked: accountDialog.open()
@@ -1418,6 +1424,10 @@ ApplicationWindow {
         parentHeight: appWindow.height
         accountModel: accountListModel
         onErrorOccurred: (account_uuid, code, message) => appWindow.errorHandler(account_uuid, code, message)
+        onRequestOpenScheduledPostList: (account_uuid) => {
+            scheduledPostListDialog.defaultAccountUuid = account_uuid
+            scheduledPostListDialog.open()
+        }
         onScheduled: (account_uuid, scheduled_at) => {
             messageDialog.show("normal", qsTr("Scheduled post"),
                                qsTr("The post has been scheduled for %1.")

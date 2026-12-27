@@ -10,6 +10,7 @@ Item {
 
     signal errorOccurred(string account_uuid, string code, string message)
     signal scheduled(string account_uuid, var scheduled_at)
+    signal requestOpenScheduledPostList(string account_uuid)
     signal requestNotifyProgress(string itemId, string contentId, string headerText, string message, bool fixedWidth)
     signal requestClearProgress(string itemId, string contentId)
     signal requestClearAllProgress(string itemId)
@@ -29,6 +30,7 @@ Item {
             accountModel: postDialogManager.accountModel
             onErrorOccurred: (account_uuid, code, message) => postDialogManager.errorOccurred(account_uuid, code, message)
             onScheduled: (account_uuid, scheduled_at) => postDialogManager.scheduled(account_uuid, scheduled_at)
+            onRequestOpenScheduledPostList: (account_uuid) => postDialogManager.requestOpenScheduledPostList(account_uuid)
             onClosed: repeater.remove(dialog_no)
             onChangeActiveDialog: (dialog_no, active) => {
                 if(active) {
