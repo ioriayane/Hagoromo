@@ -4,6 +4,7 @@
 #include <QObject>
 #include <QRegularExpression>
 #include <QUrl>
+#include <QQuickItem>
 
 // #define REG_EXP_HASH_TAG "(?:^|\\s)(#[^\\d\\s]\\S*)(?=\\s)"
 // (?:^|[ \t\r\n])(#[^0-9 \t\r\n][^ \t\r\n]*)(?=[ \t\r\n])?
@@ -32,6 +33,7 @@ public:
     Q_INVOKABLE void changeRealtimeFeedServiceEndpoint(const QString &endpoint);
     Q_INVOKABLE static QList<int> possibleRealtimeFeedLookbackMinutes();
     Q_INVOKABLE void changeRealtimeFeedLookbackMinutes(int minutes);
+    Q_INVOKABLE static bool bringToFront(QQuickItem *item);
 
     QString applicationVersion() const;
     QString qtVersion() const;

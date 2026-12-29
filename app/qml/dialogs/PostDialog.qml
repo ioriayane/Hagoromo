@@ -32,7 +32,6 @@ Item {
     property int dialog_default_y: -1
     property alias dialog_x: postDialogPosition.x   // xは位置決め用Item
     property alias dialog_y: postDialogPosition.y   // yは位置決め用Item
-    property alias dialog_z: postDialog.z   // zはダイアログそのもの
     property real basisHeight: parentHeight * 0.9 - postDialog.topPadding - postDialog.bottomPadding
     property int parentWidth: 800
     property int parentHeight: 600
@@ -133,6 +132,12 @@ Item {
         postDialogPosition.x = tmp_x
         postDialogPosition.y = tmp_y
         postDialog.open()
+    }
+    // 他のポストダイアログより前面に表示する
+    // zを変えるとOverlayにクリックを止められるので、Overlay内の並び順を変える
+    // (backgroundの親がPopupの実体のアイテム)
+    function bringToFront(){
+        systemTool.bringToFront(postDialog.background.parent)
     }
     function close() {
         if (dialog_no >= 0) {
