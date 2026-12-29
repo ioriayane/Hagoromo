@@ -3427,7 +3427,7 @@ Please recreate AppPassword in the official application.</source>
         <translation type="vanished">リンクカード</translation>
     </message>
     <message>
-        <location filename="qml/dialogs/PostDialog.qml" line="721"/>
+        <location filename="qml/dialogs/PostDialog.qml" line="839"/>
         <source>Link card URL</source>
         <translation>リンクカードのURL</translation>
     </message>
@@ -3440,104 +3440,170 @@ Please recreate AppPassword in the official application.</source>
         <translation type="vanished">リンクカードかフィードカードかリストカードのURL</translation>
     </message>
     <message>
-        <location filename="qml/dialogs/PostDialog.qml" line="151"/>
+        <location filename="qml/dialogs/PostDialog.qml" line="157"/>
         <source>Posting a long post requires permission to write to mochott. Please log in to this account again.</source>
         <translation>長文投稿にはmochottへの書き込みの許可が必要です。このアカウントでもう一度ログインしてください。</translation>
     </message>
     <message>
-        <location filename="qml/dialogs/PostDialog.qml" line="174"/>
+        <location filename="qml/dialogs/PostDialog.qml" line="170"/>
+        <source>Scheduled posts are available only for accounts logged in with OAuth.</source>
+        <translation>予約投稿はOAuthでログインしたアカウントだけで使えます。</translation>
+    </message>
+    <message>
+        <location filename="qml/dialogs/PostDialog.qml" line="175"/>
+        <source>Scheduling a post requires permission to use Chronosky. Please log in to this account again.</source>
+        <translation>予約投稿にはChronoskyを使う許可が必要です。このアカウントでもう一度ログインしてください。</translation>
+    </message>
+    <message>
+        <location filename="qml/dialogs/PostDialog.qml" line="260"/>
         <source>Show more</source>
         <translation>もっと見る</translation>
     </message>
     <message>
-        <location filename="qml/dialogs/PostDialog.qml" line="330"/>
+        <location filename="qml/dialogs/PostDialog.qml" line="424"/>
+        <source>Scheduled post</source>
+        <translation>予約投稿</translation>
+    </message>
+    <message>
+        <location filename="qml/dialogs/PostDialog.qml" line="425"/>
+        <source>To schedule posts, please sign up for Chronosky with this account in your browser.</source>
+        <translation>予約投稿を使うには、ブラウザでこのアカウントをChronoskyに登録してください。</translation>
+    </message>
+    <message>
+        <location filename="qml/dialogs/PostDialog.qml" line="448"/>
         <source>Could not get the page to link your account with mochott.</source>
         <translation>mochottと連携するページを取得できませんでした。</translation>
     </message>
     <message>
-        <location filename="qml/dialogs/PostDialog.qml" line="541"/>
+        <location filename="qml/dialogs/PostDialog.qml" line="659"/>
         <source>Who can reply</source>
         <translation>リプライできるユーザー</translation>
     </message>
     <message>
-        <location filename="qml/dialogs/PostDialog.qml" line="562"/>
+        <location filename="qml/dialogs/PostDialog.qml" line="680"/>
         <source>Post languages</source>
         <translation>ポストの言語</translation>
     </message>
     <message>
-        <location filename="qml/dialogs/PostDialog.qml" line="720"/>
+        <location filename="qml/dialogs/PostDialog.qml" line="838"/>
         <source>Link card URL, Custom feed URL, List URL, Post URL</source>
         <translation>リンクカード/フィードカード/リストカード/ポストのURL</translation>
     </message>
     <message>
-        <location filename="qml/dialogs/PostDialog.qml" line="727"/>
+        <location filename="qml/dialogs/PostDialog.qml" line="845"/>
         <source>Add attachment</source>
         <translation>添付を追加</translation>
     </message>
     <message>
-        <location filename="qml/dialogs/PostDialog.qml" line="768"/>
+        <location filename="qml/dialogs/PostDialog.qml" line="886"/>
         <source>Remove attachment</source>
         <translation>添付を削除</translation>
     </message>
     <message>
-        <location filename="qml/dialogs/PostDialog.qml" line="884"/>
+        <location filename="qml/dialogs/PostDialog.qml" line="1002"/>
         <source>Remove image</source>
         <translation>画像を削除</translation>
     </message>
     <message>
-        <location filename="qml/dialogs/PostDialog.qml" line="936"/>
+        <location filename="qml/dialogs/PostDialog.qml" line="1054"/>
+        <source>A long post cannot be scheduled. To schedule it, shorten it to 300 characters or less.</source>
+        <translation>長文ポストは予約できません。予約するには300文字以内にしてください。</translation>
+    </message>
+    <message>
+        <location filename="qml/dialogs/PostDialog.qml" line="1056"/>
         <source>A long post cannot be combined with a poll or more than 10 images, and must be within 100,000 bytes.</source>
         <translation>長文投稿は投票や11枚以上の画像と組み合わせられません。また、100,000バイト以内にしてください。</translation>
     </message>
     <message>
-        <location filename="qml/dialogs/PostDialog.qml" line="938"/>
+        <location filename="qml/dialogs/PostDialog.qml" line="1058"/>
         <source>After linking your account with mochott in your browser, press Long post again.</source>
         <translation>ブラウザでmochottとの連携が済んだら、もう一度「長文ポスト」を押してください。</translation>
     </message>
     <message>
-        <location filename="qml/dialogs/PostDialog.qml" line="939"/>
+        <location filename="qml/dialogs/PostDialog.qml" line="1059"/>
         <source>Posts over 300 characters are posted as a long post with mochott. To post normally, shorten it to 300 characters or less.</source>
         <translation>300文字を超えるとmochottの長文ポストになります。通常のポストにするには300文字以内にしてください。</translation>
     </message>
     <message>
-        <location filename="qml/dialogs/PostDialog.qml" line="948"/>
+        <location filename="qml/dialogs/PostDialog.qml" line="1068"/>
+        <location filename="qml/dialogs/PostDialog.qml" line="1222"/>
         <source>Cancel</source>
         <translation>キャンセル</translation>
     </message>
     <message>
-        <location filename="qml/dialogs/PostDialog.qml" line="966"/>
+        <location filename="qml/dialogs/PostDialog.qml" line="1086"/>
         <source>Self labels</source>
         <translation>セルフラベル</translation>
     </message>
     <message>
-        <location filename="qml/dialogs/PostDialog.qml" line="994"/>
+        <location filename="qml/dialogs/PostDialog.qml" line="1114"/>
         <source>Add images</source>
         <translation>画像を追加</translation>
     </message>
     <message>
-        <location filename="qml/dialogs/PostDialog.qml" line="1012"/>
+        <location filename="qml/dialogs/PostDialog.qml" line="1133"/>
         <source>Add poll</source>
         <translation>アンケートを追加</translation>
     </message>
     <message>
-        <location filename="qml/dialogs/PostDialog.qml" line="1048"/>
+        <location filename="qml/dialogs/PostDialog.qml" line="1150"/>
+        <source>Schedule post</source>
+        <translation>予約投稿</translation>
+    </message>
+    <message>
+        <location filename="qml/dialogs/PostDialog.qml" line="1169"/>
+        <source>Schedule post with Chronosky</source>
+        <translation>Chronoskyで予約投稿</translation>
+    </message>
+    <message>
+        <location filename="qml/dialogs/PostDialog.qml" line="1179"/>
+        <source>Plan: %1, Scheduled: %2/%3, This month: %4/%5</source>
+        <translation>プラン: %1、予約中: %2/%3、今月: %4/%5</translation>
+    </message>
+    <message>
+        <location filename="qml/dialogs/PostDialog.qml" line="1199"/>
+        <source>Scheduled posts</source>
+        <translation>予約投稿一覧</translation>
+    </message>
+    <message>
+        <location filename="qml/dialogs/PostDialog.qml" line="1213"/>
+        <source>Clear</source>
+        <translation>解除</translation>
+    </message>
+    <message>
+        <location filename="qml/dialogs/PostDialog.qml" line="1229"/>
+        <source>Set</source>
+        <translation>設定</translation>
+    </message>
+    <message>
+        <location filename="qml/dialogs/PostDialog.qml" line="1275"/>
+        <source>Schedule</source>
+        <translation>予約</translation>
+    </message>
+    <message>
+        <location filename="qml/dialogs/PostDialog.qml" line="1276"/>
         <source>Long post</source>
         <translation>長文ポスト</translation>
     </message>
     <message>
-        <location filename="qml/dialogs/PostDialog.qml" line="1048"/>
+        <location filename="qml/dialogs/PostDialog.qml" line="1276"/>
         <source>Post</source>
         <translation>ポスト</translation>
     </message>
     <message>
-        <location filename="qml/dialogs/PostDialog.qml" line="1065"/>
+        <location filename="qml/dialogs/PostDialog.qml" line="1295"/>
         <source>Drafts</source>
         <translation>下書き</translation>
     </message>
     <message>
-        <location filename="qml/dialogs/PostDialog.qml" line="1089"/>
+        <location filename="qml/dialogs/PostDialog.qml" line="1319"/>
         <source>Select contents</source>
         <translation>コンテンツの選択</translation>
+    </message>
+    <message>
+        <location filename="qml/dialogs/PostDialog.qml" line="1458"/>
+        <source>Open Chronosky</source>
+        <translation>Chronoskyを開く</translation>
     </message>
 </context>
 <context>
@@ -4826,6 +4892,148 @@ Why should this message be reviewed?</source>
     </message>
 </context>
 <context>
+    <name>ScheduledPostListDialog</name>
+    <message>
+        <location filename="qml/dialogs/ScheduledPostListDialog.qml" line="21"/>
+        <source>Scheduled posts</source>
+        <translation>予約投稿一覧</translation>
+    </message>
+    <message>
+        <location filename="qml/dialogs/ScheduledPostListDialog.qml" line="131"/>
+        <source>Scheduled</source>
+        <translation>予約中</translation>
+    </message>
+    <message>
+        <location filename="qml/dialogs/ScheduledPostListDialog.qml" line="135"/>
+        <source>Failed</source>
+        <translation>失敗</translation>
+    </message>
+    <message>
+        <location filename="qml/dialogs/ScheduledPostListDialog.qml" line="139"/>
+        <source>Posted</source>
+        <translation>投稿済み</translation>
+    </message>
+    <message>
+        <location filename="qml/dialogs/ScheduledPostListDialog.qml" line="150"/>
+        <source>Scheduled posts are available only for accounts logged in with OAuth.</source>
+        <translation>予約投稿はOAuthでログインしたアカウントだけで使えます。</translation>
+    </message>
+    <message>
+        <location filename="qml/dialogs/ScheduledPostListDialog.qml" line="151"/>
+        <source>Scheduling a post requires permission to use Chronosky. Please log in to this account again.</source>
+        <translation>予約投稿にはChronoskyを使う許可が必要です。このアカウントでもう一度ログインしてください。</translation>
+    </message>
+    <message>
+        <location filename="qml/dialogs/ScheduledPostListDialog.qml" line="235"/>
+        <source>Edit</source>
+        <translation>編集</translation>
+    </message>
+    <message>
+        <location filename="qml/dialogs/ScheduledPostListDialog.qml" line="246"/>
+        <location filename="qml/dialogs/ScheduledPostListDialog.qml" line="354"/>
+        <source>Delete</source>
+        <translation>削除</translation>
+    </message>
+    <message>
+        <location filename="qml/dialogs/ScheduledPostListDialog.qml" line="250"/>
+        <source>Delete scheduled post?</source>
+        <translation>予約投稿を削除しますか？</translation>
+    </message>
+    <message>
+        <location filename="qml/dialogs/ScheduledPostListDialog.qml" line="251"/>
+        <source>This scheduled post will be deleted and will not be posted.</source>
+        <translation>この予約投稿は削除され、投稿されません。</translation>
+    </message>
+    <message>
+        <location filename="qml/dialogs/ScheduledPostListDialog.qml" line="305"/>
+        <source>%s images</source>
+        <translation>画像%s枚</translation>
+    </message>
+    <message>
+        <location filename="qml/dialogs/ScheduledPostListDialog.qml" line="310"/>
+        <source>%s more posts.</source>
+        <translation>さらに%s件の投稿</translation>
+    </message>
+    <message>
+        <location filename="qml/dialogs/ScheduledPostListDialog.qml" line="322"/>
+        <source>Plan: %1, Scheduled: %2/%3, This month: %4/%5</source>
+        <translation>プラン: %1、予約中: %2/%3、今月: %4/%5</translation>
+    </message>
+    <message>
+        <location filename="qml/dialogs/ScheduledPostListDialog.qml" line="334"/>
+        <source>Close</source>
+        <translation>閉じる</translation>
+    </message>
+    <message>
+        <location filename="qml/dialogs/ScheduledPostListDialog.qml" line="345"/>
+        <source>Reload</source>
+        <translation>再読み込み</translation>
+    </message>
+    <message>
+        <location filename="qml/dialogs/ScheduledPostListDialog.qml" line="369"/>
+        <source>Edit scheduled post</source>
+        <translation>予約投稿の編集</translation>
+    </message>
+    <message>
+        <location filename="qml/dialogs/ScheduledPostListDialog.qml" line="416"/>
+        <source>Cancel</source>
+        <translation>キャンセル</translation>
+    </message>
+    <message>
+        <location filename="qml/dialogs/ScheduledPostListDialog.qml" line="424"/>
+        <source>Save</source>
+        <translation>保存</translation>
+    </message>
+</context>
+<context>
+    <name>ScheduledPostOperator</name>
+    <message>
+        <location filename="qtquick/operation/scheduledpostoperator.cpp" line="269"/>
+        <source>Please set the scheduled date and time.</source>
+        <translation>予約日時を設定してください。</translation>
+    </message>
+    <message>
+        <location filename="qtquick/operation/scheduledpostoperator.cpp" line="271"/>
+        <source>Please set the scheduled time at least 5 minutes from now.</source>
+        <translation>予約日時は現在から5分以上先にしてください。</translation>
+    </message>
+    <message>
+        <location filename="qtquick/operation/scheduledpostoperator.cpp" line="273"/>
+        <source>You can schedule posts up to %1 days ahead on your plan.</source>
+        <translation>ご利用のプランでは%1日先まで予約できます。</translation>
+    </message>
+    <message>
+        <location filename="qtquick/operation/scheduledpostoperator.cpp" line="276"/>
+        <source>You have reached the limit of scheduled posts on your plan. (%1/%2)</source>
+        <translation>ご利用のプランで予約できる件数の上限に達しています。(%1/%2)</translation>
+    </message>
+    <message>
+        <location filename="qtquick/operation/scheduledpostoperator.cpp" line="280"/>
+        <source>You have reached the monthly limit of posts on your plan. (%1/%2)</source>
+        <translation>ご利用のプランで1か月に投稿できる件数の上限に達しています。(%1/%2)</translation>
+    </message>
+    <message>
+        <location filename="qtquick/operation/scheduledpostoperator.cpp" line="284"/>
+        <source>Your plan does not support scheduling threads. Please attach up to %1 images.</source>
+        <translation>ご利用のプランではスレッドを予約できません。画像は%1枚までにしてください。</translation>
+    </message>
+    <message>
+        <location filename="qtquick/operation/scheduledpostoperator.cpp" line="290"/>
+        <source>Too many images. Up to %1 images can be scheduled.</source>
+        <translation>画像が多すぎます。予約できる画像は%1枚までです。</translation>
+    </message>
+    <message>
+        <location filename="qtquick/operation/scheduledpostoperator.cpp" line="382"/>
+        <source>Uploading images ... (%1/%2)</source>
+        <translation></translation>
+    </message>
+    <message>
+        <location filename="qtquick/operation/scheduledpostoperator.cpp" line="427"/>
+        <source>Scheduling ...</source>
+        <translation></translation>
+    </message>
+</context>
+<context>
     <name>SearchDialog</name>
     <message>
         <location filename="qml/dialogs/SearchDialog.qml" line="116"/>
@@ -5568,32 +5776,37 @@ Why should this message be reviewed?</source>
 <context>
     <name>SideBar</name>
     <message>
-        <location filename="qml/parts/SideBar.qml" line="30"/>
+        <location filename="qml/parts/SideBar.qml" line="31"/>
         <source>New post</source>
         <translation>新しいポスト</translation>
     </message>
     <message>
-        <location filename="qml/parts/SideBar.qml" line="43"/>
+        <location filename="qml/parts/SideBar.qml" line="44"/>
         <source>Search</source>
         <translation>検索</translation>
     </message>
     <message>
-        <location filename="qml/parts/SideBar.qml" line="60"/>
+        <location filename="qml/parts/SideBar.qml" line="56"/>
+        <source>Scheduled posts</source>
+        <translation>予約投稿一覧</translation>
+    </message>
+    <message>
+        <location filename="qml/parts/SideBar.qml" line="72"/>
         <source>Add column</source>
         <translation>カラムを追加</translation>
     </message>
     <message>
-        <location filename="qml/parts/SideBar.qml" line="73"/>
+        <location filename="qml/parts/SideBar.qml" line="85"/>
         <source>Moderation</source>
         <translation>モデレーション</translation>
     </message>
     <message>
-        <location filename="qml/parts/SideBar.qml" line="83"/>
+        <location filename="qml/parts/SideBar.qml" line="95"/>
         <source>Account</source>
         <translation>アカウント</translation>
     </message>
     <message>
-        <location filename="qml/parts/SideBar.qml" line="94"/>
+        <location filename="qml/parts/SideBar.qml" line="106"/>
         <source>Settings</source>
         <translation>設定</translation>
     </message>
@@ -5923,13 +6136,13 @@ Who do you want to enable this for?</source>
         <translation type="vanished">羽衣</translation>
     </message>
     <message>
-        <location filename="qml/main.qml" line="145"/>
-        <location filename="qml/main.qml" line="690"/>
+        <location filename="qml/main.qml" line="150"/>
+        <location filename="qml/main.qml" line="695"/>
         <source>Search posts</source>
         <translation>検索(ポスト)</translation>
     </message>
     <message>
-        <location filename="qml/main.qml" line="148"/>
+        <location filename="qml/main.qml" line="153"/>
         <source>Search users</source>
         <translation>検索(ユーザー)</translation>
     </message>
@@ -5943,58 +6156,68 @@ Who do you want to enable this for?</source>
         <translation>ログインセッションの有効期限が切れました。アカウント管理画面から再度ログインしてください。</translation>
     </message>
     <message>
-        <location filename="qml/main.qml" line="202"/>
+        <location filename="qml/main.qml" line="207"/>
         <source>Delete the rule &quot;%1&quot;?</source>
         <translation>リアルタイムフィード「%1」を削除しますか？</translation>
     </message>
     <message>
-        <location filename="qml/main.qml" line="204"/>
+        <location filename="qml/main.qml" line="209"/>
         <source>The columns using this rule will also be deleted. (%1 columns)</source>
         <translation>このリアルタイムフィードを使っているカラムも削除されます。（カラム %1 個）</translation>
     </message>
     <message>
-        <location filename="qml/main.qml" line="206"/>
+        <location filename="qml/main.qml" line="211"/>
         <source>Delete rule</source>
         <translation>リアルタイムフィードの削除</translation>
     </message>
     <message>
-        <location filename="qml/main.qml" line="218"/>
+        <location filename="qml/main.qml" line="223"/>
         <source>Authentication error</source>
         <translation>認証エラー</translation>
     </message>
     <message>
-        <location filename="qml/main.qml" line="219"/>
+        <location filename="qml/main.qml" line="224"/>
         <source>Some accounts require you to log in again.</source>
         <translation>いくつかのアカウントでログインが必要です。</translation>
     </message>
     <message>
-        <location filename="qml/main.qml" line="430"/>
         <location filename="qml/main.qml" line="435"/>
+        <location filename="qml/main.qml" line="440"/>
         <source>Updating &apos;Edit interaction settings&apos; ...</source>
         <translation>投稿への反応の設定を更新中 ...</translation>
     </message>
     <message>
-        <location filename="qml/main.qml" line="533"/>
+        <location filename="qml/main.qml" line="538"/>
         <source>Delete</source>
         <translation>削除</translation>
     </message>
     <message>
-        <location filename="qml/main.qml" line="624"/>
+        <location filename="qml/main.qml" line="629"/>
         <source>Loading lists</source>
         <translation>リストの読み込み中</translation>
     </message>
     <message>
-        <location filename="qml/main.qml" line="670"/>
+        <location filename="qml/main.qml" line="675"/>
         <source>Chat</source>
         <translation>チャット</translation>
     </message>
     <message>
-        <location filename="qml/main.qml" line="1402"/>
+        <location filename="qml/main.qml" line="1408"/>
         <source>Chat list</source>
         <translation>チャット一覧</translation>
     </message>
     <message>
-        <location filename="qml/main.qml" line="1494"/>
+        <location filename="qml/main.qml" line="1432"/>
+        <source>Scheduled post</source>
+        <translation>予約投稿</translation>
+    </message>
+    <message>
+        <location filename="qml/main.qml" line="1433"/>
+        <source>The post has been scheduled for %1.</source>
+        <translation>%1に投稿を予約しました。</translation>
+    </message>
+    <message>
+        <location filename="qml/main.qml" line="1509"/>
         <source>Loading account(s) ...</source>
         <translation>アカウント情報の読み込み中 ...</translation>
     </message>

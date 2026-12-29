@@ -1,0 +1,56 @@
+{
+  "items": [
+    {
+      "kind": "POST",
+      "id": "sp-0001",
+      "scheduledAt": "2027-01-10T12:00:00.000Z",
+      "status": "PENDING",
+      "createdAt": "2026-12-27T01:00:00.000Z",
+      "updatedAt": "2026-12-27T01:00:00.000Z",
+      "retryCount": 0,
+      "text": "thread head",
+      "langs": ["ja"],
+      "embed": {
+        "$type": "app.chronosky.schedule.listPosts#imageView",
+        "images": [
+          {
+            "thumb": "https://example.com/thumb1.jpg",
+            "fullsize": "https://example.com/full1.jpg",
+            "alt": "alt1",
+            "cid": "bafkreiaaaa"
+          }
+        ]
+      },
+      "threadgateRules": [
+        { "$type": "app.bsky.feed.threadgate#followerRule" }
+      ],
+      "children": [
+        {
+          "kind": "POST",
+          "id": "sp-0002",
+          "scheduledAt": "2027-01-10T12:00:00.000Z",
+          "status": "PENDING",
+          "text": "thread child",
+          "langs": ["ja"]
+        }
+      ]
+    },
+    {
+      "kind": "POST",
+      "id": "sp-0003",
+      "scheduledAt": "2027-01-01T00:00:00.000Z",
+      "status": "FAILED",
+      "executedAt": "2027-01-01T00:00:05.000Z",
+      "errorMsg": "Session expired",
+      "retryCount": 3,
+      "text": "failed post",
+      "langs": []
+    }
+  ],
+  "pagination": {
+    "page": 1,
+    "limit": 20,
+    "total": 2,
+    "totalPages": 1
+  }
+}

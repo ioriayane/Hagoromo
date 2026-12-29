@@ -1,0 +1,250 @@
+{
+  "lexicon": 1,
+  "id": "app.chronosky.schedule.listItems",
+  "defs": {
+    "main": {
+      "type": "query",
+      "description": "List scheduled items (posts and REPOST/DELETE_POST actions) for the authenticated user, merged and ordered by scheduledAt. Supports either page-based pagination or a full-month listing for the calendar view.",
+      "parameters": {
+        "type": "params",
+        "properties": {
+          "status": {
+            "type": "string",
+            "description": "Filter by status.",
+            "enum": [
+              "PENDING",
+              "EXECUTING",
+              "COMPLETED",
+              "FAILED",
+              "CANCELLED"
+            ],
+            "maxLength": 20
+          },
+          "kind": {
+            "type": "string",
+            "description": "Filter by item kind.",
+            "enum": [
+              "POST",
+              "REPOST",
+              "DELETE_POST"
+            ],
+            "maxLength": 20
+          },
+          "page": {
+            "type": "integer",
+            "description": "Page number (1-indexed). Ignored when month is specified.",
+            "default": 1,
+            "minimum": 1
+          },
+          "limit": {
+            "type": "integer",
+            "description": "Number of items per page. Ignored when month is specified.",
+            "default": 20,
+            "minimum": 1,
+            "maximum": 100
+          },
+          "month": {
+            "type": "string",
+            "description": "Calendar month filter in YYYY-MM format. When specified, returns all matching items for the month unpaginated (page/limit are ignored).",
+            "maxLength": 7,
+            "minLength": 7
+          }
+        }
+      },
+      "output": {
+        "encoding": "application/json",
+        "schema": {
+          "type": "object",
+          "required": [
+            "items"
+          ],
+          "properties": {
+            "items": {
+              "type": "array",
+              "items": {
+                "type": "ref",
+                "ref": "#scheduleItem"
+              }
+            },
+            "pagination": {
+              "type": "ref",
+              "description": "Present only when month is not specified.",
+              "ref": "#pagination"
+            }
+          }
+        }
+      }
+    },
+    "scheduleItem": {
+      "type": "object",
+      "description": "A unified scheduled item — either a scheduled post (kind=POST) or a scheduled action (kind=REPOST / DELETE_POST). Fields not applicable to a given kind are omitted.",
+      "required": [
+        "kind",
+        "id",
+        "scheduledAt",
+        "status"
+      ],
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "POST",
+            "REPOST",
+            "DELETE_POST"
+          ],
+          "description": "Discriminator for the item type.",
+          "maxLength": 20
+        },
+        "id": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "scheduledAt": {
+          "type": "string",
+          "format": "datetime",
+          "maxLength": 100
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "PENDING",
+            "EXECUTING",
+            "COMPLETED",
+            "FAILED",
+            "CANCELLED"
+          ],
+          "maxLength": 20
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "datetime",
+          "maxLength": 100
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "datetime",
+          "maxLength": 100
+        },
+        "executedAt": {
+          "type": "string",
+          "format": "datetime",
+          "maxLength": 100
+        },
+        "errorMsg": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "retryCount": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "text": {
+          "type": "string",
+          "description": "POST only: post content text.",
+          "maxGraphemes": 300,
+          "maxLength": 3000
+        },
+        "langs": {
+          "type": "array",
+          "description": "POST only: language codes.",
+          "items": {
+            "type": "string",
+            "format": "language"
+          },
+          "maxLength": 3
+        },
+        "embed": {
+          "type": "union",
+          "description": "POST only: embedded content.",
+          "refs": [
+            "app.bsky.embed.images",
+            "app.chronosky.schedule.listPosts#imageView",
+            "app.bsky.embed.external",
+            "app.bsky.embed.record",
+            "app.bsky.embed.video",
+            "app.bsky.embed.recordWithMedia"
+          ]
+        },
+        "threadgateRules": {
+          "type": "array",
+          "description": "POST only: reply restriction rules.",
+          "items": {
+            "type": "union",
+            "refs": [
+              "app.bsky.feed.threadgate#mentionRule",
+              "app.bsky.feed.threadgate#followerRule",
+              "app.bsky.feed.threadgate#followingRule",
+              "app.bsky.feed.threadgate#listRule"
+            ]
+          },
+          "maxLength": 5
+        },
+        "children": {
+          "type": "array",
+          "description": "POST only: child posts in thread.",
+          "items": {
+            "type": "ref",
+            "ref": "#scheduleItem"
+          }
+        },
+        "contentLabels": {
+          "type": "ref",
+          "description": "POST only: self-applied content labels.",
+          "ref": "com.atproto.label.defs#selfLabels"
+        },
+        "targetAtUri": {
+          "type": "string",
+          "description": "REPOST / DELETE_POST only: AT URI of the target post.",
+          "maxLength": 500
+        },
+        "targetAtCid": {
+          "type": "string",
+          "description": "REPOST / DELETE_POST only: CID of the target post.",
+          "maxLength": 200
+        },
+        "targetAuthorDid": {
+          "type": "string",
+          "description": "REPOST / DELETE_POST only: DID of the target post's author.",
+          "maxLength": 200
+        },
+        "resultAtUri": {
+          "type": "string",
+          "description": "REPOST only: URI of the created repost record. Present only for completed REPOST actions.",
+          "maxLength": 500
+        },
+        "targetPostText": {
+          "type": "string",
+          "description": "REPOST / DELETE_POST only: 対象ポスト本文のスナップショット(本文が無い場合はメディア記述子)。作成時点で保存され、対象ポストが削除された後の表示に使用する。",
+          "maxLength": 1000
+        }
+      }
+    },
+    "pagination": {
+      "type": "object",
+      "required": [
+        "page",
+        "limit",
+        "total",
+        "totalPages"
+      ],
+      "properties": {
+        "page": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "total": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "totalPages": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    }
+  }
+}

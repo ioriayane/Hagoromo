@@ -165,6 +165,14 @@ add_library(HagoromoLib STATIC
     atprotocol/app/bsky/video/appbskyvideogetuploadlimits.h
     atprotocol/app/bsky/video/appbskyvideouploadvideo.cpp
     atprotocol/app/bsky/video/appbskyvideouploadvideo.h
+    atprotocol/app/chronosky/plan/appchronoskyplangetusage.cpp
+    atprotocol/app/chronosky/plan/appchronoskyplangetusage.h
+    atprotocol/app/chronosky/schedule/appchronoskyscheduledeletepost.cpp
+    atprotocol/app/chronosky/schedule/appchronoskyscheduledeletepost.h
+    atprotocol/app/chronosky/schedule/appchronoskyschedulegetpost.cpp
+    atprotocol/app/chronosky/schedule/appchronoskyschedulegetpost.h
+    atprotocol/app/chronosky/schedule/appchronoskyschedulelistitems.cpp
+    atprotocol/app/chronosky/schedule/appchronoskyschedulelistitems.h
     atprotocol/chat/bsky/actor/chatbskyactordeleteaccount.cpp
     atprotocol/chat/bsky/actor/chatbskyactordeleteaccount.h
     atprotocol/chat/bsky/actor/chatbskyactorexportaccountdata.cpp
@@ -274,6 +282,12 @@ add_library(HagoromoLib STATIC
     encoding/tid.h
     extension/app/bsky/actor/appbskyactorputpreferencesex.cpp
     extension/app/bsky/actor/appbskyactorputpreferencesex.h
+    extension/app/chronosky/appchronoskymediauploadblob.cpp
+    extension/app/chronosky/appchronoskymediauploadblob.h
+    extension/app/chronosky/appchronoskyschedulecreatepost.cpp
+    extension/app/chronosky/appchronoskyschedulecreatepost.h
+    extension/app/chronosky/appchronoskyscheduleupdatepost.cpp
+    extension/app/chronosky/appchronoskyscheduleupdatepost.h
     extension/com/atproto/moderation/comatprotomoderationcreatereportex.cpp
     extension/com/atproto/moderation/comatprotomoderationcreatereportex.h
     extension/com/atproto/repo/comatprotorepoapplywritesex.cpp

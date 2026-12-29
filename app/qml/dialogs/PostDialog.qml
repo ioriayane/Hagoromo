@@ -6,6 +6,7 @@ import QtQuick.Controls.Material
 import Qt.labs.platform as P
 
 import tech.relog.hagoromo.recordoperator 1.0
+import tech.relog.hagoromo.scheduledpostoperator 1.0
 import tech.relog.hagoromo.mochottlinkoperator 1.0
 import tech.relog.hagoromo.draftoperator 1.0
 import tech.relog.hagoromo.draftlistmodel 1.0
@@ -70,6 +71,9 @@ Item {
                                      postText.byteLength <= 100000
     // ブラウザでmochottとの連携をしてもらっている
     property bool mochottWaiting: false
+    // Chronoskyで予約する日時(Date)。nullのときは通常の投稿
+    property var scheduledAt: null
+    property bool scheduleMode: scheduledAt !== null
 
     // 入力欄のサイズ（AdjustedValues.ratio適用前の値。SettingsCで保存）
     readonly property real editorMinimumWidth: 520
@@ -84,6 +88,8 @@ Item {
     }
 
     signal errorOccurred(string account_uuid, string code, string message)
+    signal scheduled(string account_uuid, var scheduled_at)
+    signal requestOpenScheduledPostList(string account_uuid)
     signal closed()
     signal closedDialog()
     signal changeActiveDialog(int dialog_no, bool active)
@@ -153,6 +159,86 @@ Item {
         }
         mochottLink.postAfterCheck = post_after_check
         mochottLink.check()
+    }
+
+    // Chronoskyで予約できるアカウントか確認する
+    function checkChronoskyAccount(){
+        var row = accountCombo.currentIndex
+        var uuid = currentAccountUuid()
+        if(postDialogItem.accountModel.item(row, AccountListModel.AuthTypeRole) !== "oauth"){
+            postDialogItem.errorOccurred(uuid, "ScheduledPostOAuthOnly",
+                                         qsTr("Scheduled posts are available only for accounts logged in with OAuth."))
+            return false
+        }
+        if(!postDialogItem.accountModel.item(row, AccountListModel.AllowedChronoskyRole)){
+            postDialogItem.errorOccurred(uuid, "ChronoskyScopeMissing",
+                                         qsTr("Scheduling a post requires permission to use Chronosky. Please log in to this account again."))
+            return false
+        }
+        return true
+    }
+
+    function openSchedulePopup(){
+        if(!checkChronoskyAccount()){
+            return
+        }
+        if(postDialogItem.scheduleMode){
+            scheduleDateTimePicker.setDateTime(postDialogItem.scheduledAt)
+        }else{
+            // 5分以上先にする必要があるので10分後以降の5分単位の時刻を初期値にする
+            var d = new Date(Date.now() + 10 * 60 * 1000)
+            d.setSeconds(0, 0)
+            d.setMinutes(d.getMinutes() + (5 - d.getMinutes() % 5) % 5)
+            scheduleDateTimePicker.setDateTime(d)
+        }
+        scheduledPost.setAccount(currentAccountUuid())
+        scheduledPost.loadUsage()
+        schedulePopup.open()
+    }
+
+    function submitScheduledPost(){
+        if(!checkChronoskyAccount()){
+            return
+        }
+        postDialog.close()
+
+        var uuid = currentAccountUuid()
+
+        // 下書きを適用していたら消す
+        if(selectDraftDialog.appliedDraftId.length > 0){
+            draftOperator.setAccount(uuid)
+            draftOperator.deleteDraft(selectDraftDialog.appliedDraftId)
+        }
+        scheduledPost.setAccount(uuid)
+        scheduledPost.clear()
+        scheduledPost.setScheduledAt(postDialogItem.scheduledAt)
+        scheduledPost.setText(postText.text)
+        scheduledPost.setPostLanguages(languageSelectionDialog.selectedLanguages)
+        if(postDialogItem.postType !== "reply"){
+            // replyのときは制限の設定はできない
+            scheduledPost.setThreadGate(selectThreadGateDialog.selectedType, selectThreadGateDialog.selectedOptions)
+            scheduledPost.setPostGate(selectThreadGateDialog.selectedQuoteEnabled, [])
+        }
+        if(postDialogItem.postType === "reply"){
+            scheduledPost.setReply(postDialogItem.replyCid, postDialogItem.replyUri, postDialogItem.replyRootCid, postDialogItem.replyRootUri)
+        }
+        if(postDialogItem.quoteValid){
+            scheduledPost.setQuote(postDialogItem.quoteCid, postDialogItem.quoteUri)
+        }
+        if(selfLabelsButton.value.length > 0){
+            scheduledPost.setSelfLabels([selfLabelsButton.value])
+        }
+        if(externalLink.valid){
+            // サムネイルはChronoskyが公開時に取得する
+            scheduledPost.setExternalLink(externalLink.uri, externalLink.title, externalLink.description, externalLink.thumb)
+        }else if(feedGeneratorLink.valid){
+            scheduledPost.setFeedGeneratorLink(feedGeneratorLink.uri, feedGeneratorLink.cid)
+        }else if(listLink.valid){
+            scheduledPost.setFeedGeneratorLink(listLink.uri, listLink.cid)
+        }else if(embedImageListModel.count > 0){
+            scheduledPost.setImages(embedImageListModel.uris(), embedImageListModel.alts())
+        }
+        scheduledPost.schedule()
     }
 
     function submitPost(){
@@ -308,6 +394,38 @@ Item {
                     postDialog.open()
                     var row = accountCombo.currentIndex;
                     postDialogItem.errorOccurred(postDialogItem.accountModel.item(row, AccountListModel.UuidRole), code, message)
+                }
+            }
+            ScheduledPostOperator {
+                id: scheduledPost
+                onProgressMessageChanged: {
+                    if (postDialogItem.dialog_no < 0) return
+                    if (progressMessage.length > 0) {
+                        postDialogItem.requestNotifyProgress("postDialog_" + postDialogItem.dialog_no, "scheduledPost",
+                                                             postText.text, progressMessage, true)
+                    } else {
+                        postDialogItem.requestClearProgress("postDialog_" + postDialogItem.dialog_no, "scheduledPost")
+                    }
+                }
+                onFinished: (success, id, scheduled_at) => {
+                    if(success){
+                        if (postDialogItem.dialog_no >= 0) {
+                            postDialogItem.requestClearProgress("postDialog_" + postDialogItem.dialog_no, "scheduledPost")
+                        }
+                        postDialogItem.scheduled(postDialogItem.currentAccountUuid(), scheduled_at)
+                        postDialogItem.closed()
+                    }
+                }
+                onErrorOccurred: (code, message) => {
+                    postDialog.open()
+                    if(code === "USER_NOT_REGISTERED"){
+                        // Chronoskyにアカウントを登録していない
+                        schedulePopup.close()
+                        chronoskyRegisterDialog.show("normal", qsTr("Scheduled post"),
+                                                     qsTr("To schedule posts, please sign up for Chronosky with this account in your browser."))
+                        return
+                    }
+                    postDialogItem.errorOccurred(postDialogItem.currentAccountUuid(), code, message)
                 }
             }
             MochottLinkOperator {
@@ -931,8 +1049,10 @@ Item {
                             visible: postDialogItem.longPostMode
                             wrapMode: Text.Wrap
                             font.pointSize: AdjustedValues.f8
-                            color: postDialogItem.longPostAvailable ? Material.foreground : Material.color(Material.Red)
-                            text: !postDialogItem.longPostAvailable ?
+                            color: (postDialogItem.longPostAvailable && !postDialogItem.scheduleMode) ? Material.foreground : Material.color(Material.Red)
+                            text: postDialogItem.scheduleMode ?
+                                      qsTr("A long post cannot be scheduled. To schedule it, shorten it to 300 characters or less.") :
+                                  !postDialogItem.longPostAvailable ?
                                       qsTr("A long post cannot be combined with a poll or more than 10 images, and must be within 100,000 bytes.") :
                                       postDialogItem.mochottWaiting ?
                                           qsTr("After linking your account with mochott in your browser, press Long post again.") :
@@ -1003,6 +1123,7 @@ Item {
                             }
                             IconButton {
                                 enabled: !createRecord.running &&
+                                         !postDialogItem.scheduleMode &&
                                          !externalLink.valid &&
                                          !feedGeneratorLink.valid &&
                                          !listLink.valid &&
@@ -1015,6 +1136,109 @@ Item {
                                 flat: true
                                 onClicked: {
                                     addPollDialog.open()
+                                }
+                            }
+                            IconButton {
+                                id: scheduleButton
+                                // 投票はChronoskyで予約できない
+                                enabled: addPollDialog.appliedOptions.length === 0 &&
+                                         !createRecord.running &&
+                                         !scheduledPost.running
+                                iconSource: "../images/schedule.png"
+                                iconText: postDialogItem.scheduleMode ?
+                                              Qt.formatDateTime(postDialogItem.scheduledAt, "MM/dd hh:mm") : ""
+                                toolTipText: qsTr("Schedule post")
+                                iconSize: AdjustedValues.i18
+                                foreground: postDialogItem.scheduleMode ? Material.accent : Material.foreground
+                                flat: true
+                                onClicked: postDialogItem.openSchedulePopup()
+                                Popup {
+                                    id: schedulePopup
+                                    y: -height
+                                    onOpened: scheduleDateTimePicker.forceLayout()
+                                    onClosed: postText.forceActiveFocus()
+                                    property string checkCode: {
+                                        // 利用状況を取得したら確認し直す
+                                        var loaded = scheduledPost.usageLoaded
+                                        return scheduledPost.checkSchedule(scheduleDateTimePicker.value,
+                                                                           embedImageListModel.count)
+                                    }
+                                    ColumnLayout {
+                                        Label {
+                                            font.pointSize: AdjustedValues.f10
+                                            text: qsTr("Schedule post with Chronosky")
+                                        }
+                                        ScheduleDateTimePicker {
+                                            id: scheduleDateTimePicker
+                                        }
+                                        Label {
+                                            Layout.preferredWidth: scheduleDateTimePicker.width
+                                            wrapMode: Text.Wrap
+                                            font.pointSize: AdjustedValues.f8
+                                            text: !scheduledPost.usageLoaded ? "" :
+                                                  qsTr("Plan: %1, Scheduled: %2/%3, This month: %4/%5")
+                                                  .arg(scheduledPost.planName)
+                                                  .arg(scheduledPost.pendingPostsCount)
+                                                  .arg(scheduledPost.pendingPostsLimit)
+                                                  .arg(scheduledPost.monthlyPostsCount)
+                                                  .arg(scheduledPost.monthlyPostsLimit)
+                                        }
+                                        Label {
+                                            Layout.preferredWidth: scheduleDateTimePicker.width
+                                            visible: text.length > 0
+                                            wrapMode: Text.Wrap
+                                            font.pointSize: AdjustedValues.f8
+                                            color: Material.color(Material.Red)
+                                            text: scheduledPost.checkMessage(schedulePopup.checkCode)
+                                        }
+                                        RowLayout {
+                                            Layout.fillWidth: true
+                                            Button {
+                                                flat: true
+                                                font.pointSize: AdjustedValues.f10
+                                                text: qsTr("Scheduled posts")
+                                                onClicked: {
+                                                    schedulePopup.close()
+                                                    postDialogItem.requestOpenScheduledPostList(postDialogItem.currentAccountUuid())
+                                                }
+                                            }
+                                            Item {
+                                                Layout.fillWidth: true
+                                                Layout.preferredHeight: 1
+                                            }
+                                            Button {
+                                                visible: postDialogItem.scheduleMode
+                                                flat: true
+                                                font.pointSize: AdjustedValues.f10
+                                                text: qsTr("Clear")
+                                                onClicked: {
+                                                    postDialogItem.scheduledAt = null
+                                                    schedulePopup.close()
+                                                }
+                                            }
+                                            Button {
+                                                flat: true
+                                                font.pointSize: AdjustedValues.f10
+                                                text: qsTr("Cancel")
+                                                onClicked: schedulePopup.close()
+                                            }
+                                            Button {
+                                                enabled: schedulePopup.checkCode.length === 0 &&
+                                                         !scheduledPost.running
+                                                font.pointSize: AdjustedValues.f10
+                                                text: qsTr("Set")
+                                                onClicked: {
+                                                    postDialogItem.scheduledAt = scheduleDateTimePicker.value
+                                                    schedulePopup.close()
+                                                }
+                                                BusyIndicator {
+                                                    anchors.fill: parent
+                                                    anchors.margins: 3
+                                                    visible: scheduledPost.running
+                                                }
+                                            }
+                                        }
+                                    }
                                 }
                             }
 
@@ -1038,16 +1262,22 @@ Item {
                                 Layout.alignment: Qt.AlignRight
                                 enabled: postText.text.length > 0 &&
                                          (!postDialogItem.longPostMode || postDialogItem.longPostAvailable) &&
+                                         // 長文投稿は予約できない
+                                         !(postDialogItem.scheduleMode && postDialogItem.longPostMode) &&
                                          !createRecord.running &&
+                                         !scheduledPost.running &&
                                          !mochottLink.running &&
                                          !externalLink.running &&
                                          !feedGeneratorLink.running &&
                                          !listLink.running
                                 font.pointSize: AdjustedValues.f10
                                 // 300文字を超えたらmochottの長文ポストになることをボタンで示す
-                                text: postDialogItem.longPostMode ? qsTr("Long post") : qsTr("Post")
+                                text: postDialogItem.scheduleMode ? qsTr("Schedule") :
+                                      postDialogItem.longPostMode ? qsTr("Long post") : qsTr("Post")
                                 onClicked: {
-                                    if(postDialogItem.longPostMode && !mochottLink.ready){
+                                    if(postDialogItem.scheduleMode){
+                                        postDialogItem.submitScheduledPost()
+                                    }else if(postDialogItem.longPostMode && !mochottLink.ready){
                                         postDialogItem.checkMochottLink(true)
                                     }else{
                                         postDialogItem.submitPost()
@@ -1056,7 +1286,7 @@ Item {
                                 BusyIndicator {
                                     anchors.fill: parent
                                     anchors.margins: 3
-                                    visible: createRecord.running || mochottLink.running
+                                    visible: createRecord.running || scheduledPost.running || mochottLink.running
                                 }
                             }
                             IconButton {
@@ -1220,6 +1450,13 @@ Item {
                         selectThreadGateDialog.selectedOptions = threadGateRules
                     }
                 }
+            }
+
+            MessageDialog {
+                id: chronoskyRegisterDialog
+                useCancel: true
+                acceptButtonText: qsTr("Open Chronosky")
+                onAccepted: Qt.openUrlExternally("https://chronosky.app/")
             }
 
             MochottConnectDialog {

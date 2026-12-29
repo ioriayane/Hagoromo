@@ -1,0 +1,51 @@
+{
+  "lexicon": 1,
+  "id": "app.chronosky.embed.video",
+  "defs": {
+    "main": {
+      "type": "object",
+      "description": "A video embedded in a Chronosky scheduled post. Unlike app.bsky.embed.video, the referenced video is identified by a Chronosky-internal UUID rather than a content-addressed blob, because computing a CID for files up to 300MB before the post is scheduled would be prohibitively expensive. The UUID is resolved to the actual video blob at publish time.",
+      "required": [
+        "video"
+      ],
+      "properties": {
+        "video": {
+          "type": "ref",
+          "ref": "#videoRef"
+        },
+        "alt": {
+          "type": "string",
+          "description": "Alt text description of the video, for accessibility.",
+          "maxLength": 1000
+        },
+        "aspectRatio": {
+          "type": "ref",
+          "ref": "app.bsky.embed.defs#aspectRatio"
+        }
+      }
+    },
+    "videoRef": {
+      "type": "object",
+      "description": "Reference to a video previously uploaded via app.chronosky.media.uploadVideo. Uses a UUID instead of a CID to avoid computing a content hash for large (up to 300MB) video files ahead of scheduling.",
+      "required": [
+        "uuid",
+        "mimeType",
+        "size"
+      ],
+      "properties": {
+        "uuid": {
+          "type": "string",
+          "description": "The UUID returned as ref.$link by app.chronosky.media.uploadVideo. Pass the value through unchanged.",
+          "maxLength": 36
+        },
+        "mimeType": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "size": {
+          "type": "integer"
+        }
+      }
+    }
+  }
+}

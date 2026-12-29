@@ -19,6 +19,7 @@ enum class AccountStatus : int {
 enum class AccountScope : int {
     DirectMessage,
     Mochott, // mochottの長文投稿の書き込み
+    Chronosky, // Chronoskyの予約投稿(OAuthのみ)
 };
 
 enum class AuthType : int {

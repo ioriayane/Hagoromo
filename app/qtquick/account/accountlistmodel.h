@@ -47,6 +47,7 @@ public:
         StatusRole,
         AuthorizedRole,
         AuthTypeRole, // "password" or "oauth"
+        AllowedChronoskyRole, // Chronoskyの予約投稿を使えるか(OAuthのみ)
     };
     Q_ENUM(AccountListModelRoles)
 

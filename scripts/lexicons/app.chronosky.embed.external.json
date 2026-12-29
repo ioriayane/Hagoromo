@@ -1,0 +1,46 @@
+{
+  "lexicon": 1,
+  "id": "app.chronosky.embed.external",
+  "defs": {
+    "main": {
+      "type": "object",
+      "description": "A link card embedded in a Chronosky scheduled post. Unlike app.bsky.embed.external, the thumbnail is given as a plain URL (thumbUrl) rather than a blob, because the image is only downloaded, compressed and uploaded to the PDS at publish time. Chronosky normalizes this into app.bsky.embed.external when the post is stored.",
+      "required": [
+        "external"
+      ],
+      "properties": {
+        "external": {
+          "type": "ref",
+          "ref": "#externalInfo"
+        }
+      }
+    },
+    "externalInfo": {
+      "type": "object",
+      "required": [
+        "uri",
+        "title",
+        "description"
+      ],
+      "properties": {
+        "uri": {
+          "type": "string",
+          "format": "uri"
+        },
+        "title": {
+          "type": "string",
+          "maxLength": 3000
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 3000
+        },
+        "thumbUrl": {
+          "type": "string",
+          "format": "uri",
+          "description": "URL of the thumbnail image, or a Chronosky R2 OGP cache key (ogp-cache/...). Downloaded, compressed and uploaded as a blob at publish time."
+        }
+      }
+    }
+  }
+}

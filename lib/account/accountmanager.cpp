@@ -92,6 +92,7 @@ private:
     Authorization *oauth();
     static bool allowedChatScope(const QString &scope);
     static bool allowedMochottScope(const QString &scope);
+    static bool allowedChronoskyScope(const QString &scope);
     static bool isOAuthReauthRequiredError(const QString &code);
     static QDateTime accessTokenExpiresAt(int expires_in);
 
@@ -650,6 +651,13 @@ void AccountManager::Private::getAccountScope()
         } else {
             m_account.scope.removeAll(AtProtocolInterface::AccountScope::Mochott);
         }
+        if (allowedChronoskyScope(m_oauthScope)) {
+            if (!m_account.scope.contains(AtProtocolInterface::AccountScope::Chronosky)) {
+                m_account.scope.append(AtProtocolInterface::AccountScope::Chronosky);
+            }
+        } else {
+            m_account.scope.removeAll(AtProtocolInterface::AccountScope::Chronosky);
+        }
         return;
     }
     QStringList items = m_account.accessJwt.split(".");
@@ -947,6 +955,45 @@ bool AccountManager::Private::allowedMochottScope(const QString &scope)
         }
     }
     return article && document && authorization;
+}
+
+bool AccountManager::Private::allowedChronoskyScope(const QString &scope)
+{
+    // 予約投稿で使うChronoskyのAPI
+    const QStringList required = QStringList()
+            << QStringLiteral("app.chronosky.plan.getUsage")
+            << QStringLiteral("app.chronosky.media.uploadBlob")
+            << QStringLiteral("app.chronosky.schedule.createPost")
+            << QStringLiteral("app.chronosky.schedule.listItems")
+            << QStringLiteral("app.chronosky.schedule.updatePost")
+            << QStringLiteral("app.chronosky.schedule.deletePost");
+    QStringList rpc_items;
+    for (const auto &item : scope.split(' ', Qt::SkipEmptyParts)) {
+        if (item == "transition:generic" || item.startsWith("include:app.chronosky.authClient")) {
+            return true;
+        }
+        if (item.startsWith("rpc:*")
+            && (item.contains("aud=*") || item.contains("did:web:api.chronosky.app"))) {
+            return true;
+        }
+        // includeはtokenのレスポンスでrpcに展開される(rpc:<nsid>?aud=...、rpc?lxm=...&lxm=...)
+        if (item.startsWith("rpc")) {
+            rpc_items.append(item);
+        }
+    }
+    for (const auto &nsid : required) {
+        bool found = false;
+        for (const auto &item : std::as_const(rpc_items)) {
+            if (item.contains(nsid)) {
+                found = true;
+                break;
+            }
+        }
+        if (!found) {
+            return false;
+        }
+    }
+    return true;
 }
 
 void AccountManager::Private::setMain(bool is)
