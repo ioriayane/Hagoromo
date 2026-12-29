@@ -4930,7 +4930,7 @@ Why should this message be reviewed?</source>
     </message>
     <message>
         <location filename="qml/dialogs/ScheduledPostListDialog.qml" line="246"/>
-        <location filename="qml/dialogs/ScheduledPostListDialog.qml" line="336"/>
+        <location filename="qml/dialogs/ScheduledPostListDialog.qml" line="354"/>
         <source>Delete</source>
         <translation>削除</translation>
     </message>
@@ -4945,42 +4945,42 @@ Why should this message be reviewed?</source>
         <translation>この予約投稿は削除され、投稿されません。</translation>
     </message>
     <message>
-        <location filename="qml/dialogs/ScheduledPostListDialog.qml" line="287"/>
+        <location filename="qml/dialogs/ScheduledPostListDialog.qml" line="305"/>
         <source>%s images</source>
         <translation>画像%s枚</translation>
     </message>
     <message>
-        <location filename="qml/dialogs/ScheduledPostListDialog.qml" line="292"/>
+        <location filename="qml/dialogs/ScheduledPostListDialog.qml" line="310"/>
         <source>%s more posts.</source>
         <translation>さらに%s件の投稿</translation>
     </message>
     <message>
-        <location filename="qml/dialogs/ScheduledPostListDialog.qml" line="304"/>
+        <location filename="qml/dialogs/ScheduledPostListDialog.qml" line="322"/>
         <source>Plan: %1, Scheduled: %2/%3, This month: %4/%5</source>
         <translation>プラン: %1、予約中: %2/%3、今月: %4/%5</translation>
     </message>
     <message>
-        <location filename="qml/dialogs/ScheduledPostListDialog.qml" line="316"/>
+        <location filename="qml/dialogs/ScheduledPostListDialog.qml" line="334"/>
         <source>Close</source>
         <translation>閉じる</translation>
     </message>
     <message>
-        <location filename="qml/dialogs/ScheduledPostListDialog.qml" line="327"/>
+        <location filename="qml/dialogs/ScheduledPostListDialog.qml" line="345"/>
         <source>Reload</source>
         <translation>再読み込み</translation>
     </message>
     <message>
-        <location filename="qml/dialogs/ScheduledPostListDialog.qml" line="351"/>
+        <location filename="qml/dialogs/ScheduledPostListDialog.qml" line="369"/>
         <source>Edit scheduled post</source>
         <translation>予約投稿の編集</translation>
     </message>
     <message>
-        <location filename="qml/dialogs/ScheduledPostListDialog.qml" line="398"/>
+        <location filename="qml/dialogs/ScheduledPostListDialog.qml" line="416"/>
         <source>Cancel</source>
         <translation>キャンセル</translation>
     </message>
     <message>
-        <location filename="qml/dialogs/ScheduledPostListDialog.qml" line="406"/>
+        <location filename="qml/dialogs/ScheduledPostListDialog.qml" line="424"/>
         <source>Save</source>
         <translation>保存</translation>
     </message>
