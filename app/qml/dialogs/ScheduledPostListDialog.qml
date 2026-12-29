@@ -269,15 +269,33 @@ Dialog {
                         }
                         RowLayout {
                             id: imagePreviewLayout
+                            Layout.fillWidth: true
                             visible: contentRootFrame.imageThumbs.length > 0
+                            // 枠からはみ出さないように先頭の4枚だけ表示し、合計の枚数は下の行で示す
                             Repeater {
-                                model: contentRootFrame.imageThumbs
+                                model: contentRootFrame.imageThumbs.slice(0, 4)
                                 Image {
+                                    id: thumbImage
+                                    required property int index
                                     required property string modelData
-                                    Layout.preferredWidth: contentRootLayout.width / 4 - imagePreviewLayout.spacing * 3
+                                    // 4枚目に表示しきれなかった枚数を重ねる
+                                    property int remainingCount: thumbImage.index === 3 ? contentRootFrame.imageCount - 4 : 0
+                                    Layout.preferredWidth: (contentRootLayout.width - imagePreviewLayout.spacing * 3) / 4
                                     Layout.preferredHeight: Layout.preferredWidth
                                     fillMode: Image.PreserveAspectCrop
                                     source: modelData
+                                    Rectangle {
+                                        anchors.fill: parent
+                                        visible: thumbImage.remainingCount > 0
+                                        color: "#80000000"
+                                        Label {
+                                            anchors.centerIn: parent
+                                            font.pointSize: AdjustedValues.f14
+                                            font.bold: true
+                                            color: "white"
+                                            text: "+" + thumbImage.remainingCount
+                                        }
+                                    }
                                 }
                             }
                         }
