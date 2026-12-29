@@ -13,6 +13,7 @@ struct FeedTypeItem
     AtProtocolType::AppBskyFeedDefs::GeneratorView generator;
     AtProtocolType::AppBskyGraphDefs::ListView list;
     bool editable = false;
+    QString rule_id; // type == RealtimeFeed && editable : ルールのID
 };
 
 class FeedTypeListModel : public AtpAbstractListModel
@@ -32,6 +33,7 @@ public:
         CreatorDisplayNameRole,
         EditableRole,
         EnabledRole,
+        RuleIdRole,
     };
     Q_ENUM(FeedTypeListModelRoles)
 
@@ -53,6 +55,7 @@ public:
     Q_INVOKABLE bool getNext();
 
     Q_INVOKABLE void reloadRealtimeFeedRules();
+    static bool isPresetRealtimeFeedName(const QString &name);
     Q_INVOKABLE void removeRealtimeFeedRule(int row);
 
 protected:

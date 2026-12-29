@@ -115,6 +115,10 @@ add_library(HagoromoGuiLib STATIC
     operation/mochottoperator.h
     operation/recordoperator.cpp
     operation/recordoperator.h
+    operation/scheduledpostoperator.cpp
+    operation/scheduledpostoperator.h
+    chronosky/scheduledpostlistmodel.cpp
+    chronosky/scheduledpostlistmodel.h
     operation/skybluroperator.cpp
     operation/skybluroperator.h
     operation/tokimekipolloperator.cpp

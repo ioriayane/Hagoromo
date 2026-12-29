@@ -22,6 +22,7 @@
 #include <QJsonObject>
 #include <QJsonValue>
 #include <QTimer>
+#include <QUuid>
 
 using AtProtocolInterface::AccountData;
 using AtProtocolInterface::AccountStatus;
@@ -37,6 +38,11 @@ using AtProtocolInterface::ComAtprotoServerCreateSessionEx;
 using AtProtocolInterface::ComAtprotoServerRefreshSessionEx;
 using AtProtocolInterface::DirectoryPlc;
 
+static QString createRealtimeFeedRuleId()
+{
+    return QUuid::createUuid().toString(QUuid::WithoutBraces);
+}
+
 class AccountManager::Private : public QObject
 {
 public:
@@ -44,7 +50,8 @@ public:
     ~Private();
 
     QJsonObject save() const;
-    void load(const QJsonObject &object);
+    // ルールのIDを作ったときなど、読み込んだ内容を保存し直す必要があるときにtrueを返す
+    bool load(const QJsonObject &object);
 
     bool update(AccountManager::AccountManagerRoles role, const QVariant &value);
 
@@ -53,9 +60,10 @@ public:
                        const QString &password, const QString &did, const QString &handle,
                        const QString &email, const QString &accessJwt, const QString &refreshJwt,
                        const QString &thread_gate_type, const AccountStatus status);
-    void updateRealtimeFeedRule(const QString &name, const QString &condition);
+    QString updateRealtimeFeedRule(const QString &id, const QString &name,
+                                   const QString &condition);
     QList<AtProtocolInterface::RealtimeFeedRule> getRealtimeFeedRules() const;
-    void removeRealtimeFeedRule(const QString &name);
+    void removeRealtimeFeedRule(const QString &id);
     void createSession();
     void refreshSession(bool initial = false);
     void getProfile();
@@ -84,6 +92,7 @@ private:
     Authorization *oauth();
     static bool allowedChatScope(const QString &scope);
     static bool allowedMochottScope(const QString &scope);
+    static bool allowedChronoskyScope(const QString &scope);
     static bool isOAuthReauthRequiredError(const QString &code);
     static QDateTime accessTokenExpiresAt(int expires_in);
 
@@ -171,6 +180,7 @@ QJsonObject AccountManager::Private::save() const
         QJsonArray realtime_feed_rules;
         for (const auto &rule : m_account.realtime_feed_rules) {
             QJsonObject json_rule;
+            json_rule.insert("id", rule.id);
             json_rule.insert("name", rule.name);
             json_rule.insert("condition", rule.condition);
             realtime_feed_rules.append(json_rule);
@@ -181,7 +191,7 @@ QJsonObject AccountManager::Private::save() const
     return account_item;
 }
 
-void AccountManager::Private::load(const QJsonObject &object)
+bool AccountManager::Private::load(const QJsonObject &object)
 {
 
     QString temp_refresh = object.value("refresh_jwt").toString();
@@ -228,11 +238,18 @@ void AccountManager::Private::load(const QJsonObject &object)
     m_account.post_gate_quote_enabled = object.value("post_gate_quote_enabled").toBool(true);
     // ------
 
+    bool need_save = false;
     for (const auto &value : object.value("realtime_feed_rules").toArray()) {
         if (value.toObject().contains("name") && value.toObject().contains("condition")) {
             AtProtocolInterface::RealtimeFeedRule rule;
+            rule.id = value.toObject().value("id").toString();
             rule.name = value.toObject().value("name").toString();
             rule.condition = value.toObject().value("condition").toString();
+            if (rule.id.isEmpty()) {
+                // IDがない以前のバージョンのルールにはIDを付ける
+                rule.id = createRealtimeFeedRuleId();
+                need_save = true;
+            }
             m_account.realtime_feed_rules.append(rule);
         }
     }
@@ -245,6 +262,7 @@ void AccountManager::Private::load(const QJsonObject &object)
     } else {
         refreshSession(true);
     }
+    return need_save;
 }
 
 bool AccountManager::Private::update(AccountManagerRoles role, const QVariant &value)
@@ -333,22 +351,33 @@ void AccountManager::Private::updateAccount(const QString &uuid, const QString &
     getAccountScope();
 }
 
-void AccountManager::Private::updateRealtimeFeedRule(const QString &name, const QString &condition)
+QString AccountManager::Private::updateRealtimeFeedRule(const QString &id, const QString &name,
+                                                        const QString &condition)
 {
-    bool exist = false;
-    for (auto &rule : m_account.realtime_feed_rules) {
-        if (rule.name == name) {
-            rule.condition = condition;
-            exist = true;
-            break;
+    // 以前のバージョンは名前でルールを識別するので、名前の重複は認めない
+    for (const auto &rule : m_account.realtime_feed_rules) {
+        if (rule.name == name && rule.id != id) {
+            qWarning().noquote() << "Duplicate realtime feed rule name :" << name;
+            return QString();
         }
     }
-    if (!exist) {
-        AtProtocolInterface::RealtimeFeedRule rule;
-        rule.name = name;
-        rule.condition = condition;
-        m_account.realtime_feed_rules.append(rule);
+    if (!id.isEmpty()) {
+        for (auto &rule : m_account.realtime_feed_rules) {
+            if (rule.id == id) {
+                rule.name = name;
+                rule.condition = condition;
+                return rule.id;
+            }
+        }
+        qWarning().noquote() << "Realtime feed rule not found :" << id;
+        return QString();
     }
+    AtProtocolInterface::RealtimeFeedRule rule;
+    rule.id = createRealtimeFeedRuleId();
+    rule.name = name;
+    rule.condition = condition;
+    m_account.realtime_feed_rules.append(rule);
+    return rule.id;
 }
 
 QList<AtProtocolInterface::RealtimeFeedRule> AccountManager::Private::getRealtimeFeedRules() const
@@ -356,11 +385,11 @@ QList<AtProtocolInterface::RealtimeFeedRule> AccountManager::Private::getRealtim
     return m_account.realtime_feed_rules;
 }
 
-void AccountManager::Private::removeRealtimeFeedRule(const QString &name)
+void AccountManager::Private::removeRealtimeFeedRule(const QString &id)
 {
     QList<AtProtocolInterface::RealtimeFeedRule> temp;
     for (auto &rule : m_account.realtime_feed_rules) {
-        if (rule.name != name) {
+        if (rule.id != id) {
             temp.append(rule);
         }
     }
@@ -621,6 +650,13 @@ void AccountManager::Private::getAccountScope()
             }
         } else {
             m_account.scope.removeAll(AtProtocolInterface::AccountScope::Mochott);
+        }
+        if (allowedChronoskyScope(m_oauthScope)) {
+            if (!m_account.scope.contains(AtProtocolInterface::AccountScope::Chronosky)) {
+                m_account.scope.append(AtProtocolInterface::AccountScope::Chronosky);
+            }
+        } else {
+            m_account.scope.removeAll(AtProtocolInterface::AccountScope::Chronosky);
         }
         return;
     }
@@ -921,6 +957,45 @@ bool AccountManager::Private::allowedMochottScope(const QString &scope)
     return article && document && authorization;
 }
 
+bool AccountManager::Private::allowedChronoskyScope(const QString &scope)
+{
+    // 予約投稿で使うChronoskyのAPI
+    const QStringList required = QStringList()
+            << QStringLiteral("app.chronosky.plan.getUsage")
+            << QStringLiteral("app.chronosky.media.uploadBlob")
+            << QStringLiteral("app.chronosky.schedule.createPost")
+            << QStringLiteral("app.chronosky.schedule.listItems")
+            << QStringLiteral("app.chronosky.schedule.updatePost")
+            << QStringLiteral("app.chronosky.schedule.deletePost");
+    QStringList rpc_items;
+    for (const auto &item : scope.split(' ', Qt::SkipEmptyParts)) {
+        if (item == "transition:generic" || item.startsWith("include:app.chronosky.authClient")) {
+            return true;
+        }
+        if (item.startsWith("rpc:*")
+            && (item.contains("aud=*") || item.contains("did:web:api.chronosky.app"))) {
+            return true;
+        }
+        // includeはtokenのレスポンスでrpcに展開される(rpc:<nsid>?aud=...、rpc?lxm=...&lxm=...)
+        if (item.startsWith("rpc")) {
+            rpc_items.append(item);
+        }
+    }
+    for (const auto &nsid : required) {
+        bool found = false;
+        for (const auto &item : std::as_const(rpc_items)) {
+            if (item.contains(nsid)) {
+                found = true;
+                break;
+            }
+        }
+        if (!found) {
+            return false;
+        }
+    }
+    return true;
+}
+
 void AccountManager::Private::setMain(bool is)
 {
     m_account.is_main = is;
@@ -983,6 +1058,7 @@ void AccountManager::load()
 
     if (doc.isArray()) {
         bool has_main = false;
+        bool need_save = false;
         for (const auto &item : doc.array()) {
             QString uuid = item.toObject().value("uuid").toString();
             if (!dIndex.contains(uuid)) {
@@ -991,7 +1067,9 @@ void AccountManager::load()
 
                 emit countChanged();
             }
-            dList.at(dIndex[uuid])->load(item.toObject());
+            if (dList.at(dIndex[uuid])->load(item.toObject())) {
+                need_save = true;
+            }
             if (dList.at(dIndex[uuid])->getAccount().is_main) {
                 has_main = true;
             }
@@ -999,6 +1077,9 @@ void AccountManager::load()
         if (!has_main && !dList.isEmpty()) {
             // mainになっているものがない
             dList.at(0)->setMain(true);
+        }
+        if (need_save) {
+            save();
         }
     }
     if (dList.isEmpty()) {
@@ -1124,15 +1205,18 @@ void AccountManager::updateServiceEndpoint(const QString &uuid, const QString &s
            service_endpoint);
 }
 
-void AccountManager::updateRealtimeFeedRule(const QString &uuid, const QString &name,
-                                            const QString &condition)
+QString AccountManager::updateRealtimeFeedRule(const QString &uuid, const QString &id,
+                                               const QString &name, const QString &condition)
 {
     int row = indexAt(uuid);
     if (row < 0 || row >= count() || name.isEmpty() || condition.isEmpty())
-        return;
+        return QString();
 
-    dList.at(row)->updateRealtimeFeedRule(name, condition);
-    save();
+    const QString saved_id = dList.at(row)->updateRealtimeFeedRule(id, name, condition);
+    if (!saved_id.isEmpty()) {
+        save();
+    }
+    return saved_id;
 }
 
 QList<AtProtocolInterface::RealtimeFeedRule>
@@ -1145,13 +1229,13 @@ AccountManager::getRealtimeFeedRules(const QString &uuid)
     return dList.at(row)->getRealtimeFeedRules();
 }
 
-void AccountManager::removeRealtimeFeedRule(const QString &uuid, const QString &name)
+void AccountManager::removeRealtimeFeedRule(const QString &uuid, const QString &id)
 {
     int row = indexAt(uuid);
-    if (row < 0 || row >= count())
+    if (row < 0 || row >= count() || id.isEmpty())
         return;
 
-    dList.at(row)->removeRealtimeFeedRule(name);
+    dList.at(row)->removeRealtimeFeedRule(id);
     save();
 }
 

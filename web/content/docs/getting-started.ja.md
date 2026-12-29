@@ -25,6 +25,14 @@ description: マルチカラム対応Blueskyクライアント
 - Linux : `Hagoromo.sh`
 - Mac : `Hagoromo.app`
 
+Linuxの場合は、Qtのプラットフォームプラグインが必要とするライブラリを事前に導入してください。Ubuntu/Debianの場合は下記のとおりです。
+
+```bash
+$ sudo apt-get install libxcb-cursor0
+```
+
+他のディストリビューションではパッケージ名が異なります。
+
 Macの場合は[開発元が未確認のMacアプリを開く](https://support.apple.com/ja-jp/guide/mac-help/mh40616/mac)を参考にしてください。
 
 ## アカウントの追加

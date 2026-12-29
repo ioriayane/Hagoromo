@@ -159,10 +159,18 @@ class Defs2Struct:
             }
 
         self.rawHttpHeader = {
+            'app.chronosky.': {
+                'name': 'atproto-proxy',
+                'value': 'did:web:api.chronosky.app#scheduler_api'
+            }
         }
 
         self.skip_api_class_id = [
             'tools.ozone.',
+            'app.chronosky.media.uploadBlob',
+            # 配列や共用体の入力を正しく生成できないのでlib/extensionに手書きする
+            'app.chronosky.schedule.createPost',
+            'app.chronosky.schedule.updatePost',
             'com.atproto.admin.',
             'com.atproto.identity.',
             'com.atproto.label.',

@@ -177,6 +177,8 @@ private slots:
     void test_access_oauth();
     void test_access_latest_token();
     void test_account_manager_oauth();
+    void test_account_manager_chronosky_scope_data();
+    void test_account_manager_chronosky_scope();
     void test_account_manager_legacy_encryption();
     void test_session_state_store();
     void test_oauth_revoke();
@@ -1588,6 +1590,72 @@ void oauth_test::test_account_manager_oauth()
              QString("last refresh token"));
 
     m_server.m_resourceNonce.clear();
+    manager->clear();
+    QFile::remove(Common::appDataFolder() + "/account.json");
+}
+
+void oauth_test::test_account_manager_chronosky_scope_data()
+{
+    QTest::addColumn<QString>("scope");
+    QTest::addColumn<bool>("expect");
+
+    const QString aud = "aud=did:web:api.chronosky.app%23scheduler_api";
+    const QStringList nsids = QStringList() << "app.chronosky.plan.getUsage"
+                                            << "app.chronosky.media.uploadBlob"
+                                            << "app.chronosky.schedule.createPost"
+                                            << "app.chronosky.schedule.listItems"
+                                            << "app.chronosky.schedule.updatePost"
+                                            << "app.chronosky.schedule.deletePost";
+
+    QTest::newRow("bsky only")
+            << "atproto include:app.bsky.authFullApp?aud=did:web:api.bsky.app%23bsky_appview"
+            << false;
+    QTest::newRow("include") << "atproto include:app.chronosky.authClient?" + aud << true;
+
+    // tokenのレスポンスでincludeがrpcに展開された場合
+    QStringList rpc_items;
+    for (const auto &nsid : nsids) {
+        rpc_items.append("rpc:" + nsid + "?" + aud);
+    }
+    QTest::newRow("rpc each") << "atproto " + rpc_items.join(" ") << true;
+    QTest::newRow("rpc lxm") << "atproto rpc?lxm=" + nsids.join("&lxm=") + "&" + aud << true;
+    rpc_items.removeLast();
+    QTest::newRow("rpc missing") << "atproto " + rpc_items.join(" ") << false;
+
+    QTest::newRow("transition generic") << "atproto transition:generic" << true;
+    QTest::newRow("rpc wildcard any aud") << "atproto rpc:*?aud=*" << true;
+    QTest::newRow("rpc wildcard other aud")
+            << "atproto rpc:*?aud=did:web:api.bsky.app%23bsky_appview" << false;
+}
+
+void oauth_test::test_account_manager_chronosky_scope()
+{
+    QFETCH(QString, scope);
+    QFETCH(bool, expect);
+
+    AccountManager *manager = AccountManager::getInstance();
+    manager->clear();
+    QFile::remove(Common::appDataFolder() + "/account.json");
+
+    OAuthSession session;
+    session.handle = "ioriayane.test";
+    session.service_endpoint = QString("http://127.0.0.1:%1/response/4").arg(m_listenPort);
+    session.issuer = QString("http://127.0.0.1:%1").arg(m_listenPort);
+    session.token_endpoint =
+            QString("http://127.0.0.1:%1/response/2/oauth/token").arg(m_listenPort);
+    session.dpop_private_key = generate_private_key_pem();
+    session.token.access_token = "access token";
+    session.token.refresh_token = "refresh token";
+    session.token.token_type = "DPoP";
+    session.token.sub = "did:plc:ipj5qejfoqu6eukvt72uhyit";
+    session.token.scope = scope;
+    session.token.expires_in = 2677;
+
+    const QString uuid = manager->updateOAuthAccount(QString(), "https://bsky.social", session);
+    QVERIFY(!uuid.isEmpty());
+    QCOMPARE(manager->getAccount(uuid).scope.contains(AtProtocolInterface::AccountScope::Chronosky),
+             expect);
+
     manager->clear();
     QFile::remove(Common::appDataFolder() + "/account.json");
 }

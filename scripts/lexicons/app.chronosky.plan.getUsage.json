@@ -1,0 +1,198 @@
+{
+  "lexicon": 1,
+  "id": "app.chronosky.plan.getUsage",
+  "defs": {
+    "main": {
+      "type": "query",
+      "description": "Get the authenticated user's plan information and usage statistics",
+      "output": {
+        "encoding": "application/json",
+        "schema": {
+          "type": "object",
+          "required": [
+            "currentPlan",
+            "limits",
+            "usage"
+          ],
+          "properties": {
+            "currentPlan": {
+              "type": "ref",
+              "ref": "#currentPlan"
+            },
+            "limits": {
+              "type": "ref",
+              "ref": "#planLimits"
+            },
+            "usage": {
+              "type": "ref",
+              "ref": "#usageStats"
+            }
+          }
+        }
+      }
+    },
+    "currentPlan": {
+      "type": "object",
+      "description": "Current plan information.",
+      "required": [
+        "id",
+        "tier",
+        "name",
+        "displayName",
+        "isActive"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Plan ID",
+          "maxLength": 100
+        },
+        "tier": {
+          "type": "string",
+          "description": "Plan tier (FREE, BASIC, STANDARD, PREMIUM)",
+          "maxLength": 50
+        },
+        "name": {
+          "type": "string",
+          "description": "Internal plan name",
+          "maxLength": 200
+        },
+        "displayName": {
+          "type": "unknown",
+          "description": "Localized plan display names"
+        },
+        "validUntil": {
+          "type": "string",
+          "format": "datetime",
+          "description": "Plan expiration date (ISO 8601)",
+          "maxLength": 100
+        },
+        "isActive": {
+          "type": "boolean",
+          "description": "Whether the plan is currently active"
+        }
+      }
+    },
+    "planLimits": {
+      "type": "object",
+      "description": "Plan limits.",
+      "required": [
+        "monthlyPostsLimit",
+        "pendingPostsLimit",
+        "maxScheduleDays",
+        "scheduleIntervalMinutes",
+        "maxImagesPerPost",
+        "threadPostsLimit"
+      ],
+      "properties": {
+        "monthlyPostsLimit": {
+          "type": "integer",
+          "description": "Maximum posts and reposts combined per billing period"
+        },
+        "pendingPostsLimit": {
+          "type": "integer",
+          "description": "Maximum concurrent pending posts and reposts combined"
+        },
+        "maxScheduleDays": {
+          "type": "integer",
+          "description": "Maximum days in advance to schedule"
+        },
+        "markdownSupport": {
+          "type": "boolean",
+          "description": "Whether markdown formatting is supported"
+        },
+        "scheduleIntervalMinutes": {
+          "type": "integer",
+          "description": "Minimum interval between scheduled posts (minutes)"
+        },
+        "maxImagesPerPost": {
+          "type": "integer",
+          "description": "Maximum images per post"
+        },
+        "maxImageSizeMb": {
+          "type": "integer",
+          "description": "Maximum image size (MB)"
+        },
+        "threadPosts": {
+          "type": "boolean",
+          "description": "Whether thread posts are enabled"
+        },
+        "threadPostsLimit": {
+          "type": "integer",
+          "description": "Maximum posts per thread"
+        },
+        "videoUpload": {
+          "type": "boolean",
+          "description": "Whether video uploads are enabled"
+        },
+        "maxVideoSizeMb": {
+          "type": "integer",
+          "description": "Maximum video size (MB)"
+        },
+        "videoProcessingMinutesMonthly": {
+          "type": "integer",
+          "description": "Monthly video processing minutes"
+        },
+        "pendingDeleteActionsLimit": {
+          "type": "integer",
+          "description": "Maximum concurrent pending post deletions (independent from pendingPostsLimit)"
+        }
+      }
+    },
+    "usageStats": {
+      "type": "object",
+      "description": "Usage statistics.",
+      "required": [
+        "pendingPostsCount",
+        "monthlyPostsCount",
+        "monthlyPeriodStart",
+        "monthlyPeriodEnd",
+        "lastUpdated"
+      ],
+      "properties": {
+        "pendingPostsCount": {
+          "type": "integer",
+          "description": "Current number of pending posts (parent posts only; excludes reposts)"
+        },
+        "monthlyPostsCount": {
+          "type": "integer",
+          "description": "Number of posts and reposts created in the current billing period"
+        },
+        "monthlyPeriodStart": {
+          "type": "string",
+          "format": "datetime",
+          "description": "Start of current billing period, a 30-day cycle from plan activation (ISO 8601)",
+          "maxLength": 100
+        },
+        "monthlyPeriodEnd": {
+          "type": "string",
+          "format": "datetime",
+          "description": "End of current billing period, a 30-day cycle from plan activation (ISO 8601)",
+          "maxLength": 100
+        },
+        "storageUsedMb": {
+          "type": "integer",
+          "description": "Storage used (MB)"
+        },
+        "apiRequestsThisHour": {
+          "type": "integer",
+          "description": "API requests in current hour"
+        },
+        "lastUpdated": {
+          "type": "string",
+          "format": "datetime",
+          "description": "Last time usage was updated (ISO 8601)",
+          "maxLength": 100
+        },
+        "pendingRepostsCount": {
+          "type": "integer",
+          "description": "Current number of pending scheduled reposts (shares the pendingPostsLimit quota with posts)"
+        },
+        "pendingDeleteActionsCount": {
+          "type": "integer",
+          "description": "Current number of pending scheduled post deletions (independent quota)"
+        }
+      }
+    }
+  }
+}

@@ -26,7 +26,7 @@ using AtProtocolInterface::AppBskyGraphGetFollows;
 using AtProtocolInterface::AppBskyGraphGetList;
 
 RealtimeFeedListModel::RealtimeFeedListModel(QObject *parent)
-    : TimelineListModel { parent }, m_runningCue(false), m_receiving(false)
+    : TimelineListModel { parent }, m_runningCue(false), m_selectorGeneration(0), m_receiving(false)
 {
     FirehoseReceiver *receiver = FirehoseReceiver::getInstance();
     connect(receiver, &FirehoseReceiver::receivingChanged, this,
@@ -69,6 +69,12 @@ bool RealtimeFeedListModel::getLatest()
         setRunning(receiver->selectorIsReady(this) && receiver->catchingUp());
         return true;
     }
+    return setupSelector();
+}
+
+bool RealtimeFeedListModel::setupSelector()
+{
+    FirehoseReceiver *receiver = FirehoseReceiver::getInstance();
     if (selectorJson().isEmpty()) {
         setRunning(false);
         return false;
@@ -85,7 +91,9 @@ bool RealtimeFeedListModel::getLatest()
         setRunning(false);
         return false;
     }
+    // 同じカラムのセレクターがあれば置き換えられる
     receiver->appendSelector(selector);
+    const int generation = m_selectorGeneration;
 
     selector->setDid(account().did);
     selector->setHandle(account().handle);
@@ -94,6 +102,9 @@ bool RealtimeFeedListModel::getLatest()
     // 受け取る側ではセレクターを参照しない
     connect(selector, &AbstractPostSelector::selected, this,
             [=](const QList<OperationInfo> &infos) {
+                if (generation != m_selectorGeneration) {
+                    return;
+                }
                 if (FirehoseReceiver::getInstance()->catchingUp()) {
                     // 追いつくまでは取得せずに新しいものだけ残しておく
                     appendBackfillPosts(infos);
@@ -119,6 +130,9 @@ bool RealtimeFeedListModel::getLatest()
             });
     connect(selector, &AbstractPostSelector::backfilled, this,
             [=](const QList<OperationInfo> &infos) {
+                if (generation != m_selectorGeneration) {
+                    return;
+                }
                 // 開始前に受信して保持されていたデータのうち選択されたもの
                 appendBackfillPosts(infos);
                 if (!FirehoseReceiver::getInstance()->catchingUp()) {
@@ -126,6 +140,9 @@ bool RealtimeFeedListModel::getLatest()
                 }
             });
     connect(selector, &AbstractPostSelector::reacted, this, [=](const QList<OperationInfo> &infos) {
+        if (generation != m_selectorGeneration) {
+            return;
+        }
         for (const auto &info : infos) {
 #ifdef QT_DEBUG
             {
@@ -229,6 +246,39 @@ void RealtimeFeedListModel::setSelectorJson(const QString &newSelectorJson)
         return;
     m_selectorJson = newSelectorJson;
     emit selectorJsonChanged();
+    restartSelector();
+}
+
+void RealtimeFeedListModel::restartSelector()
+{
+    FirehoseReceiver *receiver = FirehoseReceiver::getInstance();
+    if (!receiver->containsSelector(this)) {
+        // 開始前(QMLで最初に設定されたとき)や、取得に失敗して取り除かれたときは、
+        // 次のgetLatest()で新しい条件から始まる
+        return;
+    }
+    qDebug().noquote() << "Restart selector :" << selectorJson();
+
+    // 古い条件で選ばれたポストと、取得中・取得待ちのデータを捨てる
+    m_selectorGeneration++;
+    m_runningCue = false;
+    m_cueGetPosts.clear();
+    m_backfillPosts.clear();
+    m_followings.clear();
+    m_followers.clear();
+    m_list_members.clear();
+    m_get_list_cue.clear();
+    m_cursor.clear();
+    m_dirtyReactionCountRoles.clear();
+    m_postFetchedTime.clear();
+    m_editedPosts.clear();
+    clear();
+
+    // removeSelector()は最後のセレクターを外すと受信を止めるので、
+    // 同じカラムのセレクターを置き換えて作り直す
+    if (!setupSelector()) {
+        receiver->removeSelector(this);
+    }
 }
 
 void RealtimeFeedListModel::getFollowing()
@@ -253,8 +303,14 @@ void RealtimeFeedListModel::getFollowing()
         m_cursor.clear();
     }
 
+    const int generation = m_selectorGeneration;
     AppBskyGraphGetFollows *profiles = new AppBskyGraphGetFollows(this);
     connect(profiles, &AppBskyGraphGetFollows::finished, this, [=](bool success) {
+        if (generation != m_selectorGeneration) {
+            // 条件が変わってセレクターが作り直された
+            profiles->deleteLater();
+            return;
+        }
         m_cursor.clear();
         if (success) {
             if (!profiles->followsList().isEmpty()) {
@@ -263,7 +319,11 @@ void RealtimeFeedListModel::getFollowing()
                 // next
                 m_cursor = profiles->cursor();
             }
-            QTimer::singleShot(0, this, &RealtimeFeedListModel::getFollowing);
+            QTimer::singleShot(0, this, [=]() {
+                if (generation == m_selectorGeneration) {
+                    getFollowing();
+                }
+            });
         } else {
             emit errorOccurred(profiles->errorCode(), profiles->errorMessage());
             abortGetting();
@@ -293,8 +353,14 @@ void RealtimeFeedListModel::getFollowers()
         m_cursor.clear();
     }
 
+    const int generation = m_selectorGeneration;
     AppBskyGraphGetFollowers *profiles = new AppBskyGraphGetFollowers(this);
     connect(profiles, &AppBskyGraphGetFollowers::finished, this, [=](bool success) {
+        if (generation != m_selectorGeneration) {
+            // 条件が変わってセレクターが作り直された
+            profiles->deleteLater();
+            return;
+        }
         m_cursor.clear();
         if (success) {
             if (!profiles->followsList().isEmpty()) {
@@ -303,7 +369,11 @@ void RealtimeFeedListModel::getFollowers()
                 // next
                 m_cursor = profiles->cursor();
             }
-            QTimer::singleShot(0, this, &RealtimeFeedListModel::getFollowers);
+            QTimer::singleShot(0, this, [=]() {
+                if (generation == m_selectorGeneration) {
+                    getFollowers();
+                }
+            });
         } else {
             emit errorOccurred(profiles->errorCode(), profiles->errorMessage());
             abortGetting();
@@ -340,8 +410,14 @@ void RealtimeFeedListModel::getListMembers()
     } else if (m_cursor == "___start___") {
         m_cursor.clear();
     }
+    const int generation = m_selectorGeneration;
     AppBskyGraphGetList *list = new AppBskyGraphGetList(this);
     connect(list, &AppBskyGraphGetList::finished, this, [=](bool success) {
+        if (generation != m_selectorGeneration) {
+            // 条件が変わってセレクターが作り直された
+            list->deleteLater();
+            return;
+        }
         m_cursor.clear();
         if (success) {
             if (!list->itemsList().isEmpty()) {
@@ -350,7 +426,11 @@ void RealtimeFeedListModel::getListMembers()
                 // next
                 m_cursor = list->cursor();
             }
-            QTimer::singleShot(0, this, &RealtimeFeedListModel::getListMembers);
+            QTimer::singleShot(0, this, [=]() {
+                if (generation == m_selectorGeneration) {
+                    getListMembers();
+                }
+            });
         } else {
             emit errorOccurred(list->errorCode(), list->errorMessage());
             abortGetting();
@@ -490,8 +570,14 @@ void RealtimeFeedListModel::getQueuedPosts()
 
     m_runningCue = true;
 
+    const int generation = m_selectorGeneration;
     AppBskyFeedGetPosts *posts = new AppBskyFeedGetPosts(this);
     connect(posts, &AppBskyFeedGetPosts::finished, this, [=](bool success) {
+        if (generation != m_selectorGeneration) {
+            // 条件が変わる前に選ばれたポストなので表示しない
+            posts->deleteLater();
+            return;
+        }
         if (success) {
             const qint64 fetched_time = QDateTime::currentMSecsSinceEpoch();
             QHash<QString, AtProtocolType::AppBskyFeedDefs::PostView> post_hash; // <uri, post>

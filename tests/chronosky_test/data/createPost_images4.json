@@ -1,0 +1,30 @@
+{
+  "posts": [
+    {
+      "text": "images",
+      "embed": {
+        "$type": "app.bsky.embed.images",
+        "images": [
+          {
+            "image": { "$type": "blob", "ref": { "$link": "cid1" }, "mimeType": "image/jpeg", "size": 101 },
+            "alt": "alt1",
+            "aspectRatio": { "width": 640, "height": 480 }
+          },
+          {
+            "image": { "$type": "blob", "ref": { "$link": "cid2" }, "mimeType": "image/jpeg", "size": 102 },
+            "alt": "alt2"
+          },
+          {
+            "image": { "$type": "blob", "ref": { "$link": "cid3" }, "mimeType": "image/jpeg", "size": 103 },
+            "alt": "alt3"
+          },
+          {
+            "image": { "$type": "blob", "ref": { "$link": "cid4" }, "mimeType": "image/jpeg", "size": 104 },
+            "alt": "alt4"
+          }
+        ]
+      }
+    }
+  ],
+  "scheduledAt": "2027-01-10T12:00:00.000Z"
+}

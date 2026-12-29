@@ -48,7 +48,7 @@ If you select `Create Realtime Feed` in the dialog for adding columns, the editi
 
 - `Name`
   - Required
-  - Cannot be changed、Once you have created it, if you change it and save it, it will be treated as a new feed
+  - You cannot save it with the same name as another realtime feed or a preset feed
 - `Condition`
   - Required
   - Use the `New` button to build your conditions
@@ -121,8 +121,8 @@ To edit or delete the realtime feed you have created, use the menu that appears 
 
 ### Notes
 
-- The editing results will not be reflected in the columns that have already been added.
-- If you save the file with a different name, it will be treated as a new file.
+- When you save your edits, the name and condition of the columns using that realtime feed are also changed. The posts shown in those columns are cleared and displayed again with the new condition.
+- When you delete it, the columns using that realtime feed are also deleted. A confirmation dialog is displayed before deleting.
 
 ## Example of feed conditions
 

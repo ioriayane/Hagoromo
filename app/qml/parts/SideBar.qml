@@ -14,6 +14,7 @@ ColumnLayout {
     property bool ready: false
     property alias post: post
     property alias search: search
+    property alias scheduledPosts: scheduledPosts
     property alias addColumn: addColumn
     property alias moderation: moderation
     property alias account: account
@@ -42,6 +43,17 @@ ColumnLayout {
         iconSource: "../images/search.png"
         toolTipText: qsTr("Search")
         onWidthChanged: console.log("search:" + width)
+    }
+
+    IconButton {
+        id: scheduledPosts
+        width: parent.width
+        Layout.preferredWidth: parent.width
+        Layout.preferredHeight: AdjustedValues.b36
+        enabled: parent.ready
+        display: AbstractButton.IconOnly
+        iconSource: "../images/schedule.png"
+        toolTipText: qsTr("Scheduled posts")
     }
 
     Item {

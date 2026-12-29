@@ -52,6 +52,12 @@ struct ThreadViewPost;
 namespace AppBskyRichtextFacet {
 struct Main;
 }
+namespace AppChronoskyScheduleListItems {
+struct ScheduleItem;
+}
+namespace AppChronoskyScheduleListPosts {
+struct ScheduledPost;
+}
 namespace ChatBskyActorDefs {
 struct ProfileViewBasic;
 }
@@ -5891,6 +5897,379 @@ struct RevokeError
 {
     QString uri; // at-uri , The AT-URI of the verification record that failed to revoke.
     QString error; // Description of the error that occurred during revocation.
+};
+}
+
+// app.chronosky.embed.external
+namespace AppChronoskyEmbedExternal {
+struct ExternalInfo
+{
+    QString uri; // uri
+    QString title;
+    QString description;
+    QString thumbUrl; // uri , URL of the thumbnail image, or a Chronosky R2 OGP cache key
+                      // (ogp-cache/...). Downloaded, compressed and uploaded as a blob at publish
+                      // time.
+};
+struct Main
+{
+    ExternalInfo external;
+};
+}
+
+// app.chronosky.embed.video
+namespace AppChronoskyEmbedVideo {
+struct VideoRef
+{
+    QString uuid; // The UUID returned as ref.$link by app.chronosky.media.uploadVideo. Pass the
+                  // value through unchanged.
+    QString mimeType;
+    int size = 0;
+};
+struct Main
+{
+    VideoRef video;
+    QString alt; // Alt text description of the video, for accessibility.
+    AppBskyEmbedDefs::AspectRatio aspectRatio;
+};
+}
+
+// app.chronosky.embed.recordWithMedia
+namespace AppChronoskyEmbedRecordWithMedia {
+enum class MainMediaType : int {
+    none,
+    media_AppBskyEmbedImages_Main,
+    media_AppBskyEmbedVideo_Main,
+    media_AppBskyEmbedExternal_Main,
+    media_AppChronoskyEmbedVideo_Main,
+    media_AppChronoskyEmbedExternal_Main,
+    media_AppBskyEmbedGallery_Main,
+};
+struct Main
+{
+    AppBskyEmbedRecord::Main record;
+    // union start : media
+    MainMediaType media_type = MainMediaType::none;
+    AppBskyEmbedImages::Main media_AppBskyEmbedImages_Main;
+    AppBskyEmbedVideo::Main media_AppBskyEmbedVideo_Main;
+    AppBskyEmbedExternal::Main media_AppBskyEmbedExternal_Main;
+    AppChronoskyEmbedVideo::Main media_AppChronoskyEmbedVideo_Main;
+    AppChronoskyEmbedExternal::Main media_AppChronoskyEmbedExternal_Main;
+    AppBskyEmbedGallery::Main media_AppBskyEmbedGallery_Main;
+    // union end : media
+};
+}
+
+// app.chronosky.plan.getUsage
+namespace AppChronoskyPlanGetUsage {
+struct CurrentPlan
+{
+    QString id; // Plan ID
+    QString tier; // Plan tier (FREE, BASIC, STANDARD, PREMIUM)
+    QString name; // Internal plan name
+    QVariant displayName; // Localized plan display names
+    QString validUntil; // datetime , Plan expiration date (ISO 8601)
+    bool isActive = false; // Whether the plan is currently active
+};
+struct PlanLimits
+{
+    int monthlyPostsLimit = 0; // Maximum posts and reposts combined per billing period
+    int pendingPostsLimit = 0; // Maximum concurrent pending posts and reposts combined
+    int maxScheduleDays = 0; // Maximum days in advance to schedule
+    bool markdownSupport = false; // Whether markdown formatting is supported
+    int scheduleIntervalMinutes = 0; // Minimum interval between scheduled posts (minutes)
+    int maxImagesPerPost = 0; // Maximum images per post
+    int maxImageSizeMb = 0; // Maximum image size (MB)
+    bool threadPosts = false; // Whether thread posts are enabled
+    int threadPostsLimit = 0; // Maximum posts per thread
+    bool videoUpload = false; // Whether video uploads are enabled
+    int maxVideoSizeMb = 0; // Maximum video size (MB)
+    int videoProcessingMinutesMonthly = 0; // Monthly video processing minutes
+    int pendingDeleteActionsLimit =
+            0; // Maximum concurrent pending post deletions (independent from pendingPostsLimit)
+};
+struct UsageStats
+{
+    int pendingPostsCount =
+            0; // Current number of pending posts (parent posts only; excludes reposts)
+    int monthlyPostsCount = 0; // Number of posts and reposts created in the current billing period
+    QString monthlyPeriodStart; // datetime , Start of current billing period, a 30-day cycle from
+                                // plan activation (ISO 8601)
+    QString monthlyPeriodEnd; // datetime , End of current billing period, a 30-day cycle from plan
+                              // activation (ISO 8601)
+    int storageUsedMb = 0; // Storage used (MB)
+    int apiRequestsThisHour = 0; // API requests in current hour
+    QString lastUpdated; // datetime , Last time usage was updated (ISO 8601)
+    int pendingRepostsCount = 0; // Current number of pending scheduled reposts (shares the
+                                 // pendingPostsLimit quota with posts)
+    int pendingDeleteActionsCount =
+            0; // Current number of pending scheduled post deletions (independent quota)
+};
+}
+
+// app.chronosky.schedule.createPost
+namespace AppChronoskyScheduleCreatePost {
+enum class ThreadPostInputEmbedType : int {
+    none,
+    embed_AppBskyEmbedImages_Main,
+    embed_AppBskyEmbedExternal_Main,
+    embed_AppBskyEmbedRecord_Main,
+    embed_AppBskyEmbedVideo_Main,
+    embed_AppBskyEmbedRecordWithMedia_Main,
+    embed_AppChronoskyEmbedVideo_Main,
+    embed_AppBskyEmbedGallery_Main,
+    embed_AppChronoskyEmbedExternal_Main,
+    embed_AppChronoskyEmbedRecordWithMedia_Main,
+};
+struct ThreadPostInput
+{
+    QString text; // Post text content
+    QList<QString> langs; // Language codes (ISO 639-1)
+    QList<AppBskyRichtextFacet::Main> facets;
+    // union start : embed
+    ThreadPostInputEmbedType embed_type = ThreadPostInputEmbedType::none;
+    AppBskyEmbedImages::Main
+            embed_AppBskyEmbedImages_Main; // Embedded content (images, external links, records).
+    AppBskyEmbedExternal::Main
+            embed_AppBskyEmbedExternal_Main; // Embedded content (images, external links, records).
+    AppBskyEmbedRecord::Main
+            embed_AppBskyEmbedRecord_Main; // Embedded content (images, external links, records).
+    AppBskyEmbedVideo::Main
+            embed_AppBskyEmbedVideo_Main; // Embedded content (images, external links, records).
+    AppBskyEmbedRecordWithMedia::Main
+            embed_AppBskyEmbedRecordWithMedia_Main; // Embedded content (images, external links,
+                                                    // records).
+    AppChronoskyEmbedVideo::Main embed_AppChronoskyEmbedVideo_Main; // Embedded content (images,
+                                                                    // external links, records).
+    AppBskyEmbedGallery::Main
+            embed_AppBskyEmbedGallery_Main; // Embedded content (images, external links, records).
+    AppChronoskyEmbedExternal::Main
+            embed_AppChronoskyEmbedExternal_Main; // Embedded content (images, external links,
+                                                  // records).
+    AppChronoskyEmbedRecordWithMedia::Main
+            embed_AppChronoskyEmbedRecordWithMedia_Main; // Embedded content (images, external
+                                                         // links, records).
+    // union end : embed
+    QString createdAt; // datetime , Post creation timestamp (optional)
+    ComAtprotoLabelDefs::SelfLabels labels;
+};
+}
+
+// app.chronosky.schedule.listPosts
+namespace AppChronoskyScheduleListPosts {
+enum class ScheduledPostEmbedType : int {
+    none,
+    embed_AppBskyEmbedImages_Main,
+    embed_ImageView,
+    embed_AppBskyEmbedExternal_Main,
+    embed_AppBskyEmbedRecord_Main,
+    embed_AppBskyEmbedVideo_Main,
+    embed_AppBskyEmbedRecordWithMedia_Main,
+};
+enum class ScheduledPostThreadgateRulesType : int {
+    none,
+    threadgateRules_AppBskyFeedThreadgate_MentionRule,
+    threadgateRules_AppBskyFeedThreadgate_FollowerRule,
+    threadgateRules_AppBskyFeedThreadgate_FollowingRule,
+    threadgateRules_AppBskyFeedThreadgate_ListRule,
+};
+struct ImageViewImage
+{
+    QString thumb; // Thumbnail URL for the image.
+    QString fullsize; // Full-size URL for the image.
+    QString alt; // Alt text for the image.
+    QString cid; // CID of the image blob. Use this value with updatePost#imagesEmbed to reference
+                 // this image without re-uploading.
+};
+struct ImageView
+{
+    QList<ImageViewImage> images; // List of image views with CID references.
+};
+struct ScheduledPost
+{
+    QString id; // Post ID.
+    QString userId; // User ID who created this post.
+    QString text; // Post content text (app.bsky.feed.post#text). May be empty if embeds are
+                  // present.
+    QString scheduledAt; // datetime , Scheduled publication datetime (ISO 8601).
+    QString status; // Post status.
+    QString createdAt; // datetime , Post creation datetime (ISO 8601).
+    QString updatedAt; // datetime , Post last update datetime (ISO 8601).
+    QString executedAt; // datetime , Execution completion datetime (ISO 8601). Present only when
+                        // status is COMPLETED or FAILED.
+    QString errorMsg; // Error message if execution failed. Present only when status is FAILED.
+    int retryCount = 0; // Number of execution retry attempts.
+    QString atUri; // AT Protocol post URI (at://did:plc:.../app.bsky.feed.post/...). Present after
+                   // successful execution.
+    QString atRkey; // AT Protocol record key. Present after successful execution.
+    QList<QString> langs; // Language codes for post content (app.bsky.feed.post#langs). ISO 639-1
+                          // or 639-3 codes.
+    QList<AppBskyRichtextFacet::Main> facets;
+    // union start : embed
+    ScheduledPostEmbedType embed_type = ScheduledPostEmbedType::none;
+    AppBskyEmbedImages::Main
+            embed_AppBskyEmbedImages_Main; // Embedded content such as images, external links, or
+                                           // quoted posts. For image embeds, returned as #imageView
+                                           // with thumb/fullsize URLs and CID references.
+    ImageView embed_ImageView; // Embedded content such as images, external links, or quoted posts.
+                               // For image embeds, returned as #imageView with thumb/fullsize URLs
+                               // and CID references.
+    AppBskyEmbedExternal::Main
+            embed_AppBskyEmbedExternal_Main; // Embedded content such as images, external links, or
+                                             // quoted posts. For image embeds, returned as
+                                             // #imageView with thumb/fullsize URLs and CID
+                                             // references.
+    AppBskyEmbedRecord::Main
+            embed_AppBskyEmbedRecord_Main; // Embedded content such as images, external links, or
+                                           // quoted posts. For image embeds, returned as #imageView
+                                           // with thumb/fullsize URLs and CID references.
+    AppBskyEmbedVideo::Main
+            embed_AppBskyEmbedVideo_Main; // Embedded content such as images, external links, or
+                                          // quoted posts. For image embeds, returned as #imageView
+                                          // with thumb/fullsize URLs and CID references.
+    AppBskyEmbedRecordWithMedia::Main
+            embed_AppBskyEmbedRecordWithMedia_Main; // Embedded content such as images, external
+                                                    // links, or quoted posts. For image embeds,
+                                                    // returned as #imageView with thumb/fullsize
+                                                    // URLs and CID references.
+    // union end : embed
+    AppBskyFeedPost::ReplyRef replyTo;
+    QString parentPostId; // Parent post ID for thread posts. Null for root posts.
+    int threadPosition = 0; // Position in thread (0-indexed). 0 for parent post, 1+ for children.
+    int threadDepth = 0; // Thread depth level (0 for root post, 1 for direct reply, etc.).
+    QList<QSharedPointer<ScheduledPost>>
+            children; // Child posts in thread. Only present for parent posts with children.
+    // union start : threadgateRules
+    ScheduledPostThreadgateRulesType threadgateRules_type = ScheduledPostThreadgateRulesType::none;
+    QList<AppBskyFeedThreadgate::MentionRule>
+            threadgateRules_AppBskyFeedThreadgate_MentionRule; // Reply restriction rules
+                                                               // (app.bsky.feed.threadgate).
+                                                               // Defines who can reply to this
+                                                               // post.
+    QList<AppBskyFeedThreadgate::FollowerRule>
+            threadgateRules_AppBskyFeedThreadgate_FollowerRule; // Reply restriction rules
+                                                                // (app.bsky.feed.threadgate).
+                                                                // Defines who can reply to this
+                                                                // post.
+    QList<AppBskyFeedThreadgate::FollowingRule>
+            threadgateRules_AppBskyFeedThreadgate_FollowingRule; // Reply restriction rules
+                                                                 // (app.bsky.feed.threadgate).
+                                                                 // Defines who can reply to this
+                                                                 // post.
+    QList<AppBskyFeedThreadgate::ListRule>
+            threadgateRules_AppBskyFeedThreadgate_ListRule; // Reply restriction rules
+                                                            // (app.bsky.feed.threadgate). Defines
+                                                            // who can reply to this post.
+    // union end : threadgateRules
+    QString threadgateUri; // AT Protocol URI for threadgate record. Present after successful
+                           // execution with threadgate rules.
+    QString threadgateCid; // CID for threadgate record. Present after successful execution with
+                           // threadgate rules.
+    bool postgateDisableEmbedding = false; // Whether to disable quote posts and embeds for this
+                                           // post (app.bsky.feed.postgate).
+    QString postgateUri; // AT Protocol URI for postgate record. Present after successful execution
+                         // with postgate settings.
+    QString postgateCid; // CID for postgate record. Present after successful execution with
+                         // postgate settings.
+    ComAtprotoLabelDefs::SelfLabels labels;
+    ComAtprotoLabelDefs::SelfLabels contentLabels;
+};
+struct Pagination
+{
+    int page = 0; // Current page number.
+    int limit = 0; // Posts per page.
+    int total = 0; // Total number of posts.
+    int totalPages = 0; // Total number of pages.
+};
+}
+
+// app.chronosky.schedule.listItems
+namespace AppChronoskyScheduleListItems {
+enum class ScheduleItemEmbedType : int {
+    none,
+    embed_AppBskyEmbedImages_Main,
+    embed_AppChronoskyScheduleListPosts_ImageView,
+    embed_AppBskyEmbedExternal_Main,
+    embed_AppBskyEmbedRecord_Main,
+    embed_AppBskyEmbedVideo_Main,
+    embed_AppBskyEmbedRecordWithMedia_Main,
+};
+enum class ScheduleItemThreadgateRulesType : int {
+    none,
+    threadgateRules_AppBskyFeedThreadgate_MentionRule,
+    threadgateRules_AppBskyFeedThreadgate_FollowerRule,
+    threadgateRules_AppBskyFeedThreadgate_FollowingRule,
+    threadgateRules_AppBskyFeedThreadgate_ListRule,
+};
+struct ScheduleItem
+{
+    QString kind; // Discriminator for the item type.
+    QString id;
+    QString scheduledAt; // datetime
+    QString status;
+    QString createdAt; // datetime
+    QString updatedAt; // datetime
+    QString executedAt; // datetime
+    QString errorMsg;
+    int retryCount = 0;
+    QString text; // POST only: post content text.
+    QList<QString> langs; // POST only: language codes.
+    // union start : embed
+    ScheduleItemEmbedType embed_type = ScheduleItemEmbedType::none;
+    AppBskyEmbedImages::Main embed_AppBskyEmbedImages_Main; // POST only: embedded content.
+    AppChronoskyScheduleListPosts::ImageView
+            embed_AppChronoskyScheduleListPosts_ImageView; // POST only: embedded content.
+    AppBskyEmbedExternal::Main embed_AppBskyEmbedExternal_Main; // POST only: embedded content.
+    AppBskyEmbedRecord::Main embed_AppBskyEmbedRecord_Main; // POST only: embedded content.
+    AppBskyEmbedVideo::Main embed_AppBskyEmbedVideo_Main; // POST only: embedded content.
+    AppBskyEmbedRecordWithMedia::Main
+            embed_AppBskyEmbedRecordWithMedia_Main; // POST only: embedded content.
+    // union end : embed
+    // union start : threadgateRules
+    ScheduleItemThreadgateRulesType threadgateRules_type = ScheduleItemThreadgateRulesType::none;
+    QList<AppBskyFeedThreadgate::MentionRule>
+            threadgateRules_AppBskyFeedThreadgate_MentionRule; // POST only: reply restriction
+                                                               // rules.
+    QList<AppBskyFeedThreadgate::FollowerRule>
+            threadgateRules_AppBskyFeedThreadgate_FollowerRule; // POST only: reply restriction
+                                                                // rules.
+    QList<AppBskyFeedThreadgate::FollowingRule>
+            threadgateRules_AppBskyFeedThreadgate_FollowingRule; // POST only: reply restriction
+                                                                 // rules.
+    QList<AppBskyFeedThreadgate::ListRule>
+            threadgateRules_AppBskyFeedThreadgate_ListRule; // POST only: reply restriction rules.
+    // union end : threadgateRules
+    QList<QSharedPointer<ScheduleItem>> children; // POST only: child posts in thread.
+    ComAtprotoLabelDefs::SelfLabels contentLabels;
+    QString targetAtUri; // REPOST / DELETE_POST only: AT URI of the target post.
+    QString targetAtCid; // REPOST / DELETE_POST only: CID of the target post.
+    QString targetAuthorDid; // REPOST / DELETE_POST only: DID of the target post's author.
+    QString resultAtUri; // REPOST only: URI of the created repost record. Present only for
+                         // completed REPOST actions.
+    QString targetPostText; // REPOST / DELETE_POST only:
+                            // 対象ポスト本文のスナップショット(本文が無い場合はメディア記述子)。作成時点で保存され、対象ポストが削除された後の表示に使用する。
+};
+struct Pagination
+{
+    int page = 0;
+    int limit = 0;
+    int total = 0;
+    int totalPages = 0;
+};
+}
+
+// app.chronosky.schedule.updatePost
+namespace AppChronoskyScheduleUpdatePost {
+struct ImageRef
+{
+    QString alt; // Alt text for the image.
+    Blob image; // New image blob (for newly uploaded images).
+    QString cid; // CID of an image blob. Can reference an existing image in the post or a newly
+                 // uploaded image via media.uploadBlob.
+};
+struct ImagesEmbed
+{
+    QList<ImageRef> images;
 };
 }
 

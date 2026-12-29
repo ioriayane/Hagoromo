@@ -42,6 +42,8 @@
 
 Official site : [Qt](https://www.qt.io/)
 
+Linuxの場合は、[Qt for Linux/X11 - Requirements](https://doc.qt.io/qt-6/linux-requirements.html)に記載されているパッケージもインストールしてください。
+
 ### Windows
 
 [Microsoft Visual Studio 2022](https://visualstudio.microsoft.com/)をインストールしてください（Community Edition も利用可能です）。
@@ -224,6 +226,8 @@ Please refer to [the User's Manual](https://hagoromo.relog.tech/).
 Install Qt 6.11.0 for the platform you want to build.
 
 Official site : [Qt](https://www.qt.io/)
+
+For Linux, also install the packages listed in [Qt for Linux/X11 - Requirements](https://doc.qt.io/qt-6/linux-requirements.html).
 
 
 ### Windows

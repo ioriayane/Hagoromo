@@ -1181,6 +1181,49 @@ namespace ToolsOzoneVerificationRevokeVerifications {
 void copyRevokeError(const QJsonObject &src,
                      ToolsOzoneVerificationRevokeVerifications::RevokeError &dest);
 }
+// app.chronosky.embed.external
+namespace AppChronoskyEmbedExternal {
+void copyExternalInfo(const QJsonObject &src, AppChronoskyEmbedExternal::ExternalInfo &dest);
+void copyMain(const QJsonObject &src, AppChronoskyEmbedExternal::Main &dest);
+}
+// app.chronosky.embed.video
+namespace AppChronoskyEmbedVideo {
+void copyVideoRef(const QJsonObject &src, AppChronoskyEmbedVideo::VideoRef &dest);
+void copyMain(const QJsonObject &src, AppChronoskyEmbedVideo::Main &dest);
+}
+// app.chronosky.embed.recordWithMedia
+namespace AppChronoskyEmbedRecordWithMedia {
+void copyMain(const QJsonObject &src, AppChronoskyEmbedRecordWithMedia::Main &dest);
+}
+// app.chronosky.plan.getUsage
+namespace AppChronoskyPlanGetUsage {
+void copyCurrentPlan(const QJsonObject &src, AppChronoskyPlanGetUsage::CurrentPlan &dest);
+void copyPlanLimits(const QJsonObject &src, AppChronoskyPlanGetUsage::PlanLimits &dest);
+void copyUsageStats(const QJsonObject &src, AppChronoskyPlanGetUsage::UsageStats &dest);
+}
+// app.chronosky.schedule.createPost
+namespace AppChronoskyScheduleCreatePost {
+void copyThreadPostInput(const QJsonObject &src,
+                         AppChronoskyScheduleCreatePost::ThreadPostInput &dest);
+}
+// app.chronosky.schedule.listPosts
+namespace AppChronoskyScheduleListPosts {
+void copyImageViewImage(const QJsonObject &src,
+                        AppChronoskyScheduleListPosts::ImageViewImage &dest);
+void copyImageView(const QJsonObject &src, AppChronoskyScheduleListPosts::ImageView &dest);
+void copyScheduledPost(const QJsonObject &src, AppChronoskyScheduleListPosts::ScheduledPost &dest);
+void copyPagination(const QJsonObject &src, AppChronoskyScheduleListPosts::Pagination &dest);
+}
+// app.chronosky.schedule.listItems
+namespace AppChronoskyScheduleListItems {
+void copyScheduleItem(const QJsonObject &src, AppChronoskyScheduleListItems::ScheduleItem &dest);
+void copyPagination(const QJsonObject &src, AppChronoskyScheduleListItems::Pagination &dest);
+}
+// app.chronosky.schedule.updatePost
+namespace AppChronoskyScheduleUpdatePost {
+void copyImageRef(const QJsonObject &src, AppChronoskyScheduleUpdatePost::ImageRef &dest);
+void copyImagesEmbed(const QJsonObject &src, AppChronoskyScheduleUpdatePost::ImagesEmbed &dest);
+}
 // blue.linkat.defs
 namespace BlueLinkatDefs {
 void copyCard(const QJsonObject &src, BlueLinkatDefs::Card &dest);

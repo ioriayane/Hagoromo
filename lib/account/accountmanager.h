@@ -73,9 +73,12 @@ public:
     void removeAccount(const QString &uuid);
     void updateAccountProfile(const QString &uuid);
     void updateServiceEndpoint(const QString &uuid, const QString &service_endpoint);
-    void updateRealtimeFeedRule(const QString &uuid, const QString &name, const QString &condition);
+    // idが空なら追加、あればそのルールの名前と条件を更新する。
+    // 保存したルールのIDを返す。保存できなかったときは空を返す
+    QString updateRealtimeFeedRule(const QString &uuid, const QString &id, const QString &name,
+                                   const QString &condition);
     QList<AtProtocolInterface::RealtimeFeedRule> getRealtimeFeedRules(const QString &uuid);
-    void removeRealtimeFeedRule(const QString &uuid, const QString &name);
+    void removeRealtimeFeedRule(const QString &uuid, const QString &id);
     void loadPostInteractionSettings(const QString &uuid);
     void savePostInteractionSettings(const QString &uuid, const QString &thread_gate_type,
                                      const QStringList &thread_gate_options,

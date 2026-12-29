@@ -19,6 +19,7 @@ enum class AccountStatus : int {
 enum class AccountScope : int {
     DirectMessage,
     Mochott, // mochottの長文投稿の書き込み
+    Chronosky, // Chronoskyの予約投稿(OAuthのみ)
 };
 
 enum class AuthType : int {
@@ -28,6 +29,7 @@ enum class AuthType : int {
 
 struct RealtimeFeedRule
 {
+    QString id; // ルールを識別するID(利用者には表示しない)
     QString name;
     QString condition;
 };

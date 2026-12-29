@@ -1,0 +1,26 @@
+{
+  "posts": [
+    {
+      "text": "quote with link",
+      "embed": {
+        "$type": "app.chronosky.embed.recordWithMedia",
+        "record": {
+          "$type": "app.bsky.embed.record",
+          "record": {
+            "uri": "at://did:plc:quoted/app.bsky.feed.post/3quote",
+            "cid": "quote-cid"
+          }
+        },
+        "media": {
+          "$type": "app.chronosky.embed.external",
+          "external": {
+            "uri": "https://example.com/article",
+            "title": "Example title",
+            "description": "Example description"
+          }
+        }
+      }
+    }
+  ],
+  "scheduledAt": "2027-01-10T12:00:00.000Z"
+}

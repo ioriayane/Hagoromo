@@ -8147,6 +8147,499 @@ void copyRevokeError(const QJsonObject &src,
     }
 }
 }
+// app.chronosky.embed.external
+namespace AppChronoskyEmbedExternal {
+void copyExternalInfo(const QJsonObject &src, AppChronoskyEmbedExternal::ExternalInfo &dest)
+{
+    if (!src.isEmpty()) {
+        dest.uri = src.value("uri").toString();
+        dest.title = src.value("title").toString();
+        dest.description = src.value("description").toString();
+        dest.thumbUrl = src.value("thumbUrl").toString();
+    }
+}
+void copyMain(const QJsonObject &src, AppChronoskyEmbedExternal::Main &dest)
+{
+    if (!src.isEmpty()) {
+        copyExternalInfo(src.value("external").toObject(), dest.external);
+    }
+}
+}
+// app.chronosky.embed.video
+namespace AppChronoskyEmbedVideo {
+void copyVideoRef(const QJsonObject &src, AppChronoskyEmbedVideo::VideoRef &dest)
+{
+    if (!src.isEmpty()) {
+        dest.uuid = src.value("uuid").toString();
+        dest.mimeType = src.value("mimeType").toString();
+        dest.size = src.value("size").toInt();
+    }
+}
+void copyMain(const QJsonObject &src, AppChronoskyEmbedVideo::Main &dest)
+{
+    if (!src.isEmpty()) {
+        copyVideoRef(src.value("video").toObject(), dest.video);
+        dest.alt = src.value("alt").toString();
+        AppBskyEmbedDefs::copyAspectRatio(src.value("aspectRatio").toObject(), dest.aspectRatio);
+    }
+}
+}
+// app.chronosky.embed.recordWithMedia
+namespace AppChronoskyEmbedRecordWithMedia {
+void copyMain(const QJsonObject &src, AppChronoskyEmbedRecordWithMedia::Main &dest)
+{
+    if (!src.isEmpty()) {
+        AppBskyEmbedRecord::copyMain(src.value("record").toObject(), dest.record);
+        QString media_type = src.value("media").toObject().value("$type").toString();
+        if (media_type == QStringLiteral("app.bsky.embed.images")) {
+            dest.media_type =
+                    AppChronoskyEmbedRecordWithMedia::MainMediaType::media_AppBskyEmbedImages_Main;
+            AppBskyEmbedImages::copyMain(src.value("media").toObject(),
+                                         dest.media_AppBskyEmbedImages_Main);
+        }
+        if (media_type == QStringLiteral("app.bsky.embed.video")) {
+            dest.media_type =
+                    AppChronoskyEmbedRecordWithMedia::MainMediaType::media_AppBskyEmbedVideo_Main;
+            AppBskyEmbedVideo::copyMain(src.value("media").toObject(),
+                                        dest.media_AppBskyEmbedVideo_Main);
+        }
+        if (media_type == QStringLiteral("app.bsky.embed.external")) {
+            dest.media_type = AppChronoskyEmbedRecordWithMedia::MainMediaType::
+                    media_AppBskyEmbedExternal_Main;
+            AppBskyEmbedExternal::copyMain(src.value("media").toObject(),
+                                           dest.media_AppBskyEmbedExternal_Main);
+        }
+        if (media_type == QStringLiteral("app.chronosky.embed.video")) {
+            dest.media_type = AppChronoskyEmbedRecordWithMedia::MainMediaType::
+                    media_AppChronoskyEmbedVideo_Main;
+            AppChronoskyEmbedVideo::copyMain(src.value("media").toObject(),
+                                             dest.media_AppChronoskyEmbedVideo_Main);
+        }
+        if (media_type == QStringLiteral("app.chronosky.embed.external")) {
+            dest.media_type = AppChronoskyEmbedRecordWithMedia::MainMediaType::
+                    media_AppChronoskyEmbedExternal_Main;
+            AppChronoskyEmbedExternal::copyMain(src.value("media").toObject(),
+                                                dest.media_AppChronoskyEmbedExternal_Main);
+        }
+        if (media_type == QStringLiteral("app.bsky.embed.gallery")) {
+            dest.media_type =
+                    AppChronoskyEmbedRecordWithMedia::MainMediaType::media_AppBskyEmbedGallery_Main;
+            AppBskyEmbedGallery::copyMain(src.value("media").toObject(),
+                                          dest.media_AppBskyEmbedGallery_Main);
+        }
+    }
+}
+}
+// app.chronosky.plan.getUsage
+namespace AppChronoskyPlanGetUsage {
+void copyCurrentPlan(const QJsonObject &src, AppChronoskyPlanGetUsage::CurrentPlan &dest)
+{
+    if (!src.isEmpty()) {
+        dest.id = src.value("id").toString();
+        dest.tier = src.value("tier").toString();
+        dest.name = src.value("name").toString();
+        LexiconsTypeUnknown::copyUnknown(src.value("displayName").toObject(), dest.displayName);
+        dest.validUntil = src.value("validUntil").toString();
+        dest.isActive = src.value("isActive").toBool();
+    }
+}
+void copyPlanLimits(const QJsonObject &src, AppChronoskyPlanGetUsage::PlanLimits &dest)
+{
+    if (!src.isEmpty()) {
+        dest.monthlyPostsLimit = src.value("monthlyPostsLimit").toInt();
+        dest.pendingPostsLimit = src.value("pendingPostsLimit").toInt();
+        dest.maxScheduleDays = src.value("maxScheduleDays").toInt();
+        dest.markdownSupport = src.value("markdownSupport").toBool();
+        dest.scheduleIntervalMinutes = src.value("scheduleIntervalMinutes").toInt();
+        dest.maxImagesPerPost = src.value("maxImagesPerPost").toInt();
+        dest.maxImageSizeMb = src.value("maxImageSizeMb").toInt();
+        dest.threadPosts = src.value("threadPosts").toBool();
+        dest.threadPostsLimit = src.value("threadPostsLimit").toInt();
+        dest.videoUpload = src.value("videoUpload").toBool();
+        dest.maxVideoSizeMb = src.value("maxVideoSizeMb").toInt();
+        dest.videoProcessingMinutesMonthly = src.value("videoProcessingMinutesMonthly").toInt();
+        dest.pendingDeleteActionsLimit = src.value("pendingDeleteActionsLimit").toInt();
+    }
+}
+void copyUsageStats(const QJsonObject &src, AppChronoskyPlanGetUsage::UsageStats &dest)
+{
+    if (!src.isEmpty()) {
+        dest.pendingPostsCount = src.value("pendingPostsCount").toInt();
+        dest.monthlyPostsCount = src.value("monthlyPostsCount").toInt();
+        dest.monthlyPeriodStart = src.value("monthlyPeriodStart").toString();
+        dest.monthlyPeriodEnd = src.value("monthlyPeriodEnd").toString();
+        dest.storageUsedMb = src.value("storageUsedMb").toInt();
+        dest.apiRequestsThisHour = src.value("apiRequestsThisHour").toInt();
+        dest.lastUpdated = src.value("lastUpdated").toString();
+        dest.pendingRepostsCount = src.value("pendingRepostsCount").toInt();
+        dest.pendingDeleteActionsCount = src.value("pendingDeleteActionsCount").toInt();
+    }
+}
+}
+// app.chronosky.schedule.createPost
+namespace AppChronoskyScheduleCreatePost {
+void copyThreadPostInput(const QJsonObject &src,
+                         AppChronoskyScheduleCreatePost::ThreadPostInput &dest)
+{
+    if (!src.isEmpty()) {
+        dest.text = src.value("text").toString();
+        for (const auto &value : src.value("langs").toArray()) {
+            dest.langs.append(value.toString());
+        }
+        for (const auto &s : src.value("facets").toArray()) {
+            AppBskyRichtextFacet::Main child;
+            AppBskyRichtextFacet::copyMain(s.toObject(), child);
+            dest.facets.append(child);
+        }
+        QString embed_type = src.value("embed").toObject().value("$type").toString();
+        if (embed_type == QStringLiteral("app.bsky.embed.images")) {
+            dest.embed_type = AppChronoskyScheduleCreatePost::ThreadPostInputEmbedType::
+                    embed_AppBskyEmbedImages_Main;
+            AppBskyEmbedImages::copyMain(src.value("embed").toObject(),
+                                         dest.embed_AppBskyEmbedImages_Main);
+        }
+        if (embed_type == QStringLiteral("app.bsky.embed.external")) {
+            dest.embed_type = AppChronoskyScheduleCreatePost::ThreadPostInputEmbedType::
+                    embed_AppBskyEmbedExternal_Main;
+            AppBskyEmbedExternal::copyMain(src.value("embed").toObject(),
+                                           dest.embed_AppBskyEmbedExternal_Main);
+        }
+        if (embed_type == QStringLiteral("app.bsky.embed.record")) {
+            dest.embed_type = AppChronoskyScheduleCreatePost::ThreadPostInputEmbedType::
+                    embed_AppBskyEmbedRecord_Main;
+            AppBskyEmbedRecord::copyMain(src.value("embed").toObject(),
+                                         dest.embed_AppBskyEmbedRecord_Main);
+        }
+        if (embed_type == QStringLiteral("app.bsky.embed.video")) {
+            dest.embed_type = AppChronoskyScheduleCreatePost::ThreadPostInputEmbedType::
+                    embed_AppBskyEmbedVideo_Main;
+            AppBskyEmbedVideo::copyMain(src.value("embed").toObject(),
+                                        dest.embed_AppBskyEmbedVideo_Main);
+        }
+        if (embed_type == QStringLiteral("app.bsky.embed.recordWithMedia")) {
+            dest.embed_type = AppChronoskyScheduleCreatePost::ThreadPostInputEmbedType::
+                    embed_AppBskyEmbedRecordWithMedia_Main;
+            AppBskyEmbedRecordWithMedia::copyMain(src.value("embed").toObject(),
+                                                  dest.embed_AppBskyEmbedRecordWithMedia_Main);
+        }
+        if (embed_type == QStringLiteral("app.chronosky.embed.video")) {
+            dest.embed_type = AppChronoskyScheduleCreatePost::ThreadPostInputEmbedType::
+                    embed_AppChronoskyEmbedVideo_Main;
+            AppChronoskyEmbedVideo::copyMain(src.value("embed").toObject(),
+                                             dest.embed_AppChronoskyEmbedVideo_Main);
+        }
+        if (embed_type == QStringLiteral("app.bsky.embed.gallery")) {
+            dest.embed_type = AppChronoskyScheduleCreatePost::ThreadPostInputEmbedType::
+                    embed_AppBskyEmbedGallery_Main;
+            AppBskyEmbedGallery::copyMain(src.value("embed").toObject(),
+                                          dest.embed_AppBskyEmbedGallery_Main);
+        }
+        if (embed_type == QStringLiteral("app.chronosky.embed.external")) {
+            dest.embed_type = AppChronoskyScheduleCreatePost::ThreadPostInputEmbedType::
+                    embed_AppChronoskyEmbedExternal_Main;
+            AppChronoskyEmbedExternal::copyMain(src.value("embed").toObject(),
+                                                dest.embed_AppChronoskyEmbedExternal_Main);
+        }
+        if (embed_type == QStringLiteral("app.chronosky.embed.recordWithMedia")) {
+            dest.embed_type = AppChronoskyScheduleCreatePost::ThreadPostInputEmbedType::
+                    embed_AppChronoskyEmbedRecordWithMedia_Main;
+            AppChronoskyEmbedRecordWithMedia::copyMain(
+                    src.value("embed").toObject(),
+                    dest.embed_AppChronoskyEmbedRecordWithMedia_Main);
+        }
+        dest.createdAt = src.value("createdAt").toString();
+        ComAtprotoLabelDefs::copySelfLabels(src.value("labels").toObject(), dest.labels);
+    }
+}
+}
+// app.chronosky.schedule.listPosts
+namespace AppChronoskyScheduleListPosts {
+void copyImageViewImage(const QJsonObject &src, AppChronoskyScheduleListPosts::ImageViewImage &dest)
+{
+    if (!src.isEmpty()) {
+        dest.thumb = src.value("thumb").toString();
+        dest.fullsize = src.value("fullsize").toString();
+        dest.alt = src.value("alt").toString();
+        dest.cid = src.value("cid").toString();
+    }
+}
+void copyImageView(const QJsonObject &src, AppChronoskyScheduleListPosts::ImageView &dest)
+{
+    if (!src.isEmpty()) {
+        for (const auto &s : src.value("images").toArray()) {
+            ImageViewImage child;
+            copyImageViewImage(s.toObject(), child);
+            dest.images.append(child);
+        }
+    }
+}
+void copyScheduledPost(const QJsonObject &src, AppChronoskyScheduleListPosts::ScheduledPost &dest)
+{
+    if (!src.isEmpty()) {
+        dest.id = src.value("id").toString();
+        dest.userId = src.value("userId").toString();
+        dest.text = src.value("text").toString();
+        dest.scheduledAt = src.value("scheduledAt").toString();
+        dest.status = src.value("status").toString();
+        dest.createdAt = src.value("createdAt").toString();
+        dest.updatedAt = src.value("updatedAt").toString();
+        dest.executedAt = src.value("executedAt").toString();
+        dest.errorMsg = src.value("errorMsg").toString();
+        dest.retryCount = src.value("retryCount").toInt();
+        dest.atUri = src.value("atUri").toString();
+        dest.atRkey = src.value("atRkey").toString();
+        for (const auto &value : src.value("langs").toArray()) {
+            dest.langs.append(value.toString());
+        }
+        for (const auto &s : src.value("facets").toArray()) {
+            AppBskyRichtextFacet::Main child;
+            AppBskyRichtextFacet::copyMain(s.toObject(), child);
+            dest.facets.append(child);
+        }
+        QString embed_type = src.value("embed").toObject().value("$type").toString();
+        if (embed_type == QStringLiteral("app.bsky.embed.images")) {
+            dest.embed_type = AppChronoskyScheduleListPosts::ScheduledPostEmbedType::
+                    embed_AppBskyEmbedImages_Main;
+            AppBskyEmbedImages::copyMain(src.value("embed").toObject(),
+                                         dest.embed_AppBskyEmbedImages_Main);
+        }
+        if (embed_type == QStringLiteral("app.chronosky.schedule.listPosts#imageView")) {
+            dest.embed_type =
+                    AppChronoskyScheduleListPosts::ScheduledPostEmbedType::embed_ImageView;
+            AppChronoskyScheduleListPosts::copyImageView(src.value("embed").toObject(),
+                                                         dest.embed_ImageView);
+        }
+        if (embed_type == QStringLiteral("app.bsky.embed.external")) {
+            dest.embed_type = AppChronoskyScheduleListPosts::ScheduledPostEmbedType::
+                    embed_AppBskyEmbedExternal_Main;
+            AppBskyEmbedExternal::copyMain(src.value("embed").toObject(),
+                                           dest.embed_AppBskyEmbedExternal_Main);
+        }
+        if (embed_type == QStringLiteral("app.bsky.embed.record")) {
+            dest.embed_type = AppChronoskyScheduleListPosts::ScheduledPostEmbedType::
+                    embed_AppBskyEmbedRecord_Main;
+            AppBskyEmbedRecord::copyMain(src.value("embed").toObject(),
+                                         dest.embed_AppBskyEmbedRecord_Main);
+        }
+        if (embed_type == QStringLiteral("app.bsky.embed.video")) {
+            dest.embed_type = AppChronoskyScheduleListPosts::ScheduledPostEmbedType::
+                    embed_AppBskyEmbedVideo_Main;
+            AppBskyEmbedVideo::copyMain(src.value("embed").toObject(),
+                                        dest.embed_AppBskyEmbedVideo_Main);
+        }
+        if (embed_type == QStringLiteral("app.bsky.embed.recordWithMedia")) {
+            dest.embed_type = AppChronoskyScheduleListPosts::ScheduledPostEmbedType::
+                    embed_AppBskyEmbedRecordWithMedia_Main;
+            AppBskyEmbedRecordWithMedia::copyMain(src.value("embed").toObject(),
+                                                  dest.embed_AppBskyEmbedRecordWithMedia_Main);
+        }
+        AppBskyFeedPost::copyReplyRef(src.value("replyTo").toObject(), dest.replyTo);
+        dest.parentPostId = src.value("parentPostId").toString();
+        dest.threadPosition = src.value("threadPosition").toInt();
+        dest.threadDepth = src.value("threadDepth").toInt();
+        for (const auto &s : src.value("children").toArray()) {
+            QSharedPointer<ScheduledPost> child =
+                    QSharedPointer<ScheduledPost>(new ScheduledPost());
+            copyScheduledPost(s.toObject(), *child);
+            dest.children.append(child);
+        }
+        // array<union> threadgateRules
+        if (src.contains("threadgateRules")) {
+            dest.threadgateRules_type =
+                    AppChronoskyScheduleListPosts::ScheduledPostThreadgateRulesType::
+                            threadgateRules_AppBskyFeedThreadgate_MentionRule;
+        }
+        for (const auto &value : src.value("threadgateRules").toArray()) {
+            QString value_type = value.toObject().value("$type").toString();
+            if (value_type == QStringLiteral("app.bsky.feed.threadgate#mentionRule")) {
+                AppBskyFeedThreadgate::MentionRule child;
+                AppBskyFeedThreadgate::copyMentionRule(value.toObject(), child);
+                dest.threadgateRules_AppBskyFeedThreadgate_MentionRule.append(child);
+            }
+        }
+        for (const auto &value : src.value("threadgateRules").toArray()) {
+            QString value_type = value.toObject().value("$type").toString();
+            if (value_type == QStringLiteral("app.bsky.feed.threadgate#followerRule")) {
+                AppBskyFeedThreadgate::FollowerRule child;
+                AppBskyFeedThreadgate::copyFollowerRule(value.toObject(), child);
+                dest.threadgateRules_AppBskyFeedThreadgate_FollowerRule.append(child);
+            }
+        }
+        for (const auto &value : src.value("threadgateRules").toArray()) {
+            QString value_type = value.toObject().value("$type").toString();
+            if (value_type == QStringLiteral("app.bsky.feed.threadgate#followingRule")) {
+                AppBskyFeedThreadgate::FollowingRule child;
+                AppBskyFeedThreadgate::copyFollowingRule(value.toObject(), child);
+                dest.threadgateRules_AppBskyFeedThreadgate_FollowingRule.append(child);
+            }
+        }
+        for (const auto &value : src.value("threadgateRules").toArray()) {
+            QString value_type = value.toObject().value("$type").toString();
+            if (value_type == QStringLiteral("app.bsky.feed.threadgate#listRule")) {
+                AppBskyFeedThreadgate::ListRule child;
+                AppBskyFeedThreadgate::copyListRule(value.toObject(), child);
+                dest.threadgateRules_AppBskyFeedThreadgate_ListRule.append(child);
+            }
+        }
+        dest.threadgateUri = src.value("threadgateUri").toString();
+        dest.threadgateCid = src.value("threadgateCid").toString();
+        dest.postgateDisableEmbedding = src.value("postgateDisableEmbedding").toBool();
+        dest.postgateUri = src.value("postgateUri").toString();
+        dest.postgateCid = src.value("postgateCid").toString();
+        ComAtprotoLabelDefs::copySelfLabels(src.value("labels").toObject(), dest.labels);
+        ComAtprotoLabelDefs::copySelfLabels(src.value("contentLabels").toObject(),
+                                            dest.contentLabels);
+    }
+}
+void copyPagination(const QJsonObject &src, AppChronoskyScheduleListPosts::Pagination &dest)
+{
+    if (!src.isEmpty()) {
+        dest.page = src.value("page").toInt();
+        dest.limit = src.value("limit").toInt();
+        dest.total = src.value("total").toInt();
+        dest.totalPages = src.value("totalPages").toInt();
+    }
+}
+}
+// app.chronosky.schedule.listItems
+namespace AppChronoskyScheduleListItems {
+void copyScheduleItem(const QJsonObject &src, AppChronoskyScheduleListItems::ScheduleItem &dest)
+{
+    if (!src.isEmpty()) {
+        dest.kind = src.value("kind").toString();
+        dest.id = src.value("id").toString();
+        dest.scheduledAt = src.value("scheduledAt").toString();
+        dest.status = src.value("status").toString();
+        dest.createdAt = src.value("createdAt").toString();
+        dest.updatedAt = src.value("updatedAt").toString();
+        dest.executedAt = src.value("executedAt").toString();
+        dest.errorMsg = src.value("errorMsg").toString();
+        dest.retryCount = src.value("retryCount").toInt();
+        dest.text = src.value("text").toString();
+        for (const auto &value : src.value("langs").toArray()) {
+            dest.langs.append(value.toString());
+        }
+        QString embed_type = src.value("embed").toObject().value("$type").toString();
+        if (embed_type == QStringLiteral("app.bsky.embed.images")) {
+            dest.embed_type = AppChronoskyScheduleListItems::ScheduleItemEmbedType::
+                    embed_AppBskyEmbedImages_Main;
+            AppBskyEmbedImages::copyMain(src.value("embed").toObject(),
+                                         dest.embed_AppBskyEmbedImages_Main);
+        }
+        if (embed_type == QStringLiteral("app.chronosky.schedule.listPosts#imageView")) {
+            dest.embed_type = AppChronoskyScheduleListItems::ScheduleItemEmbedType::
+                    embed_AppChronoskyScheduleListPosts_ImageView;
+            AppChronoskyScheduleListPosts::copyImageView(
+                    src.value("embed").toObject(),
+                    dest.embed_AppChronoskyScheduleListPosts_ImageView);
+        }
+        if (embed_type == QStringLiteral("app.bsky.embed.external")) {
+            dest.embed_type = AppChronoskyScheduleListItems::ScheduleItemEmbedType::
+                    embed_AppBskyEmbedExternal_Main;
+            AppBskyEmbedExternal::copyMain(src.value("embed").toObject(),
+                                           dest.embed_AppBskyEmbedExternal_Main);
+        }
+        if (embed_type == QStringLiteral("app.bsky.embed.record")) {
+            dest.embed_type = AppChronoskyScheduleListItems::ScheduleItemEmbedType::
+                    embed_AppBskyEmbedRecord_Main;
+            AppBskyEmbedRecord::copyMain(src.value("embed").toObject(),
+                                         dest.embed_AppBskyEmbedRecord_Main);
+        }
+        if (embed_type == QStringLiteral("app.bsky.embed.video")) {
+            dest.embed_type = AppChronoskyScheduleListItems::ScheduleItemEmbedType::
+                    embed_AppBskyEmbedVideo_Main;
+            AppBskyEmbedVideo::copyMain(src.value("embed").toObject(),
+                                        dest.embed_AppBskyEmbedVideo_Main);
+        }
+        if (embed_type == QStringLiteral("app.bsky.embed.recordWithMedia")) {
+            dest.embed_type = AppChronoskyScheduleListItems::ScheduleItemEmbedType::
+                    embed_AppBskyEmbedRecordWithMedia_Main;
+            AppBskyEmbedRecordWithMedia::copyMain(src.value("embed").toObject(),
+                                                  dest.embed_AppBskyEmbedRecordWithMedia_Main);
+        }
+        // array<union> threadgateRules
+        if (src.contains("threadgateRules")) {
+            dest.threadgateRules_type =
+                    AppChronoskyScheduleListItems::ScheduleItemThreadgateRulesType::
+                            threadgateRules_AppBskyFeedThreadgate_MentionRule;
+        }
+        for (const auto &value : src.value("threadgateRules").toArray()) {
+            QString value_type = value.toObject().value("$type").toString();
+            if (value_type == QStringLiteral("app.bsky.feed.threadgate#mentionRule")) {
+                AppBskyFeedThreadgate::MentionRule child;
+                AppBskyFeedThreadgate::copyMentionRule(value.toObject(), child);
+                dest.threadgateRules_AppBskyFeedThreadgate_MentionRule.append(child);
+            }
+        }
+        for (const auto &value : src.value("threadgateRules").toArray()) {
+            QString value_type = value.toObject().value("$type").toString();
+            if (value_type == QStringLiteral("app.bsky.feed.threadgate#followerRule")) {
+                AppBskyFeedThreadgate::FollowerRule child;
+                AppBskyFeedThreadgate::copyFollowerRule(value.toObject(), child);
+                dest.threadgateRules_AppBskyFeedThreadgate_FollowerRule.append(child);
+            }
+        }
+        for (const auto &value : src.value("threadgateRules").toArray()) {
+            QString value_type = value.toObject().value("$type").toString();
+            if (value_type == QStringLiteral("app.bsky.feed.threadgate#followingRule")) {
+                AppBskyFeedThreadgate::FollowingRule child;
+                AppBskyFeedThreadgate::copyFollowingRule(value.toObject(), child);
+                dest.threadgateRules_AppBskyFeedThreadgate_FollowingRule.append(child);
+            }
+        }
+        for (const auto &value : src.value("threadgateRules").toArray()) {
+            QString value_type = value.toObject().value("$type").toString();
+            if (value_type == QStringLiteral("app.bsky.feed.threadgate#listRule")) {
+                AppBskyFeedThreadgate::ListRule child;
+                AppBskyFeedThreadgate::copyListRule(value.toObject(), child);
+                dest.threadgateRules_AppBskyFeedThreadgate_ListRule.append(child);
+            }
+        }
+        for (const auto &s : src.value("children").toArray()) {
+            QSharedPointer<ScheduleItem> child = QSharedPointer<ScheduleItem>(new ScheduleItem());
+            copyScheduleItem(s.toObject(), *child);
+            dest.children.append(child);
+        }
+        ComAtprotoLabelDefs::copySelfLabels(src.value("contentLabels").toObject(),
+                                            dest.contentLabels);
+        dest.targetAtUri = src.value("targetAtUri").toString();
+        dest.targetAtCid = src.value("targetAtCid").toString();
+        dest.targetAuthorDid = src.value("targetAuthorDid").toString();
+        dest.resultAtUri = src.value("resultAtUri").toString();
+        dest.targetPostText = src.value("targetPostText").toString();
+    }
+}
+void copyPagination(const QJsonObject &src, AppChronoskyScheduleListItems::Pagination &dest)
+{
+    if (!src.isEmpty()) {
+        dest.page = src.value("page").toInt();
+        dest.limit = src.value("limit").toInt();
+        dest.total = src.value("total").toInt();
+        dest.totalPages = src.value("totalPages").toInt();
+    }
+}
+}
+// app.chronosky.schedule.updatePost
+namespace AppChronoskyScheduleUpdatePost {
+void copyImageRef(const QJsonObject &src, AppChronoskyScheduleUpdatePost::ImageRef &dest)
+{
+    if (!src.isEmpty()) {
+        dest.alt = src.value("alt").toString();
+        LexiconsTypeUnknown::copyBlob(src.value("image").toObject(), dest.image);
+        dest.cid = src.value("cid").toString();
+    }
+}
+void copyImagesEmbed(const QJsonObject &src, AppChronoskyScheduleUpdatePost::ImagesEmbed &dest)
+{
+    if (!src.isEmpty()) {
+        for (const auto &s : src.value("images").toArray()) {
+            ImageRef child;
+            copyImageRef(s.toObject(), child);
+            dest.images.append(child);
+        }
+    }
+}
+}
 // blue.linkat.defs
 namespace BlueLinkatDefs {
 void copyCard(const QJsonObject &src, BlueLinkatDefs::Card &dest)

@@ -20,13 +20,15 @@ Dialog {
     title: qsTr("Realtime Feed Editor")
 
     signal errorOccurred(string account_uuid, string code, string message)
+    // 保存したルール。ルールを使っているカラムに反映するために通知する
+    signal saved(string account_uuid, string rule_id, string name, string condition)
 
     property alias account: account
     Account {
         id: account
     }
 
-    function setupAndOpen(display_name, condition){
+    function setupAndOpen(rule_id, display_name, condition){
         listComboBox.currentIndex = -1
         listsListModel.clear()
         listsListModel.setAccount(account.uuid)
@@ -36,6 +38,8 @@ Dialog {
 
         editSelectorListView.currentIndex = -1
         ruleNameTextField.text = display_name
+        duplicateNameLabel.visible = false
+        editSelectorListModel.ruleId = rule_id
         editSelectorListModel.selectorJson = condition
         realtimeFeedEditorDialog.open()
     }
@@ -56,6 +60,14 @@ Dialog {
                 Layout.preferredWidth: 200 * AdjustedValues.ratio
                 font.pointSize: AdjustedValues.f10
                 // placeholderText: qsTr("Name of rule")
+                onTextChanged: duplicateNameLabel.visible = false
+            }
+            Label {
+                id: duplicateNameLabel
+                visible: false
+                font.pointSize: AdjustedValues.f10
+                color: Material.color(Material.Red)
+                text: qsTr("A rule with the same name already exists.")
             }
         }
         RowLayout {
@@ -420,7 +432,14 @@ Dialog {
                 enabled: editSelectorListModel.valid && ruleNameTextField.text.length > 0
                 text: qsTr("Save")
                 onClicked: {
-                    editSelectorListModel.save(realtimeFeedEditorDialog.account.uuid)
+                    var uuid = realtimeFeedEditorDialog.account.uuid
+                    var rule_id = editSelectorListModel.save(uuid)
+                    if(rule_id.length === 0){
+                        duplicateNameLabel.visible = true
+                        return
+                    }
+                    realtimeFeedEditorDialog.saved(uuid, rule_id, ruleNameTextField.text,
+                                                   editSelectorListModel.toJson())
                     realtimeFeedEditorDialog.accept()
                 }
             }

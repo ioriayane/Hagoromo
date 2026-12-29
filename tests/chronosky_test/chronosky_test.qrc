@@ -1,0 +1,24 @@
+<RCC>
+    <qresource prefix="/">
+        <file>data/createPost_external.json</file>
+        <file>data/createPost_images4.json</file>
+        <file>data/createPost_images5.json</file>
+        <file>data/createPost_quote.json</file>
+        <file>data/createPost_quote_external.json</file>
+        <file>data/createPost_quote_images.json</file>
+        <file>data/createPost_reply_threadgate.json</file>
+        <file>data/createPost_text.json</file>
+        <file>data/createPost_thread_nobody.json</file>
+        <file>response/limit/xrpc/app.chronosky.schedule.listItems</file>
+        <file>response/limit/xrpc/app.chronosky.schedule.listItems.status</file>
+        <file>response/unregistered/xrpc/app.chronosky.plan.getUsage</file>
+        <file>response/unregistered/xrpc/app.chronosky.plan.getUsage.status</file>
+        <file>response/xrpc/app.chronosky.media.uploadBlob</file>
+        <file>response/xrpc/app.chronosky.plan.getUsage</file>
+        <file>response/xrpc/app.chronosky.schedule.createPost</file>
+        <file>response/xrpc/app.chronosky.schedule.deletePost</file>
+        <file>response/xrpc/app.chronosky.schedule.getPost</file>
+        <file>response/xrpc/app.chronosky.schedule.listItems</file>
+        <file>response/xrpc/app.chronosky.schedule.updatePost</file>
+    </qresource>
+</RCC>

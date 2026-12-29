@@ -1,0 +1,14 @@
+{
+  "posts": [
+    {
+      "text": "thread 1/2",
+      "langs": ["ja"]
+    },
+    {
+      "text": "(2/2)",
+      "langs": ["ja"]
+    }
+  ],
+  "scheduledAt": "2027-01-10T12:00:00.000Z",
+  "threadgateRules": []
+}

@@ -24,10 +24,12 @@ Dialog {
     property int selectedType: 0
     property string selectedName: ""
     property string selectedUri: ""
+    property string selectedRuleId: ""
 
     signal openSatisticsAndLogs(string account_uid)
     signal openDiscoverFeeds(string account_uuid)
-    signal openRealtimeFeedEditor(string account_uuid, string display_name, string condition)
+    signal openRealtimeFeedEditor(string account_uuid, string rule_id, string display_name, string condition)
+    signal requestRemoveRealtimeFeedRule(string account_uuid, string rule_id, string display_name)
     signal errorOccurred(string account_uuid, string code, string message)
 
     onOpened: {
@@ -55,6 +57,7 @@ Dialog {
                 addColumnDialog.selectedType = item.model.item(c_index, FeedTypeListModel.FeedTypeRole)
                 addColumnDialog.selectedName = item.model.item(c_index, FeedTypeListModel.DisplayNameRole)
                 addColumnDialog.selectedUri = item.model.item(c_index, FeedTypeListModel.UriRole)
+                addColumnDialog.selectedRuleId = item.model.item(c_index, FeedTypeListModel.RuleIdRole)
             }
         }
     }
@@ -70,6 +73,21 @@ Dialog {
                 if(item.listView.currentItem){
                     item.listView.currentItem.changeSelecting()
                 }
+            }
+        }
+    }
+
+    // ルールを削除する(カラムの削除は呼び出し側で行う)
+    function removeRealtimeFeedRule(account_uuid, rule_id){
+        var index = accountModel.indexAt(account_uuid)
+        if(index < 0 || index >= repeater.count || rule_id.length === 0){
+            return
+        }
+        var model = repeater.itemAt(index).model
+        for(var row=0; row<model.rowCount(); row++){
+            if(model.item(row, FeedTypeListModel.RuleIdRole) === rule_id){
+                model.removeRealtimeFeedRule(row)
+                break
             }
         }
     }
@@ -170,6 +188,7 @@ Dialog {
                                         addColumnDialog.selectedType = model.feedType
                                         addColumnDialog.selectedName = model.displayName
                                         addColumnDialog.selectedUri = model.uri
+                                        addColumnDialog.selectedRuleId = model.ruleId ? model.ruleId : ""
                                     }
                                     MouseArea {
                                         anchors.fill: parent
@@ -195,7 +214,7 @@ Dialog {
                                                                // realtime feed作成
                                                                uuid = accountModel.item(accountList.currentIndex, AccountListModel.UuidRole)
                                                                console.log("index=" + accountList.currentIndex + "," + uuid)
-                                                               addColumnDialog.openRealtimeFeedEditor(uuid, "", "")
+                                                               addColumnDialog.openRealtimeFeedEditor(uuid, "", "", "")
                                                            }else{
                                                                // select item
                                                                typeList.currentIndex = model.index
@@ -248,12 +267,15 @@ Dialog {
                                             text: qsTr("Edit")
                                             onTriggered: {
                                                 var uuid = accountModel.item(accountList.currentIndex, AccountListModel.UuidRole)
-                                                addColumnDialog.openRealtimeFeedEditor(uuid, model.displayName, model.uri)
+                                                addColumnDialog.openRealtimeFeedEditor(uuid, model.ruleId, model.displayName, model.uri)
                                             }
                                         }
                                         Action {
                                             text: qsTr("Delete")
-                                            onTriggered: typeList.model.removeRealtimeFeedRule(model.index)
+                                            onTriggered: {
+                                                var uuid = accountModel.item(accountList.currentIndex, AccountListModel.UuidRole)
+                                                addColumnDialog.requestRemoveRealtimeFeedRule(uuid, model.ruleId, model.displayName)
+                                            }
                                         }
                                     }
                                 }

@@ -98,6 +98,12 @@ ColumnLayout {
 
     ColumnSettings {
         id: settings
+        onColumnNameChanged: {
+            // リアルタイムフィードはルールの名前が変わると見出しも変わる
+            if(componentType === 9){
+                componentTypeLabel.addText = " : " + settings.columnName
+            }
+        }
     }
     Account {
         id: account

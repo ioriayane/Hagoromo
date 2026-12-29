@@ -38,6 +38,8 @@ protected:
     void applyReloadedPost(const AtProtocolType::AppBskyFeedDefs::PostView &post) override;
 
 private:
+    bool setupSelector();
+    void restartSelector();
     void getFollowing();
     void getFollowers();
     void getListMembers();
@@ -74,6 +76,8 @@ private:
 
     QString m_cursor;
     QString m_selectorJson;
+    // 条件を変えてセレクターを作り直すたびに増やし、古いセレクターの通知や取得結果を捨てる
+    int m_selectorGeneration;
     bool m_receiving;
 
     // like/repostカウントの更新頻度が高い場合にdataChangedの発行回数を間引くための仕組み

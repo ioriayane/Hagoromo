@@ -50,6 +50,8 @@ QVariant ColumnListModel::item(int row, ColumnListModelRoles role) const
         return m_columnList.at(row).value;
     else if (role == ValueListRole)
         return m_columnList.at(row).value_list;
+    else if (role == RuleIdRole)
+        return m_columnList.at(row).rule_id;
 
     else if (role == SelectedRole)
         return (m_columnList.at(row).position == m_selectedPosition);
@@ -117,6 +119,8 @@ void ColumnListModel::update(int row, ColumnListModelRoles role, const QVariant 
         m_columnList[row].value = value.toString();
     else if (role == ValueListRole)
         m_columnList[row].value_list = value.toStringList();
+    else if (role == RuleIdRole)
+        m_columnList[row].rule_id = value.toString();
 
     else if (role == VisibleLikeRole)
         m_columnList[row].type_visibility.like = value.toBool();
@@ -160,16 +164,17 @@ void ColumnListModel::update(int row, ColumnListModelRoles role, const QVariant 
 
 void ColumnListModel::append(const QString &account_uuid, int component_type, bool auto_loading,
                              int interval, int width, int image_layout_type, const QString &name,
-                             const QString &value, const QStringList &value_list)
+                             const QString &value, const QStringList &value_list,
+                             const QString &rule_id)
 {
     insert(rowCount(), account_uuid, component_type, auto_loading, interval, width,
-           image_layout_type, name, value, value_list);
+           image_layout_type, name, value, value_list, rule_id);
 }
 
 void ColumnListModel::insert(int row, const QString &account_uuid, int component_type,
                              bool auto_loading, int interval, int width, int image_layout_type,
                              const QString &name, const QString &value,
-                             const QStringList &value_list)
+                             const QStringList &value_list, const QString &rule_id)
 {
     if (row < 0 || row > m_columnList.count())
         return;
@@ -186,6 +191,7 @@ void ColumnListModel::insert(int row, const QString &account_uuid, int component
     item.name = name;
     item.value = value;
     item.value_list = value_list;
+    item.rule_id = rule_id;
 
     if (m_columnList.isEmpty()) {
         m_selectedPosition = 0;
@@ -201,10 +207,10 @@ void ColumnListModel::insert(int row, const QString &account_uuid, int component
 int ColumnListModel::insertNext(const QString &key, const QString &account_uuid, int component_type,
                                 bool auto_loading, int interval, int width, int image_layout_type,
                                 const QString &name, const QString &value,
-                                const QStringList &value_list)
+                                const QStringList &value_list, const QString &rule_id)
 {
     insert(rowCount(), account_uuid, component_type, auto_loading, interval, width,
-           image_layout_type, name, value, value_list);
+           image_layout_type, name, value, value_list, rule_id);
 
     int to_position = -1;
     int from_index = -1;
@@ -431,6 +437,87 @@ bool ColumnListModel::contains(const QString &account_uuid, int component_type) 
 }
 
 // 自分のposition-1が入っているアイテムのインデックスを返す
+QStringList ColumnListModel::keysOfRealtimeFeedRule(const QString &account_uuid,
+                                                    const QString &rule_id) const
+{
+    QStringList keys;
+    if (rule_id.isEmpty())
+        return keys;
+    for (const auto &item : m_columnList) {
+        if (item.account_uuid == account_uuid
+            && item.component_type == FeedComponentType::RealtimeFeed && item.rule_id == rule_id) {
+            keys.append(item.key);
+        }
+    }
+    return keys;
+}
+
+int ColumnListModel::updateRealtimeFeedRule(const QString &account_uuid, const QString &rule_id,
+                                            const QString &name, const QString &condition)
+{
+    if (rule_id.isEmpty())
+        return 0;
+    int count = 0;
+    for (int i = 0; i < m_columnList.count(); i++) {
+        ColumnItem &item = m_columnList[i];
+        if (item.account_uuid != account_uuid
+            || item.component_type != FeedComponentType::RealtimeFeed || item.rule_id != rule_id) {
+            continue;
+        }
+        if (item.name != name || item.value != condition) {
+            item.name = name;
+            item.value = condition;
+            emit dataChanged(index(i), index(i));
+            count++;
+        }
+    }
+    if (count > 0) {
+        save();
+    }
+    return count;
+}
+
+bool ColumnListModel::linkRealtimeFeedRule(ColumnItem &item) const
+{
+    // 条件の元になるのはルールなので、カラムの名前と条件をルールに合わせる。
+    // 以前のバージョンで保存したカラムやルールはIDが一致しないので、名前で紐づける
+    if (item.component_type != FeedComponentType::RealtimeFeed)
+        return false;
+    const QList<AtProtocolInterface::RealtimeFeedRule> rules =
+            AccountManager::getInstance()->getRealtimeFeedRules(item.account_uuid);
+    const AtProtocolInterface::RealtimeFeedRule *found = nullptr;
+    if (!item.rule_id.isEmpty()) {
+        for (const auto &rule : rules) {
+            if (rule.id == item.rule_id) {
+                found = &rule;
+                break;
+            }
+        }
+    }
+    if (found == nullptr) {
+        for (const auto &rule : rules) {
+            if (rule.name == item.name) {
+                found = &rule;
+                break;
+            }
+        }
+    }
+    if (found == nullptr) {
+        // 用意されている条件のカラム、または削除されたルールのカラム
+        if (item.rule_id.isEmpty())
+            return false;
+        item.rule_id.clear();
+        return true;
+    }
+    if (item.rule_id == found->id && item.name == found->name && item.value == found->condition) {
+        return false;
+    }
+    item.rule_id = found->id;
+    item.name = found->name;
+    item.value = found->condition;
+    return true;
+}
+
 int ColumnListModel::getPreviousRow(const int row)
 {
     if (row < 0 || row >= m_columnList.count())
@@ -485,6 +572,9 @@ void ColumnListModel::save() const
         column_item["name"] = item.name;
         column_item["value"] = item.value;
         column_item["value_list"] = QJsonArray::fromStringList(item.value_list);
+        if (!item.rule_id.isEmpty()) {
+            column_item["rule_id"] = item.rule_id;
+        }
         column_item["aggregate_reactions"] = item.aggregate_reactions;
         column_item["realtime"] = item.realtime;
 
@@ -525,6 +615,7 @@ void ColumnListModel::load()
 
     if (doc.isArray() && !doc.array().isEmpty()) {
         bool skipped = false;
+        bool linked = false;
         for (int i = 0; i < doc.array().count(); i++) {
             if (doc.array().at(i).isObject()) {
                 QJsonObject obj = doc.array().at(i).toObject();
@@ -544,6 +635,7 @@ void ColumnListModel::load()
                 for (const auto &v : obj.value("value_list").toArray()) {
                     item.value_list.append(v.toString());
                 }
+                item.rule_id = obj.value("rule_id").toString();
                 item.aggregate_reactions = obj.value("aggregate_reactions").toBool(true);
                 item.realtime = obj.value("realtime").toBool(false);
 
@@ -617,6 +709,9 @@ void ColumnListModel::load()
                 }
 
                 if (AccountManager::getInstance()->indexAt(item.account_uuid) >= 0) {
+                    if (linkRealtimeFeedRule(item)) {
+                        linked = true;
+                    }
                     beginInsertRows(QModelIndex(), rowCount(), rowCount());
                     m_columnList.append(item);
                     endInsertRows();
@@ -627,7 +722,7 @@ void ColumnListModel::load()
         }
         m_selectedPosition = 0;
         bool valid_index = validateIndex();
-        if (skipped || !valid_index) {
+        if (skipped || linked || !valid_index) {
             save();
         }
     }
@@ -668,6 +763,7 @@ QHash<int, QByteArray> ColumnListModel::roleNames() const
 
     roles[AggregateReactionsRole] = "aggregateReactions";
     roles[RealtimeRole] = "realtime";
+    roles[RuleIdRole] = "ruleId";
 
     return roles;
 }

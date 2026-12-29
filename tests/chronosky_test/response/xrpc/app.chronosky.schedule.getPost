@@ -1,0 +1,29 @@
+{
+  "post": {
+    "id": "sp-0001",
+    "userId": "user-1",
+    "text": "thread head",
+    "scheduledAt": "2027-01-10T12:00:00.000Z",
+    "status": "PENDING",
+    "createdAt": "2026-12-27T01:00:00.000Z",
+    "updatedAt": "2026-12-27T01:00:00.000Z",
+    "retryCount": 0,
+    "langs": ["ja"],
+    "threadPosition": 0,
+    "children": [
+      {
+        "id": "sp-0002",
+        "userId": "user-1",
+        "text": "thread child",
+        "scheduledAt": "2027-01-10T12:00:00.000Z",
+        "status": "PENDING",
+        "createdAt": "2026-12-27T01:00:00.000Z",
+        "updatedAt": "2026-12-27T01:00:00.000Z",
+        "retryCount": 0,
+        "langs": ["ja"],
+        "parentPostId": "sp-0001",
+        "threadPosition": 1
+      }
+    ]
+  }
+}
