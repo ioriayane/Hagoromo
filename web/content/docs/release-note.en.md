@@ -8,6 +8,8 @@ description: This is a multi-column Bluesky client.
 
 ## 2026
 
+### v0.71.0 - 2026/12/29
+
 - Add
   - Add the ability to schedule posts with Chronosky (OAuth accounts only; requires registering with Chronosky and logging in again in Hagoromo)
   - Add the ability to list scheduled posts, edit their text and scheduled time, and delete them
