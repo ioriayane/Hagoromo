@@ -120,9 +120,8 @@ deploy_hagoromo(){
 
         cp ${SCRIPT_FOLDER}/deploy/Hagoromo.sh ${work_dir}
         if [ $QT_VERSION == 6 ]; then
-            deploy_src_list_lib="${SCRIPT_FOLDER}/deploy/linux_lib_6.txt"
-            deploy_src_list_plugin="${SCRIPT_FOLDER}/deploy/linux_plugin_6.txt"
-            deploy_src_list_qml="${SCRIPT_FOLDER}/deploy/linux_qml_6.txt"
+            # Qtのライブラリ・プラグイン・QMLモジュールは
+            # cmake --install時にapp/CMakeLists.txtのデプロイスクリプトで収集済み
             cp "openssl/lib/libcrypto.so.3" ${work_dir}/lib
             cp "openssl/lib/libssl.so.3" ${work_dir}/lib
         else
@@ -131,15 +130,15 @@ deploy_hagoromo(){
             deploy_src_list_qml="${SCRIPT_FOLDER}/deploy/linux_qml.txt"
             cp "openssl/lib/libcrypto.so.1.1" ${work_dir}/lib
             cp "openssl/lib/libssl.so.1.1" ${work_dir}/lib
+
+            cat ${deploy_src_list_lib} | xargs -i{} cp -P ${QTDIR}/lib/{} ${work_dir}/lib
+            cat ${deploy_src_list_plugin} | xargs -i{} dirname {} | uniq | xargs -i{} mkdir -p ${work_dir}/bin/{}
+            cat ${deploy_src_list_plugin} | xargs -i{} cp -P ${QTDIR}/plugins/{} ${work_dir}/bin/{}
+            cat ${deploy_src_list_qml} | xargs -i{} dirname {} | uniq | xargs -i{} mkdir -p ${work_dir}/bin/{}
+            cat ${deploy_src_list_qml} | xargs -i{} cp -P ${QTDIR}/qml/{} ${work_dir}/bin/{}
         fi
         cp "zlib/lib/libz.so.1.3.2" ${work_dir}/lib
         cp "zlib/lib/libz.so.1" ${work_dir}/lib
-
-        cat ${deploy_src_list_lib} | xargs -i{} cp -P ${QTDIR}/lib/{} ${work_dir}/lib
-        cat ${deploy_src_list_plugin} | xargs -i{} dirname {} | uniq | xargs -i{} mkdir -p ${work_dir}/bin/{}
-        cat ${deploy_src_list_plugin} | xargs -i{} cp -P ${QTDIR}/plugins/{} ${work_dir}/bin/{}
-        cat ${deploy_src_list_qml} | xargs -i{} dirname {} | uniq | xargs -i{} mkdir -p ${work_dir}/bin/{}
-        cat ${deploy_src_list_qml} | xargs -i{} cp -P ${QTDIR}/qml/{} ${work_dir}/bin/{}
 
     elif [ "${PLATFORM_TYPE}" == "mac" ]; then
         cp -r ${build_dir}/app/Hagoromo.app ${work_dir}/
