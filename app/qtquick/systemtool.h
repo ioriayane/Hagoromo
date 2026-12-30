@@ -5,12 +5,16 @@
 #include <QRegularExpression>
 #include <QUrl>
 
+// テストなどQt Quickをリンクしないターゲットからもincludeされるので前方宣言にする
+class QQuickItem;
+
 // #define REG_EXP_HASH_TAG "(?:^|\\s)(#[^\\d\\s]\\S*)(?=\\s)"
 // (?:^|[ \t\r\n])(#[^0-9 \t\r\n][^ \t\r\n]*)(?=[ \t\r\n])?
 // (?:^|[ \t\r\n])(#[^0-9 \t\r\n][^ \t\r\n]*)([^ \t\r\n])?
 class SystemTool : public QObject
 {
     Q_OBJECT
+    Q_MOC_INCLUDE(<QQuickItem>)
 
     Q_PROPERTY(QString applicationVersion READ applicationVersion CONSTANT)
     Q_PROPERTY(QString qtVersion READ qtVersion CONSTANT)
@@ -32,6 +36,7 @@ public:
     Q_INVOKABLE void changeRealtimeFeedServiceEndpoint(const QString &endpoint);
     Q_INVOKABLE static QList<int> possibleRealtimeFeedLookbackMinutes();
     Q_INVOKABLE void changeRealtimeFeedLookbackMinutes(int minutes);
+    Q_INVOKABLE static bool bringToFront(QQuickItem *item);
 
     QString applicationVersion() const;
     QString qtVersion() const;

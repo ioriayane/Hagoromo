@@ -135,6 +135,28 @@ void SystemTool::changeRealtimeFeedLookbackMinutes(int minutes)
     receiver->setInitialLookbackMinutes(minutes);
 }
 
+// 同じ親を持つアイテムの中で最前面に表示する（zは変更せず子の並び順を変える）
+// zを負の値にすると親(PopupならOverlay)より後ろでイベントを受けることになり、
+// Overlayに入力を止められるのでzでの前後関係の調整の代わりに使う
+bool SystemTool::bringToFront(QQuickItem *item)
+{
+    if (item == nullptr) {
+        qWarning() << "bringToFront: item is null";
+        return false;
+    }
+    QQuickItem *parent = item->parentItem();
+    if (parent == nullptr) {
+        qWarning() << "bringToFront: item has no parent item" << item;
+        return false;
+    }
+    const QList<QQuickItem *> siblings = parent->childItems();
+    if (siblings.isEmpty() || siblings.last() == item) {
+        return true;
+    }
+    item->stackAfter(siblings.last());
+    return true;
+}
+
 QString SystemTool::applicationVersion() const
 {
     return QCoreApplication::applicationVersion();
