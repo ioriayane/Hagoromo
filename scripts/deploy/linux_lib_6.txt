@@ -8,6 +8,8 @@ libQt6Gui.so.6
 libQt6Gui.so.6.11.0
 libQt6HttpServer.so.6
 libQt6HttpServer.so.6.11.0
+libQt6LabsFolderListModel.so.6
+libQt6LabsFolderListModel.so.6.11.0
 libQt6LabsPlatform.so.6
 libQt6LabsPlatform.so.6.11.0
 libQt6Network.so.6
