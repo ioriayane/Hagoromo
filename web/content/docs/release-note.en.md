@@ -8,6 +8,11 @@ description: This is a multi-column Bluesky client.
 
 ## 2026
 
+### v0.71.1 - 2026/12/30
+
+- Fix
+  - Fix an issue where a post dialog behind another post dialog could not be operated by clicking it when multiple post dialogs were open
+
 ### v0.71.0 - 2026/12/29
 
 - Add
