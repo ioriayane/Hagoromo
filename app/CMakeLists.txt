@@ -253,6 +253,52 @@ install(TARGETS Hagoromo
     RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
 )
 
+# Linuxのリリースビルドでは、install時にQtのランタイム(ライブラリ・プラグイン・QMLモジュール)を収集する
+# (Windowsはwindeployqt、macOSはmacdeployqtをスクリプトから直接実行している)
+#  - QMLモジュールはqmlimportscannerの解析結果から収集し、未使用のControlsスタイルは除く
+#  - プラグインは種別単位で除外したうえで、必要なものだけINCLUDE_PLUGINSで追加する
+#    (Qt 6.11の汎用デプロイではEXCLUDE_PLUGINSが機能しないため)
+#  - CONTENT内の変数をinstall時に評価させるため、マクロ版ではなく関数版(qt6_)を使う
+if(UNIX AND NOT APPLE AND HAGOROMO_RELEASE_BUILD)
+    qt6_generate_deploy_script(
+        TARGET Hagoromo
+        OUTPUT_SCRIPT hagoromo_deploy_script
+        CONTENT [=[
+# CMAKE_INSTALL_PREFIXが相対パスの場合(scripts/build.sh)、Qtのデプロイ処理内の
+# file(RELATIVE_PATH)が失敗するため絶対パスにしておく
+get_filename_component(QT_DEPLOY_PREFIX "${QT_DEPLOY_PREFIX}" ABSOLUTE)
+get_filename_component(CMAKE_INSTALL_PREFIX "${CMAKE_INSTALL_PREFIX}" ABSOLUTE)
+qt6_deploy_qml_imports(TARGET Hagoromo PLUGINS_FOUND plugins_found)
+foreach(style IN ITEMS FluentWinUI3 Fusion Imagine Universal)
+    file(REMOVE_RECURSE "${QT_DEPLOY_PREFIX}/${QT_DEPLOY_QML_DIR}/QtQuick/Controls/${style}")
+    list(FILTER plugins_found EXCLUDE REGEX "/QtQuick/Controls/${style}/")
+endforeach()
+qt6_deploy_runtime_dependencies(
+    EXECUTABLE "$<TARGET_FILE:Hagoromo>"
+    ADDITIONAL_MODULES ${plugins_found}
+    GENERATE_QT_CONF
+    NO_TRANSLATIONS
+    EXCLUDE_PLUGIN_TYPES
+        egldeviceintegrations
+        generic
+        imageformats
+        networkinformation
+        platforminputcontexts
+        qmltooling
+        sqldrivers
+        vectorimageformats
+    INCLUDE_PLUGINS
+        qwayland
+        qsqlite
+        qgif qicns qico qjpeg qsvg qtga qtiff qwbmp qwebp
+        composeplatforminputcontextplugin
+        ibusplatforminputcontextplugin
+)
+]=]
+    )
+    install(SCRIPT ${hagoromo_deploy_script})
+endif()
+
 get_target_property(HAGOROMO_ADDITIONAL_LIBRARIES HagoromoLib HAGOROMO_ADDITIONAL_LIBRARIES)
 if(WIN32)
     set(post_copy_destination_dir "$<TARGET_FILE_DIR:Hagoromo>")
