@@ -8,6 +8,9 @@ description: This is a multi-column Bluesky client.
 
 ## 2026
 
+- Add
+  - Add a warning for scheduled posts when Chronosky's scheduler is not authorized or its authorization expires before the scheduled time (shown when setting the scheduled time, after scheduling, and in the scheduled post list, with a button to open the authorization page)
+
 ### v0.71.1 - 2026/12/30
 
 - Fix

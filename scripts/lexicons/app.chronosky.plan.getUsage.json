@@ -26,6 +26,10 @@
             "usage": {
               "type": "ref",
               "ref": "#usageStats"
+            },
+            "schedulerAuthorization": {
+              "type": "ref",
+              "ref": "#schedulerAuthorization"
             }
           }
         }
@@ -191,6 +195,35 @@
         "pendingDeleteActionsCount": {
           "type": "integer",
           "description": "Current number of pending scheduled post deletions (independent quota)"
+        }
+      }
+    },
+    "schedulerAuthorization": {
+      "type": "object",
+      "description": "Authorization state of the Chronosky scheduler. Omitted when the state could not be retrieved.",
+      "required": [
+        "isAuthorized"
+      ],
+      "properties": {
+        "isAuthorized": {
+          "type": "boolean",
+          "description": "Whether a valid scheduler authorization exists"
+        },
+        "expiresAt": {
+          "type": "string",
+          "format": "datetime",
+          "description": "Authorization expiration (ISO 8601). Only when isAuthorized is true",
+          "maxLength": 100
+        },
+        "scopeUpdateRequired": {
+          "type": "boolean",
+          "description": "Whether permissions required by some features are missing. Only when isAuthorized is true"
+        },
+        "authorizationUrl": {
+          "type": "string",
+          "format": "uri",
+          "description": "Page where the user can authorize. Only when user action is required",
+          "maxLength": 2048
         }
       }
     }

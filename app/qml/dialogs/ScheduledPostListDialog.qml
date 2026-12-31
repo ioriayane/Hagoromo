@@ -25,6 +25,8 @@ Dialog {
     property string defaultAccountUuid: ""
     // 選択中のアカウントで予約投稿を使えるか
     property bool allowed: false
+    // Chronoskyのスケジューラを認可するページをブラウザで開いた
+    property bool schedulerAuthorizationWaiting: false
 
     signal errorOccurred(string account_uuid, string code, string message)
 
@@ -62,7 +64,21 @@ Dialog {
     }
     onClosed: {
         defaultAccountUuid = ""
+        schedulerAuthorizationWaiting = false
         scheduledPostListModel.clear()
+    }
+
+    Connections {
+        target: Qt.application
+        function onStateChanged() {
+            // ブラウザから戻ってきたらスケジューラの認可の状態を取り直す
+            if(Qt.application.state === Qt.ApplicationActive &&
+                    scheduledPostListDialog.visible &&
+                    scheduledPostListDialog.schedulerAuthorizationWaiting && !usageOperator.running){
+                scheduledPostListDialog.schedulerAuthorizationWaiting = false
+                usageOperator.loadUsage()
+            }
+        }
     }
 
     ScheduledPostOperator {
@@ -149,6 +165,33 @@ Dialog {
                   scheduledPostListDialog.accountModel.item(accountCombo.currentIndex, AccountListModel.AuthTypeRole) !== "oauth" ?
                       qsTr("Scheduled posts are available only for accounts logged in with OAuth.") :
                       qsTr("Scheduling a post requires permission to use Chronosky. Please log in to this account again.")
+        }
+
+        RowLayout {
+            id: schedulerAuthorizationRow
+            Layout.preferredWidth: scheduledScrollView.width
+            // 予約日時が決まらないので、未認可かどうかだけを確認する
+            property string code: {
+                var known = usageOperator.schedulerAuthorizationKnown
+                var authorized = usageOperator.schedulerAuthorized
+                return usageOperator.checkSchedulerAuthorization(new Date(NaN))
+            }
+            visible: scheduledPostListDialog.allowed && code.length > 0
+            Label {
+                Layout.fillWidth: true
+                wrapMode: Text.Wrap
+                font.pointSize: AdjustedValues.f8
+                color: Material.color(Material.Orange)
+                text: usageOperator.checkMessage(schedulerAuthorizationRow.code)
+            }
+            Button {
+                font.pointSize: AdjustedValues.f8
+                text: qsTr("Authorize")
+                onClicked: {
+                    scheduledPostListDialog.schedulerAuthorizationWaiting = true
+                    Qt.openUrlExternally(usageOperator.schedulerAuthorizationUrl)
+                }
+            }
         }
 
         ScrollView {

@@ -70,6 +70,8 @@ Item {
                                      postText.byteLength <= 100000
     // ブラウザでmochottとの連携をしてもらっている
     property bool mochottWaiting: false
+    // Chronoskyのスケジューラを認可するページをブラウザで開いた
+    property bool schedulerAuthorizationWaiting: false
     // Chronoskyで予約する日時(Date)。nullのときは通常の投稿
     property var scheduledAt: null
     property bool scheduleMode: scheduledAt !== null
@@ -87,7 +89,7 @@ Item {
     }
 
     signal errorOccurred(string account_uuid, string code, string message)
-    signal scheduled(string account_uuid, var scheduled_at)
+    signal scheduled(string account_uuid, var scheduled_at, string warning, string authorization_url)
     signal requestOpenScheduledPostList(string account_uuid)
     signal closed()
     signal closedDialog()
@@ -417,7 +419,11 @@ Item {
                         if (postDialogItem.dialog_no >= 0) {
                             postDialogItem.requestClearProgress("postDialog_" + postDialogItem.dialog_no, "scheduledPost")
                         }
-                        postDialogItem.scheduled(postDialogItem.currentAccountUuid(), scheduled_at)
+                        // 未認可でも予約はできるが、そのままだと投稿は失敗するので知らせる
+                        var auth_code = scheduledPost.checkSchedulerAuthorization(scheduled_at)
+                        postDialogItem.scheduled(postDialogItem.currentAccountUuid(), scheduled_at,
+                                                 scheduledPost.checkMessage(auth_code),
+                                                 auth_code.length > 0 ? scheduledPost.schedulerAuthorizationUrl : "")
                         postDialogItem.closed()
                     }
                 }
@@ -465,6 +471,12 @@ Item {
                     if(Qt.application.state === Qt.ApplicationActive &&
                             postDialogItem.mochottWaiting && !mochottLink.running){
                         postDialogItem.checkMochottLink(false)
+                    }
+                    // ブラウザから戻ってきたらスケジューラの認可の状態を取り直す
+                    if(Qt.application.state === Qt.ApplicationActive &&
+                            postDialogItem.schedulerAuthorizationWaiting && !scheduledPost.running){
+                        postDialogItem.schedulerAuthorizationWaiting = false
+                        scheduledPost.loadUsage()
                     }
                 }
             }
@@ -1168,6 +1180,12 @@ Item {
                                         return scheduledPost.checkSchedule(scheduleDateTimePicker.value,
                                                                            embedImageListModel.count)
                                     }
+                                    property string authorizationCode: {
+                                        // 認可の状態を取得したら確認し直す
+                                        var known = scheduledPost.schedulerAuthorizationKnown
+                                        var authorized = scheduledPost.schedulerAuthorized
+                                        return scheduledPost.checkSchedulerAuthorization(scheduleDateTimePicker.value)
+                                    }
                                     ColumnLayout {
                                         Label {
                                             font.pointSize: AdjustedValues.f10
@@ -1195,6 +1213,25 @@ Item {
                                             font.pointSize: AdjustedValues.f8
                                             color: Material.color(Material.Red)
                                             text: scheduledPost.checkMessage(schedulePopup.checkCode)
+                                        }
+                                        RowLayout {
+                                            Layout.preferredWidth: scheduleDateTimePicker.width
+                                            visible: schedulePopup.authorizationCode.length > 0
+                                            Label {
+                                                Layout.fillWidth: true
+                                                wrapMode: Text.Wrap
+                                                font.pointSize: AdjustedValues.f8
+                                                color: Material.color(Material.Orange)
+                                                text: scheduledPost.checkMessage(schedulePopup.authorizationCode)
+                                            }
+                                            Button {
+                                                font.pointSize: AdjustedValues.f8
+                                                text: qsTr("Authorize")
+                                                onClicked: {
+                                                    postDialogItem.schedulerAuthorizationWaiting = true
+                                                    Qt.openUrlExternally(scheduledPost.schedulerAuthorizationUrl)
+                                                }
+                                            }
                                         }
                                         RowLayout {
                                             Layout.fillWidth: true

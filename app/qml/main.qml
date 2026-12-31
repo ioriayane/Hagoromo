@@ -533,6 +533,15 @@ ApplicationWindow {
     }
 
     MessageDialog {
+        id: scheduledAuthorizationDialog
+        useCancel: true
+        acceptButtonText: qsTr("Open Chronosky")
+        rejectButtonText: qsTr("Close")
+        property string authorizationUrl: ""
+        onAccepted: Qt.openUrlExternally(authorizationUrl)
+    }
+
+    MessageDialog {
         id: removeRealtimeFeedRuleDialog
         useCancel: true
         acceptButtonText: qsTr("Delete")
@@ -1428,10 +1437,16 @@ ApplicationWindow {
             scheduledPostListDialog.defaultAccountUuid = account_uuid
             scheduledPostListDialog.open()
         }
-        onScheduled: (account_uuid, scheduled_at) => {
-            messageDialog.show("normal", qsTr("Scheduled post"),
-                               qsTr("The post has been scheduled for %1.")
-                               .arg(scheduled_at.toLocaleString(Qt.locale(), Locale.ShortFormat)))
+        onScheduled: (account_uuid, scheduled_at, warning, authorization_url) => {
+            var message = qsTr("The post has been scheduled for %1.")
+                            .arg(scheduled_at.toLocaleString(Qt.locale(), Locale.ShortFormat))
+            if(warning.length > 0){
+                // スケジューラが未認可のときは認可するページへ案内する
+                scheduledAuthorizationDialog.authorizationUrl = authorization_url
+                scheduledAuthorizationDialog.show("normal", qsTr("Scheduled post"), message + "\n\n" + warning)
+            }else{
+                messageDialog.show("normal", qsTr("Scheduled post"), message)
+            }
         }
         onRequestNotifyProgress: (itemId, contentId, headerText, message, fixedWidth) => operationProgressManager.notify(itemId, contentId, headerText, message, fixedWidth)
         onRequestClearProgress: (itemId, contentId) => operationProgressManager.clear(itemId, contentId)

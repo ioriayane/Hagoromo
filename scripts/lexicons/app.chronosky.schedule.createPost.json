@@ -83,6 +83,10 @@
             "postCount": {
               "type": "integer",
               "description": "Number of posts created (1 for single post, N for thread)"
+            },
+            "schedulerAuthorization": {
+              "type": "ref",
+              "ref": "app.chronosky.plan.getUsage#schedulerAuthorization"
             }
           }
         }

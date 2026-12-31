@@ -1,0 +1,38 @@
+{
+  "currentPlan": {
+    "id": "plan-free",
+    "tier": "FREE",
+    "name": "free",
+    "displayName": {
+      "ja": "フリー",
+      "en": "Free"
+    },
+    "isActive": true
+  },
+  "limits": {
+    "monthlyPostsLimit": 75,
+    "pendingPostsLimit": 15,
+    "maxScheduleDays": 30,
+    "scheduleIntervalMinutes": 5,
+    "maxImagesPerPost": 10,
+    "maxImageSizeMb": 2,
+    "threadPosts": true,
+    "threadPostsLimit": 5,
+    "videoUpload": false,
+    "pendingDeleteActionsLimit": 45
+  },
+  "usage": {
+    "pendingPostsCount": 3,
+    "monthlyPostsCount": 12,
+    "monthlyPeriodStart": "2026-12-10T00:00:00.000Z",
+    "monthlyPeriodEnd": "2027-01-09T00:00:00.000Z",
+    "lastUpdated": "2026-12-27T01:00:00.000Z",
+    "pendingRepostsCount": 1,
+    "pendingDeleteActionsCount": 0,
+    "unknownField": "ignored"
+  },
+  "schedulerAuthorization": {
+    "isAuthorized": false,
+    "authorizationUrl": "https://chronosky.app/settings/authorization"
+  }
+}

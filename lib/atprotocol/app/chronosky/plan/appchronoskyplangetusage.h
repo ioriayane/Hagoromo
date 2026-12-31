@@ -18,6 +18,8 @@ public:
     const AtProtocolType::AppChronoskyPlanGetUsage::CurrentPlan &currentPlan() const;
     const AtProtocolType::AppChronoskyPlanGetUsage::PlanLimits &limits() const;
     const AtProtocolType::AppChronoskyPlanGetUsage::UsageStats &usage() const;
+    const AtProtocolType::AppChronoskyPlanGetUsage::SchedulerAuthorization &
+    schedulerAuthorization() const;
 
 private:
     virtual bool parseJson(bool success, const QString reply_json);
@@ -25,6 +27,7 @@ private:
     AtProtocolType::AppChronoskyPlanGetUsage::CurrentPlan m_currentPlan;
     AtProtocolType::AppChronoskyPlanGetUsage::PlanLimits m_limits;
     AtProtocolType::AppChronoskyPlanGetUsage::UsageStats m_usage;
+    AtProtocolType::AppChronoskyPlanGetUsage::SchedulerAuthorization m_schedulerAuthorization;
 };
 
 }
