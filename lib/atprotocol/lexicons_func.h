@@ -1200,6 +1200,8 @@ namespace AppChronoskyPlanGetUsage {
 void copyCurrentPlan(const QJsonObject &src, AppChronoskyPlanGetUsage::CurrentPlan &dest);
 void copyPlanLimits(const QJsonObject &src, AppChronoskyPlanGetUsage::PlanLimits &dest);
 void copyUsageStats(const QJsonObject &src, AppChronoskyPlanGetUsage::UsageStats &dest);
+void copySchedulerAuthorization(const QJsonObject &src,
+                                AppChronoskyPlanGetUsage::SchedulerAuthorization &dest);
 }
 // app.chronosky.schedule.createPost
 namespace AppChronoskyScheduleCreatePost {

@@ -6005,6 +6005,16 @@ struct UsageStats
     int pendingDeleteActionsCount =
             0; // Current number of pending scheduled post deletions (independent quota)
 };
+struct SchedulerAuthorization
+{
+    bool isAuthorized = false; // Whether a valid scheduler authorization exists
+    QString expiresAt; // datetime , Authorization expiration (ISO 8601). Only when isAuthorized is
+                       // true
+    bool scopeUpdateRequired = false; // Whether permissions required by some features are missing.
+                                      // Only when isAuthorized is true
+    QString authorizationUrl; // uri , Page where the user can authorize. Only when user action is
+                              // required
+};
 }
 
 // app.chronosky.schedule.createPost

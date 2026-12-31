@@ -59,6 +59,10 @@ private slots:
     void test_ScheduledPostOperator_loadUsage();
     void test_ScheduledPostOperator_schedule();
     void test_ScheduledPostOperator_checkScheduledTime();
+    void test_ScheduledPostOperator_schedulerAuthorization();
+    void test_ScheduledPostOperator_schedulerAuthorization_schedule();
+    void test_ScheduledPostOperator_schedulerAuthorizationUrl_data();
+    void test_ScheduledPostOperator_schedulerAuthorizationUrl();
     void test_ScheduledPostListModel();
     void test_ScheduledPostListModel_isEditable();
 
@@ -153,6 +157,42 @@ void chronosky_test::test_AppChronoskyPlanGetUsage()
     QCOMPARE(api.usage().monthlyPostsCount, 12);
     QCOMPARE(api.usage().pendingRepostsCount, 1);
     QCOMPARE(api.usage().monthlyPeriodEnd, QStringLiteral("2027-01-09T00:00:00.000Z"));
+    // schedulerAuthorizationがない応答では初期値のまま
+    QCOMPARE(api.schedulerAuthorization().isAuthorized, false);
+    QCOMPARE(api.schedulerAuthorization().expiresAt, QString());
+    QCOMPARE(api.schedulerAuthorization().authorizationUrl, QString());
+
+    {
+        AccountData account = m_account;
+        account.service = m_service + "/authorized";
+        AtProtocolInterface::AppChronoskyPlanGetUsage api;
+        api.setAccount(account);
+        QSignalSpy spy(&api, SIGNAL(finished(bool)));
+        api.getUsage();
+        spy.wait();
+        QCOMPARE(spy.count(), 1);
+        QCOMPARE(spy.takeFirst().at(0).toBool(), true);
+        QCOMPARE(api.schedulerAuthorization().isAuthorized, true);
+        QCOMPARE(api.schedulerAuthorization().expiresAt,
+                 QStringLiteral("2027-01-20T03:00:00.000Z"));
+        QCOMPARE(api.schedulerAuthorization().scopeUpdateRequired, true);
+        QCOMPARE(api.schedulerAuthorization().authorizationUrl, QString());
+    }
+    {
+        AccountData account = m_account;
+        account.service = m_service + "/unauthorized";
+        AtProtocolInterface::AppChronoskyPlanGetUsage api;
+        api.setAccount(account);
+        QSignalSpy spy(&api, SIGNAL(finished(bool)));
+        api.getUsage();
+        spy.wait();
+        QCOMPARE(spy.count(), 1);
+        QCOMPARE(spy.takeFirst().at(0).toBool(), true);
+        QCOMPARE(api.schedulerAuthorization().isAuthorized, false);
+        QCOMPARE(api.schedulerAuthorization().expiresAt, QString());
+        QCOMPARE(api.schedulerAuthorization().authorizationUrl,
+                 QStringLiteral("https://chronosky.app/settings/authorization"));
+    }
 }
 
 void chronosky_test::test_AppChronoskyPlanGetUsage_userNotRegistered()
@@ -746,6 +786,9 @@ void chronosky_test::test_ScheduledPostOperator_schedule()
     QCOMPARE(arguments.at(2).toDateTime(), scheduled_at);
     QCOMPARE(ope.running(), false);
     QCOMPARE(ope.progressMessage(), QString());
+    // 応答にschedulerAuthorizationがないので状態は分からない
+    QCOMPARE(ope.schedulerAuthorizationKnown(), false);
+    QCOMPARE(ope.checkSchedulerAuthorization(scheduled_at), QString());
 
     const QString path = "/response/xrpc/app.chronosky.schedule.createPost";
     QCOMPARE(m_proxyHeaders.value(path), CHRONOSKY_PROXY);
@@ -785,6 +828,177 @@ void chronosky_test::test_ScheduledPostOperator_schedule()
         QCOMPARE(ope.running(), false);
     }
     AccountManager::getInstance()->removeAccount(uuid);
+}
+
+void chronosky_test::test_ScheduledPostOperator_schedulerAuthorization()
+{
+    const QDateTime expires_at = QDateTime(QDate(2027, 1, 20), QTime(3, 0), QTimeZone::UTC);
+    {
+        // 応答にschedulerAuthorizationがないときは未認可とみなさない
+        const QString uuid = AccountManager::getInstance()->updateAccount(
+                QString(), m_service, "id", "pass", "did:plc:chronosky_ope", "chronosky.ope",
+                "email", "accessJwt", "refreshJwt", true);
+        ScheduledPostOperator ope;
+        ope.setAccount(uuid);
+        QSignalSpy spy(&ope, SIGNAL(finishedLoadUsage(bool)));
+        ope.loadUsage();
+        spy.wait();
+        QCOMPARE(spy.count(), 1);
+        QCOMPARE(spy.takeFirst().at(0).toBool(), true);
+        QCOMPARE(ope.schedulerAuthorizationKnown(), false);
+        QCOMPARE(ope.schedulerAuthorized(), true);
+        QCOMPARE(ope.schedulerAuthorizationExpiresAt().isValid(), false);
+        QCOMPARE(ope.schedulerAuthorizationUrl(), QStringLiteral("https://chronosky.app/"));
+        QCOMPARE(ope.checkSchedulerAuthorization(QDateTime()), QString());
+        QCOMPARE(ope.checkSchedulerAuthorization(expires_at.addDays(1)), QString());
+        AccountManager::getInstance()->removeAccount(uuid);
+    }
+    {
+        // 認可済み
+        const QString uuid = AccountManager::getInstance()->updateAccount(
+                QString(), m_service + "/authorized", "id", "pass", "did:plc:chronosky_auth",
+                "chronosky.auth", "email", "accessJwt", "refreshJwt", true);
+        ScheduledPostOperator ope;
+        ope.setAccount(uuid);
+        QSignalSpy spy(&ope, SIGNAL(finishedLoadUsage(bool)));
+        QSignalSpy spy_changed(&ope, SIGNAL(schedulerAuthorizationChanged()));
+        ope.loadUsage();
+        spy.wait();
+        QCOMPARE(spy.count(), 1);
+        QCOMPARE(spy.takeFirst().at(0).toBool(), true);
+        QVERIFY(spy_changed.count() > 0);
+        QCOMPARE(ope.schedulerAuthorizationKnown(), true);
+        QCOMPARE(ope.schedulerAuthorized(), true);
+        QCOMPARE(ope.schedulerAuthorizationExpiresAt(), expires_at);
+        QCOMPARE(ope.schedulerAuthorizationExpiresAt().timeSpec(), Qt::LocalTime);
+        // URLがないときはChronoskyのトップページ
+        QCOMPARE(ope.schedulerAuthorizationUrl(), QStringLiteral("https://chronosky.app/"));
+        QCOMPARE(ope.checkSchedulerAuthorization(QDateTime()), QString());
+        QCOMPARE(ope.checkSchedulerAuthorization(expires_at), QString());
+        QCOMPARE(ope.checkSchedulerAuthorization(expires_at.addSecs(-60)), QString());
+        // 予約日時より前に期限が切れる
+        QCOMPARE(ope.checkSchedulerAuthorization(expires_at.addSecs(60)),
+                 QStringLiteral("SchedulerAuthorizationExpiresBeforeSchedule"));
+        QCOMPARE(ope.checkMessage(QStringLiteral("SchedulerAuthorizationExpiresBeforeSchedule"))
+                         .isEmpty(),
+                 false);
+
+        // アカウントを変えると分からなくなる
+        ope.setAccount(QStringLiteral("other"));
+        QCOMPARE(ope.schedulerAuthorizationKnown(), false);
+        QCOMPARE(ope.checkSchedulerAuthorization(expires_at.addSecs(60)), QString());
+        AccountManager::getInstance()->removeAccount(uuid);
+    }
+    {
+        // 未認可
+        const QString uuid = AccountManager::getInstance()->updateAccount(
+                QString(), m_service + "/unauthorized", "id", "pass", "did:plc:chronosky_unauth",
+                "chronosky.unauth", "email", "accessJwt", "refreshJwt", true);
+        ScheduledPostOperator ope;
+        ope.setAccount(uuid);
+        QSignalSpy spy(&ope, SIGNAL(finishedLoadUsage(bool)));
+        ope.loadUsage();
+        spy.wait();
+        QCOMPARE(spy.count(), 1);
+        QCOMPARE(spy.takeFirst().at(0).toBool(), true);
+        QCOMPARE(ope.schedulerAuthorizationKnown(), true);
+        QCOMPARE(ope.schedulerAuthorized(), false);
+        QCOMPARE(ope.schedulerAuthorizationExpiresAt().isValid(), false);
+        QCOMPARE(ope.schedulerAuthorizationUrl(),
+                 QStringLiteral("https://chronosky.app/settings/authorization"));
+        QCOMPARE(ope.checkSchedulerAuthorization(QDateTime()),
+                 QStringLiteral("SchedulerNotAuthorized"));
+        QCOMPARE(ope.checkSchedulerAuthorization(expires_at),
+                 QStringLiteral("SchedulerNotAuthorized"));
+        QCOMPARE(ope.checkMessage(QStringLiteral("SchedulerNotAuthorized")).isEmpty(), false);
+        // clear()では消さない
+        ope.clear();
+        QCOMPARE(ope.schedulerAuthorizationKnown(), true);
+        AccountManager::getInstance()->removeAccount(uuid);
+    }
+    {
+        // getUsageが失敗したときは分からない
+        const QString uuid = AccountManager::getInstance()->updateAccount(
+                QString(), m_service + "/unregistered", "id", "pass", "did:plc:chronosky_unreg",
+                "chronosky.unreg", "email", "accessJwt", "refreshJwt", true);
+        ScheduledPostOperator ope;
+        ope.setAccount(uuid);
+        AppChronoskyPlanGetUsage::SchedulerAuthorization authorization;
+        authorization.isAuthorized = false;
+        ope.setSchedulerAuthorization(true, authorization);
+        QSignalSpy spy(&ope, SIGNAL(finishedLoadUsage(bool)));
+        ope.loadUsage();
+        spy.wait();
+        QCOMPARE(spy.count(), 1);
+        QCOMPARE(spy.takeFirst().at(0).toBool(), false);
+        QCOMPARE(ope.schedulerAuthorizationKnown(), false);
+        AccountManager::getInstance()->removeAccount(uuid);
+    }
+}
+
+void chronosky_test::test_ScheduledPostOperator_schedulerAuthorization_schedule()
+{
+    // 未認可でも予約は成功し、finishedを受けた時点で状態が更新されている
+    const QString uuid = AccountManager::getInstance()->updateAccount(
+            QString(), m_service + "/unauthorized", "id", "pass", "did:plc:chronosky_unauth",
+            "chronosky.unauth", "email", "accessJwt", "refreshJwt", true);
+    const QDateTime scheduled_at = QDateTime::currentDateTimeUtc().addDays(1);
+
+    ScheduledPostOperator ope;
+    ope.setAccount(uuid);
+    ope.clear();
+    ope.setText("scheduled text");
+    ope.setScheduledAt(scheduled_at);
+
+    QString code_in_finished;
+    connect(&ope, &ScheduledPostOperator::finished, this,
+            [&](bool success, const QString &, const QDateTime &at) {
+                if (success) {
+                    code_in_finished = ope.checkSchedulerAuthorization(at);
+                }
+            });
+    QSignalSpy spy(&ope, SIGNAL(finished(bool, QString, QDateTime)));
+    ope.schedule();
+    spy.wait();
+    QCOMPARE(spy.count(), 1);
+    QCOMPARE(spy.takeFirst().at(0).toBool(), true);
+    QCOMPARE(code_in_finished, QStringLiteral("SchedulerNotAuthorized"));
+    QCOMPARE(ope.schedulerAuthorizationKnown(), true);
+    QCOMPARE(ope.schedulerAuthorized(), false);
+    QCOMPARE(ope.schedulerAuthorizationUrl(),
+             QStringLiteral("https://chronosky.app/settings/authorization"));
+    AccountManager::getInstance()->removeAccount(uuid);
+}
+
+void chronosky_test::test_ScheduledPostOperator_schedulerAuthorizationUrl_data()
+{
+    QTest::addColumn<bool>("known");
+    QTest::addColumn<QString>("authorization_url");
+    QTest::addColumn<QString>("expected");
+
+    const QString top = QStringLiteral("https://chronosky.app/");
+    QTest::newRow("https") << true << QStringLiteral("https://chronosky.app/authorize?x=1")
+                           << QStringLiteral("https://chronosky.app/authorize?x=1");
+    QTest::newRow("empty") << true << QString() << top;
+    QTest::newRow("http") << true << QStringLiteral("http://chronosky.app/authorize") << top;
+    QTest::newRow("javascript") << true << QStringLiteral("javascript:alert(1)") << top;
+    QTest::newRow("file") << true << QStringLiteral("file:///etc/passwd") << top;
+    QTest::newRow("no host") << true << QStringLiteral("https:///authorize") << top;
+    QTest::newRow("unknown") << false << QStringLiteral("https://chronosky.app/authorize") << top;
+}
+
+void chronosky_test::test_ScheduledPostOperator_schedulerAuthorizationUrl()
+{
+    QFETCH(bool, known);
+    QFETCH(QString, authorization_url);
+    QFETCH(QString, expected);
+
+    ScheduledPostOperator ope;
+    AppChronoskyPlanGetUsage::SchedulerAuthorization authorization;
+    authorization.isAuthorized = false;
+    authorization.authorizationUrl = authorization_url;
+    ope.setSchedulerAuthorization(known, authorization);
+    QCOMPARE(ope.schedulerAuthorizationUrl(), expected);
 }
 
 void chronosky_test::test_ScheduledPostOperator_checkScheduledTime()

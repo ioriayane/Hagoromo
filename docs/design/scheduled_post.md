@@ -3,7 +3,7 @@
 Chronosky API を使って投稿を予約する機能と、予約した投稿を一覧・編集・削除する機能について、API の制約、構成、処理の流れ、画面の動作をまとめる。
 
 - 対象: Hagoromo の開発者
-- 状態: 実装済み(OAuth アカウントでの予約・一覧・編集・削除は実際のサーバーで確認済み)
+- 状態: 実装済み(OAuth アカウントでの予約・一覧・編集・削除は実際のサーバーで確認済み)。スケジューラの認可(5.4)は実際のサーバーで未確認
 - 図は Mermaid で記述している(GitHub 上で表示される)
 
 ## 目次
@@ -31,6 +31,7 @@ Chronosky API を使って投稿を予約する機能と、予約した投稿を
 | 予約 | Chronosky に登録した、未来の日時に投稿する内容。スレッドの予約は親投稿 1 件と子の投稿で構成される |
 | プラン | Chronosky の契約プラン。予約できる件数や日数の上限がプランごとに決まっている |
 | 利用状況 | `app.chronosky.plan.getUsage` が返すプランの上限(`limits`)と使用量(`usage`) |
+| スケジューラの認可 | 予約日時に Chronosky がユーザーの代わりに投稿するための認可。OAuth で Hagoromo に与えるスコープとは別のもので、ユーザーが Chronosky の Web サイトで行う |
 
 ---
 
@@ -44,6 +45,7 @@ Chronosky API を使って投稿を予約する機能と、予約した投稿を
 | 画像が多いとき | 1 投稿あたり `min(10, limits.maxImagesPerPost)` 枚に分け、スレッドとして 1 回のリクエストで予約する |
 | 一覧の表示 | ダイアログで表示する。カラムは作らない |
 | 編集できる項目 | `PENDING` の予約の、先頭の投稿の本文と予約日時だけ |
+| スケジューラの認可 | 状態を取得し、未認可や期限切れのときに警告して、認可するページへ案内する。認可そのものは Hagoromo からは行えない |
 | 対象外の API | 動画のアップロード、予約リポスト・予約削除(`app.chronosky.action.*`)、`retryFailedPosts` |
 
 通常の投稿で画像を分ける枚数(`EMBED_IMAGES_MAX` = 10)は、予約投稿の追加では変えていない。
@@ -90,6 +92,7 @@ Chronosky API は AT Protocol の XRPC で、ユーザーの PDS を経由して
 - `facets` は送っても無視され、Chronosky が公開時に本文から検出する
 - `embed` の `$type`: `app.bsky.embed.images`(1〜4 枚)、`app.bsky.embed.gallery`(5 枚以上)、`app.chronosky.embed.external`(サムネイルは `thumbUrl` で URL を渡す)、`app.bsky.embed.record`、`app.bsky.embed.recordWithMedia`
 - `updatePost` の画像は `app.chronosky.schedule.updatePost#imagesEmbed`(1〜10 枚)。`gallery` と `app.chronosky.embed.external` は受け付けない
+- 成功時の応答は `{ id, scheduledAt, postCount, schedulerAuthorization? }`。`schedulerAuthorization` は 3.5 を参照
 
 ### 3.4 予約日時とプランの制約
 
@@ -107,6 +110,25 @@ Chronosky API は AT Protocol の XRPC で、ユーザーの PDS を経由して
 - 同時予約数(`pendingPostsCount`)と月間件数(`monthlyPostsCount`)は、どちらも親投稿だけを数える。スレッドは 1 件として数えられる(実際のサーバーで確認済み)
 - 429 は回数制限ではなくプランの上限を表すため、再試行しても成功しない
 - 予約のステータスは `PENDING`, `EXECUTING`, `COMPLETED`, `FAILED`, `CANCELLED` の 5 種類
+
+### 3.5 スケジューラの認可の状態
+
+`app.chronosky.plan.getUsage` と `app.chronosky.schedule.createPost` の応答に、任意のフィールドとして `schedulerAuthorization` が含まれる([API リファレンス](https://docs.chronosky.app/ja/developers/api-reference#scheduler-authorization)、2026-12-31 時点)。`listItems` と `getPost` の応答には含まれない。
+
+```
+schedulerAuthorization?: {
+  isAuthorized: boolean,          // 有効な認可があるか
+  expiresAt?: string,             // 認可の期限(ISO 8601)。isAuthorized が true のときだけ含まれる
+  scopeUpdateRequired?: boolean,  // 一部の機能に必要な権限が足りないか。isAuthorized が true のときだけ含まれる
+  authorizationUrl?: string       // 認可できるページ。ユーザーの操作が必要なときだけ含まれる
+}
+```
+
+- 未認可でも `createPost` は成功し、予約が作成される。エラーコードは返らない
+- 予約日時までに認可されれば投稿される。予約日時に未認可のままだと、その予約は `FAILED` になる
+- 状態を取得できなかったときは `schedulerAuthorization` 自体が含まれない。これを未認可とみなしてはいけない
+- `scopeUpdateRequired` が true でも認可は有効で、足りない権限が必要な機能(動画など)を使う予約だけが失敗する
+- `retryFailedPosts` は、認可がなかったために失敗し、予約日時がまだ来ていない予約を `PENDING` に戻す。再認可の後に呼ぶ
 
 ---
 
@@ -178,6 +200,7 @@ flowchart TB
 - `createPost` と `updatePost` は、配列や共用体の入力を生成するとコンパイルできないコードになるため、`skip_api_class_id` に登録して手書きしている。`uploadBlob` はバイナリを送るため手書きしている
 - `AppChronoskyScheduleCreatePost::makeThreadPostJsonObject()` は、`ChronoskyThreadPostData`(本文、言語、自己ラベル、画像、リンクカード、引用)から `threadPostInput` の JSON を作る。`facets` は含めない
 - `AppChronoskyMediaUploadBlob` は `ImageCompressor` で画像を 2,000,000 バイト以下に圧縮する。`AccessAtProtocol::postWithImage()` は `appendRawHeader()` のヘッダーを付けて送る
+- `schedulerAuthorization`(3.5)は `app.chronosky.plan.getUsage#schedulerAuthorization` として定義し、`app.chronosky.schedule.createPost` の応答からはこれを参照する。`ScheduledPostOperator` は、どちらの応答でも `replyJson()` にこのキーがあるかを確かめてから `copySchedulerAuthorization()` で読む(生成された構造体だけでは、キーがなかったのか未認可なのかを区別できないため)
 - エラーの応答はトップレベルの `error` と `message` なので、`errorCode()` / `errorMessage()` で取り出す。`limit` と `current` は `replyJson()` から読む
 - `AtProtocolType::AppChronosky*` の名前空間と `AtProtocolInterface::AppChronosky*` のクラスは名前が同じなので、両方を `using namespace` しない。モデルでは型を `typedef` して使う
 
@@ -204,6 +227,60 @@ OAuth でログイン済みのアカウントは、トークンを更新して�
 
 スコープがあっても、ユーザーが Chronosky に登録していなければ予約できない。`getUsage` または予約の送信で `USER_NOT_REGISTERED` が返ると、登録を案内するダイアログが表示される。利用者が OK を押すと `https://chronosky.app/` がブラウザで開く。
 
+### 5.4 スケジューラの認可
+
+Chronosky に登録していても、スケジューラを認可していなければ予約した投稿は失敗する(3.5)。認可は利用者が Chronosky の Web サイトで行うため、Hagoromo は状態を表示して、認可するページへ案内する。
+
+確認の順序は、5.1 のスコープ、5.3 の登録、スケジューラの認可の順にする。Chronosky に登録していないと `getUsage` が 403 を返すため、未登録と未認可の案内が同時に出ることはない。
+
+#### 状態の保持
+
+`ScheduledPostOperator` が、`getUsage` と `createPost` の応答に含まれる `schedulerAuthorization` を保持する。後に受け取った応答の値で上書きする。
+
+| プロパティ | 内容 |
+|---|---|
+| `schedulerAuthorizationKnown` | 直前の応答に `schedulerAuthorization` があったか |
+| `schedulerAuthorized` | `isAuthorized`。`schedulerAuthorizationKnown` が false のときは true として扱う |
+| `schedulerAuthorizationExpiresAt` | `expiresAt` をローカル時刻にした `QDateTime`。ないときは無効な値 |
+| `schedulerAuthorizationUrl` | 案内するページの URL(下記) |
+
+- `schedulerAuthorization` がない応答を受け取ったときは、`schedulerAuthorizationKnown` を false にする。状態が分からないので警告は表示しない
+- `scopeUpdateRequired` は保持しない。足りない権限で失敗するのは動画などを使う予約だけで、Hagoromo は動画を予約できないため
+- `clear()` では認可の状態を消さない(`setAccount()` でアカウントを変えたときに消す)
+
+#### 案内するページ
+
+- `authorizationUrl` が `https://` で始まるときは、その URL を使う
+- `authorizationUrl` がない、または `https://` で始まらないときは、`https://chronosky.app/` を使う
+
+#### 確認
+
+`ScheduledPostOperator::checkSchedulerAuthorization(scheduled_at)` が、警告があればコードを、なければ空文字を返す。6.3 のエラーとは別のもので、送信は止めない。
+
+| コード | 条件 |
+|---|---|
+| (空文字) | `schedulerAuthorizationKnown` が false |
+| `SchedulerNotAuthorized` | `isAuthorized` が false |
+| `SchedulerAuthorizationExpiresBeforeSchedule` | `expiresAt` が有効で、`scheduled_at` より前 |
+| (空文字) | 上記のどれにも当てはまらない |
+
+`checkMessage(code)` が、6.3 のコードと同じようにメッセージに変える。
+
+| コード | メッセージ |
+|---|---|
+| `SchedulerNotAuthorized` | Chronosky's scheduler is not authorized. Scheduled posts will fail unless you authorize it before the scheduled time. |
+| `SchedulerAuthorizationExpiresBeforeSchedule` | The scheduler authorization expires on %1, before the scheduled time. Please renew it on Chronosky. |
+
+#### 表示する場所
+
+| 場所 | 表示 | 詳細 |
+|---|---|---|
+| 投稿ダイアログの予約日時ポップアップ | 警告と「認可する」ボタン | 6.2 |
+| 予約が完了したときのメッセージ | 予約したことと警告、「Chronosky を開く」ボタン | 6.2 |
+| 予約一覧ダイアログ | 一覧の上に警告と「認可する」ボタン | 7.2 |
+
+「認可する」ボタンを押すと、案内するページをブラウザで開く。ブラウザから戻ってアプリが前面に来たら(`Qt.application.state` が `Qt.ApplicationActive` になったら)、`loadUsage()` で状態を取り直す。mochott の連携と同じ方法である。
+
 ---
 
 ## 6. 予約の作成
@@ -220,7 +297,10 @@ sequenceDiagram
   PD->>PD: checkChronoskyAccount()
   PD->>OP: setAccount() / loadUsage()
   OP->>CS: plan.getUsage
-  CS-->>OP: limits, usage
+  CS-->>OP: limits, usage, schedulerAuthorization
+  opt 未認可、または予約日時より前に認可の期限が切れる
+    PD-->>U: 警告と「認可する」ボタンを表示(5.4)
+  end
   U->>PD: 日時を選んで「設定」を押す
   PD->>PD: scheduledAt を保持、投稿ボタンが「予約」になる
   U->>PD: 「予約」を押す
@@ -229,9 +309,9 @@ sequenceDiagram
     OP->>CS: media.uploadBlob
   end
   OP->>CS: schedule.createPost
-  CS-->>OP: 予約の id
+  CS-->>OP: 予約の id, schedulerAuthorization
   OP-->>PD: finished(true, id, scheduledAt)
-  PD-->>U: ダイアログを閉じ、予約日時を含むメッセージを表示
+  PD-->>U: ダイアログを閉じ、予約日時を含むメッセージを表示(未認可なら警告と「Chronosky を開く」ボタンも)
 ```
 
 ### 6.2 投稿ダイアログ
@@ -242,12 +322,15 @@ sequenceDiagram
   - `ScheduleDateTimePicker`: 日付は `CalendarPicker`、時と分は `SpinBox` で選ぶ。分は 5 分単位
   - 利用状況: `Plan: %1, Scheduled: %2/%3, This month: %4/%5`
   - 6.3 の確認で問題があるときのメッセージ(赤字)
+  - 5.4 の `checkSchedulerAuthorization()` の警告と「認可する」ボタン(警告があるときだけ)。予約日時を変えるたびに確認し直す。警告があっても「設定」ボタンは無効にしない
   - ボタン: 「予約一覧」「解除」(予約中のときだけ)「キャンセル」「設定」(確認に問題がないときだけ有効)
 - 予約日時を設定している間は、予約ボタンに `MM/dd hh:mm` 形式の日時を表示し、投稿ボタンの文言を「予約」に変える
 - 投票を設定しているときは予約ボタンを無効にする。予約中は投票ボタンを無効にする
 - 予約中に本文が 300 文字を超えると、長文ポストは予約できないことを表示し、投稿ボタンを無効にする
 - 投稿ボタンを押すと、予約中なら `submitScheduledPost()`、そうでなければ従来の `submitPost()` を呼ぶ
 - 予約が完了すると、ダイアログを閉じ、メイン画面に「%1に投稿を予約しました。」を表示する
+  - `createPost` の応答で `checkSchedulerAuthorization()` が警告を返したときは、メッセージの後ろに警告の文言を続け、「Chronosky を開く」と「閉じる」のボタンを持つダイアログにする。「Chronosky を開く」を押すと、5.4 の案内するページを開く
+  - 投稿ダイアログは閉じるので、`scheduled(account_uuid, scheduled_at, warning, authorization_url)` シグナルで警告の文言と URL を `main.qml` に渡す。警告がないときは空文字
 - 進捗は通常の投稿と同じ通知領域に表示する
 
 ### 6.3 送信前の確認
@@ -269,6 +352,7 @@ sequenceDiagram
 - 利用状況を取得できていないときは、利用状況が必要な確認を省き、Chronosky 側の確認に任せる
 - `checkScheduledTime(scheduled_at)` は、予約日時に関する 3 つ(`ScheduleNotSet`, `ScheduleTooSoon`, `ScheduleDaysExceeded`)だけを確認する。予約一覧の編集で使う
 - `checkMessage(code)` がコードを表示用のメッセージに変える
+- スケジューラの認可は、ここでは確認しない。送信を止めない警告なので、5.4 の `checkSchedulerAuthorization()` で別に確認する
 
 ### 6.4 投稿内容の変換
 
@@ -328,6 +412,7 @@ sequenceDiagram
   - 投稿ダイアログの予約日時ポップアップの「予約一覧」ボタン。投稿ダイアログで選んでいるアカウントで開く
 - 上部にアカウントの選択と、ステータスのタブ(予約中 `PENDING` / 失敗 `FAILED` / 投稿済み `COMPLETED`)を置く
 - 選んだアカウントで予約できないときは、一覧の代わりに 5.2 のメッセージを表示する
+- 一覧の上に、5.4 の警告と「認可する」ボタンを表示する(警告があるときだけ)。予約日時を特定できないため、`checkSchedulerAuthorization()` には無効な日時を渡し、未認可かどうかだけを確認する。一覧はそのまま表示する
 - 各行の表示:
   - 予約日時、本文、`FAILED` のときは `errorMsg`(赤字)
   - 画像のサムネイルを先頭から 4 枚まで横に並べる。5 枚以上あるときは、4 枚目に残りの枚数(`imageCount - 4`)を「+8」の形式で重ねる
@@ -358,6 +443,7 @@ sequenceDiagram
 | 429 系(`*_LIMIT_EXCEEDED`) | Chronosky のメッセージに `(current/limit)` を付けて表示する。再試行ボタンは表示しない |
 | その他の Chronosky のエラー | Chronosky のメッセージを、そのアカウントのエラーとして表示する |
 | 送信前の確認(6.3) | 送信せず、ポップアップまたは編集ダイアログに赤字で表示する |
+| スケジューラの未認可(5.4) | エラーではないので送信する。ポップアップ、予約完了のメッセージ、予約一覧に警告を表示する |
 
 `ScheduledPostOperator::makeErrorMessage(message, reply_json)` が、応答に `limit` と `current` があるときに ` (current/limit)` を付ける。
 
@@ -391,6 +477,8 @@ sequenceDiagram
 | `ScheduledPostOperator` | `scheduledAt` が UTC の ISO 8601 に変換される |
 | `ScheduledPostOperator` | 6.3 の各コードを返す条件 |
 | `ScheduledPostOperator` | エラーの応答で `errorOccurred` のコードとメッセージが正しい |
+| `ScheduledPostOperator` | `getUsage` と `createPost` の応答(認可済み、未認可、`schedulerAuthorization` なし)から 5.4 のプロパティを読み取れる。`authorizationUrl` がない、または https でないときは `https://chronosky.app/` になる |
+| `ScheduledPostOperator` | `checkSchedulerAuthorization()` が 5.4 の各コードを返す条件 |
 | `ScheduledPostListModel` | 一覧の読み込み、ページング、ステータスの絞り込み、更新と削除の後の行 |
 | `ScheduledPostListModel::isEditable` | ステータスと編集期限による判定 |
 
@@ -410,4 +498,6 @@ UI は、OAuth アカウントで予約、一覧、編集、削除を実際に�
 
 - Chronosky はプロプライエタリの外部サービスである。API の仕様が変わったときに対応できるよう、応答の未知のフィールドは無視する
 - 予約一覧の編集は先頭の投稿だけが対象。スレッドの 2 件目以降を `listItems` の `children[].id` で `updatePost` に渡して編集できるかは未確認
-- 予約リポスト・予約削除、動画、失敗した予約の再試行には対応していない
+- 予約リポスト・予約削除、動画、失敗した予約の再試行には対応していない。`retryFailedPosts` を使うと、認可がなくて失敗した予約を再認可の後に `PENDING` に戻せる(3.5)ので、予約一覧の「失敗」タブから呼べるようにすることを検討できる
+- `schedulerAuthorization` の応答は、ドキュメントの型定義だけをもとに実装している。未認可のときの実際の応答(`authorizationUrl` の有無と値)は未確認
+- 認可がなくて失敗した予約の `errorMsg` の文言は未確認

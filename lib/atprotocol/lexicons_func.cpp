@@ -8275,6 +8275,16 @@ void copyUsageStats(const QJsonObject &src, AppChronoskyPlanGetUsage::UsageStats
         dest.pendingDeleteActionsCount = src.value("pendingDeleteActionsCount").toInt();
     }
 }
+void copySchedulerAuthorization(const QJsonObject &src,
+                                AppChronoskyPlanGetUsage::SchedulerAuthorization &dest)
+{
+    if (!src.isEmpty()) {
+        dest.isAuthorized = src.value("isAuthorized").toBool();
+        dest.expiresAt = src.value("expiresAt").toString();
+        dest.scopeUpdateRequired = src.value("scopeUpdateRequired").toBool();
+        dest.authorizationUrl = src.value("authorizationUrl").toString();
+    }
+}
 }
 // app.chronosky.schedule.createPost
 namespace AppChronoskyScheduleCreatePost {

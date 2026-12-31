@@ -1,6 +1,7 @@
 #include "operation/scheduledpostoperator.h"
 #include "account/accountmanager.h"
 #include "atprotocol/app/chronosky/plan/appchronoskyplangetusage.h"
+#include "atprotocol/lexicons_func.h"
 #include "extension/app/chronosky/appchronoskymediauploadblob.h"
 
 #include <QJsonDocument>
@@ -18,6 +19,7 @@ ScheduledPostOperator::ScheduledPostOperator(QObject *parent)
       m_embedImagesTotal(0),
       m_disableQuotePosts(false),
       m_usageLoaded(false),
+      m_schedulerAuthorizationKnown(false),
       m_running(false)
 {
 }
@@ -33,6 +35,8 @@ void ScheduledPostOperator::setAccount(const QString &uuid)
         // 利用状況はアカウントごとに異なる
         m_usageLoaded = false;
         emit usageChanged();
+        setSchedulerAuthorization(
+                false, AtProtocolType::AppChronoskyPlanGetUsage::SchedulerAuthorization());
     }
     m_account.uuid = uuid;
 }
@@ -152,9 +156,12 @@ void ScheduledPostOperator::loadUsage()
     connect(usage, &AppChronoskyPlanGetUsage::finished, this, [=](bool success) {
         if (success) {
             setUsage(usage->currentPlan(), usage->limits(), usage->usage());
+            updateSchedulerAuthorization(usage->replyJson());
         } else {
             m_usageLoaded = false;
             emit usageChanged();
+            setSchedulerAuthorization(
+                    false, AtProtocolType::AppChronoskyPlanGetUsage::SchedulerAuthorization());
             emit errorOccurred(usage->errorCode(),
                                makeErrorMessage(usage->errorMessage(), usage->replyJson()));
         }
@@ -263,6 +270,22 @@ QString ScheduledPostOperator::checkScheduledTimeAt(const QDateTime &scheduled_a
     return QString();
 }
 
+QString ScheduledPostOperator::checkSchedulerAuthorization(const QDateTime &scheduled_at) const
+{
+    if (!m_schedulerAuthorizationKnown) {
+        // 状態を取得できていないときは未認可とみなさない
+        return QString();
+    }
+    if (!m_schedulerAuthorization.isAuthorized) {
+        return QStringLiteral("SchedulerNotAuthorized");
+    }
+    const QDateTime expires_at = schedulerAuthorizationExpiresAt();
+    if (scheduled_at.isValid() && expires_at.isValid() && expires_at < scheduled_at) {
+        return QStringLiteral("SchedulerAuthorizationExpiresBeforeSchedule");
+    }
+    return QString();
+}
+
 QString ScheduledPostOperator::checkMessage(const QString &code) const
 {
     if (code == QStringLiteral("ScheduleNotSet")) {
@@ -289,6 +312,13 @@ QString ScheduledPostOperator::checkMessage(const QString &code) const
                 : static_cast<int>(THREAD_POSTS_MAX);
         return tr("Too many images. Up to %1 images can be scheduled.")
                 .arg(limit * imagesPerPost());
+    } else if (code == QStringLiteral("SchedulerNotAuthorized")) {
+        return tr("Chronosky's scheduler is not authorized. Scheduled posts will fail unless you "
+                  "authorize it before the scheduled time.");
+    } else if (code == QStringLiteral("SchedulerAuthorizationExpiresBeforeSchedule")) {
+        return tr("The scheduler authorization expires on %1, before the scheduled time. Please "
+                  "renew it on Chronosky.")
+                .arg(QLocale().toString(schedulerAuthorizationExpiresAt(), QLocale::ShortFormat));
     }
     return QString();
 }
@@ -369,6 +399,15 @@ void ScheduledPostOperator::setUsage(
     emit usageChanged();
 }
 
+void ScheduledPostOperator::setSchedulerAuthorization(
+        bool known,
+        const AtProtocolType::AppChronoskyPlanGetUsage::SchedulerAuthorization &authorization)
+{
+    m_schedulerAuthorizationKnown = known;
+    m_schedulerAuthorization = authorization;
+    emit schedulerAuthorizationChanged();
+}
+
 void ScheduledPostOperator::uploadBlob(std::function<void(bool)> callback)
 {
     if (m_embedImages.isEmpty()) {
@@ -431,6 +470,8 @@ void ScheduledPostOperator::createPost()
     connect(create_post, &AppChronoskyScheduleCreatePost::finished, this, [=](bool success) {
         setProgressMessage(QString());
         if (success) {
+            // 未認可でも予約は作成される。finishedを受けた側が警告を出せるよう先に更新する
+            updateSchedulerAuthorization(create_post->replyJson());
             emit finished(true, create_post->id(), scheduled_at);
         } else {
             emit errorOccurred(
@@ -444,6 +485,18 @@ void ScheduledPostOperator::createPost()
     create_post->setAccount(account());
     create_post->createPost(makeThreadPosts(m_embedImageBlobs), scheduled_at, m_replyParent,
                             m_replyRoot, thread_gate_type, thread_gate_rules, m_disableQuotePosts);
+}
+
+void ScheduledPostOperator::updateSchedulerAuthorization(const QString &reply_json)
+{
+    const QJsonObject json = QJsonDocument::fromJson(reply_json.toUtf8()).object();
+    AtProtocolType::AppChronoskyPlanGetUsage::SchedulerAuthorization authorization;
+    const bool known = json.value(QStringLiteral("schedulerAuthorization")).isObject();
+    if (known) {
+        AtProtocolType::AppChronoskyPlanGetUsage::copySchedulerAuthorization(
+                json.value(QStringLiteral("schedulerAuthorization")).toObject(), authorization);
+    }
+    setSchedulerAuthorization(known, authorization);
 }
 
 void ScheduledPostOperator::failSchedule(const QString &code, const QString &message)
@@ -577,4 +630,39 @@ bool ScheduledPostOperator::threadPosts() const
 int ScheduledPostOperator::threadPostsLimit() const
 {
     return m_limits.threadPostsLimit;
+}
+
+bool ScheduledPostOperator::schedulerAuthorizationKnown() const
+{
+    return m_schedulerAuthorizationKnown;
+}
+
+bool ScheduledPostOperator::schedulerAuthorized() const
+{
+    // 状態が分からないときは未認可とみなさない
+    return !m_schedulerAuthorizationKnown || m_schedulerAuthorization.isAuthorized;
+}
+
+QDateTime ScheduledPostOperator::schedulerAuthorizationExpiresAt() const
+{
+    if (!m_schedulerAuthorizationKnown || m_schedulerAuthorization.expiresAt.isEmpty()) {
+        return QDateTime();
+    }
+    QDateTime expires_at =
+            QDateTime::fromString(m_schedulerAuthorization.expiresAt, Qt::ISODateWithMs);
+    if (!expires_at.isValid()) {
+        expires_at = QDateTime::fromString(m_schedulerAuthorization.expiresAt, Qt::ISODate);
+    }
+    return expires_at.isValid() ? expires_at.toLocalTime() : QDateTime();
+}
+
+QString ScheduledPostOperator::schedulerAuthorizationUrl() const
+{
+    // 応答のURLはhttpsのときだけ使い、それ以外はChronoskyのトップページを案内する
+    const QUrl url(m_schedulerAuthorization.authorizationUrl);
+    if (m_schedulerAuthorizationKnown && url.isValid() && url.scheme() == QStringLiteral("https")
+        && !url.host().isEmpty()) {
+        return m_schedulerAuthorization.authorizationUrl;
+    }
+    return QStringLiteral("https://chronosky.app/");
 }

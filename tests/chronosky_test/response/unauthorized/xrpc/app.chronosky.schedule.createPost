@@ -1,0 +1,9 @@
+{
+  "id": "sp-0100",
+  "scheduledAt": "2027-01-10T12:00:00.000Z",
+  "postCount": 1,
+  "schedulerAuthorization": {
+    "isAuthorized": false,
+    "authorizationUrl": "https://chronosky.app/settings/authorization"
+  }
+}

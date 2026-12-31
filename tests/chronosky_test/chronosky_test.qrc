@@ -9,8 +9,11 @@
         <file>data/createPost_reply_threadgate.json</file>
         <file>data/createPost_text.json</file>
         <file>data/createPost_thread_nobody.json</file>
+        <file>response/authorized/xrpc/app.chronosky.plan.getUsage</file>
         <file>response/limit/xrpc/app.chronosky.schedule.listItems</file>
         <file>response/limit/xrpc/app.chronosky.schedule.listItems.status</file>
+        <file>response/unauthorized/xrpc/app.chronosky.plan.getUsage</file>
+        <file>response/unauthorized/xrpc/app.chronosky.schedule.createPost</file>
         <file>response/unregistered/xrpc/app.chronosky.plan.getUsage</file>
         <file>response/unregistered/xrpc/app.chronosky.plan.getUsage.status</file>
         <file>response/xrpc/app.chronosky.media.uploadBlob</file>

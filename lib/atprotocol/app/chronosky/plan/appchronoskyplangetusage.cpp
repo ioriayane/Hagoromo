@@ -38,6 +38,12 @@ const AtProtocolType::AppChronoskyPlanGetUsage::UsageStats &AppChronoskyPlanGetU
     return m_usage;
 }
 
+const AtProtocolType::AppChronoskyPlanGetUsage::SchedulerAuthorization &
+AppChronoskyPlanGetUsage::schedulerAuthorization() const
+{
+    return m_schedulerAuthorization;
+}
+
 bool AppChronoskyPlanGetUsage::parseJson(bool success, const QString reply_json)
 {
     QJsonDocument json_doc = QJsonDocument::fromJson(reply_json.toUtf8());
@@ -50,6 +56,9 @@ bool AppChronoskyPlanGetUsage::parseJson(bool success, const QString reply_json)
                 json_doc.object().value("limits").toObject(), m_limits);
         AtProtocolType::AppChronoskyPlanGetUsage::copyUsageStats(
                 json_doc.object().value("usage").toObject(), m_usage);
+        AtProtocolType::AppChronoskyPlanGetUsage::copySchedulerAuthorization(
+                json_doc.object().value("schedulerAuthorization").toObject(),
+                m_schedulerAuthorization);
     }
 
     return success;

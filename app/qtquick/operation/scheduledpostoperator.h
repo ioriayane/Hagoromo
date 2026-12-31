@@ -30,6 +30,16 @@ class ScheduledPostOperator : public QObject
     Q_PROPERTY(bool threadPosts READ threadPosts NOTIFY usageChanged)
     Q_PROPERTY(int threadPostsLimit READ threadPostsLimit NOTIFY usageChanged)
 
+    // スケジューラの認可の状態(getUsageとcreatePostの応答のschedulerAuthorization)
+    Q_PROPERTY(bool schedulerAuthorizationKnown READ schedulerAuthorizationKnown NOTIFY
+                       schedulerAuthorizationChanged)
+    Q_PROPERTY(
+            bool schedulerAuthorized READ schedulerAuthorized NOTIFY schedulerAuthorizationChanged)
+    Q_PROPERTY(QDateTime schedulerAuthorizationExpiresAt READ schedulerAuthorizationExpiresAt NOTIFY
+                       schedulerAuthorizationChanged)
+    Q_PROPERTY(QString schedulerAuthorizationUrl READ schedulerAuthorizationUrl NOTIFY
+                       schedulerAuthorizationChanged)
+
 public:
     explicit ScheduledPostOperator(QObject *parent = nullptr);
 
@@ -69,6 +79,9 @@ public:
     // 予約日時だけを確認する(予約済みの投稿の編集用)
     Q_INVOKABLE QString checkScheduledTime(const QDateTime &scheduled_at) const;
     QString checkScheduledTimeAt(const QDateTime &scheduled_at, const QDateTime &now) const;
+    // スケジューラの認可を確認する。警告がなければ空文字を返す(送信は止めない)
+    // scheduled_atが無効なときは未認可かどうかだけを確認する
+    Q_INVOKABLE QString checkSchedulerAuthorization(const QDateTime &scheduled_at) const;
     Q_INVOKABLE QString checkMessage(const QString &code) const;
 
     int imagesPerPost() const;
@@ -82,6 +95,10 @@ public:
     void setUsage(const AtProtocolType::AppChronoskyPlanGetUsage::CurrentPlan &plan,
                   const AtProtocolType::AppChronoskyPlanGetUsage::PlanLimits &limits,
                   const AtProtocolType::AppChronoskyPlanGetUsage::UsageStats &usage);
+    // known: 応答にschedulerAuthorizationがあったか
+    void setSchedulerAuthorization(
+            bool known,
+            const AtProtocolType::AppChronoskyPlanGetUsage::SchedulerAuthorization &authorization);
 
     bool running() const;
     void setRunning(bool newRunning);
@@ -97,6 +114,10 @@ public:
     int maxImagesPerPost() const;
     bool threadPosts() const;
     int threadPostsLimit() const;
+    bool schedulerAuthorizationKnown() const;
+    bool schedulerAuthorized() const;
+    QDateTime schedulerAuthorizationExpiresAt() const;
+    QString schedulerAuthorizationUrl() const;
 
 signals:
     void errorOccurred(const QString &code, const QString &message);
@@ -105,11 +126,14 @@ signals:
     void runningChanged();
     void progressMessageChanged();
     void usageChanged();
+    void schedulerAuthorizationChanged();
 
 private:
     void uploadBlob(std::function<void(bool)> callback);
     void createPost();
     void failSchedule(const QString &code, const QString &message);
+    // 応答のJSONからスケジューラの認可の状態を読む
+    void updateSchedulerAuthorization(const QString &reply_json);
     bool makeThreadGateRules(AtProtocolType::ThreadGateType &type,
                              QList<AtProtocolType::ThreadGateAllow> &rules) const;
 
@@ -136,6 +160,9 @@ private:
     AtProtocolType::AppChronoskyPlanGetUsage::CurrentPlan m_plan;
     AtProtocolType::AppChronoskyPlanGetUsage::PlanLimits m_limits;
     AtProtocolType::AppChronoskyPlanGetUsage::UsageStats m_usage;
+
+    bool m_schedulerAuthorizationKnown;
+    AtProtocolType::AppChronoskyPlanGetUsage::SchedulerAuthorization m_schedulerAuthorization;
 
     bool m_running;
     QString m_progressMessage;
